@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (1 open: mất mặt khi đang nhắm mắt)
+- [x] No [NEEDS CLARIFICATION] markers remain (mất mặt khi đang nhắm: đã chốt 2026-12-14, D-018)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,4 +32,4 @@
 ## Notes
 
 - Assumptions name the spike 003 starting point (model family, threshold) because D-004 already fixed them; the requirements themselves stay at behaviour level.
-- Clarify step must settle the face-loss-while-closed behaviour before planning: it changes feature 002's NO_FACE rule.
+- Clarified 2026-12-14: face lost during an alerting closure -> NO_FACE and silence, then a distinct pattern after 5 s (FR-013, D-018). This extends feature 002's alert logic.

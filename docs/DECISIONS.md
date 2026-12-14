@@ -204,6 +204,16 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   làm đổi hành vi cảnh báo, và việc ghi log không được chặn hay làm chậm vòng lặp
   phát hiện.
 
+## D-018 – Mất mặt khi đang nhắm mắt
+- **Trạng thái:** Accepted · 2026-12-14 (người dùng chọn trong bước clarify của spec 004)
+- **Bối cảnh:** Tài xế ngủ gật có thể gục đầu làm camera mất mặt trong lúc thiết bị đang bíp hoặc báo động.
+- **Quyết định:** Mất mặt thì chuyển KHÔNG THẤY MẶT và tắt còi như feature 002. Nếu mặt mất trong lúc một
+  đợt nhắm đang ở NGHI NGỜ hoặc BÁO ĐỘNG và không thấy lại sau 5 giây (cấu hình được), thiết bị phát một mẫu
+  còi và LED riêng, khác mọi mẫu khác, tối đa 1 phút (như D-006), dừng ngay khi thấy lại mặt. Mất mặt khi
+  mắt đang mở không gây mẫu này.
+- **Hệ quả:** Mở rộng logic cảnh báo của feature 002 trong spec 004 (FR-013, SC-007). Chọn phương án này
+  thay vì giữ báo động liên tục khi mất mặt, và thay vì tắt hẳn như feature 002.
+
 ---
 
 ## Câu hỏi còn mở

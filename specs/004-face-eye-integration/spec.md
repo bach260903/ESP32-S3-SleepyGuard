@@ -8,6 +8,12 @@
 
 **Input**: Đưa pipeline đã chứng minh ở spike 003 (tìm mặt, phân loại mắt mở/nhắm) vào firmware chính, thay đầu vào giả lập của feature 002 bằng quan sát thật từ camera. Giữ camera không vỡ khung khi AI chạy (D-017), không lưu ảnh (D-009), báo lỗi tường minh (D-007).
 
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: Khi tài xế đang nhắm mắt (đã bíp) mà gục đầu làm camera mất mặt, thiết bị làm gì? → A: Chuyển KHÔNG THẤY MẶT và tắt còi như feature 002. Nếu mất mặt kéo dài 5 giây (cấu hình được) sau một đợt nhắm đang báo, thiết bị kêu một mẫu riêng, khác NGHI NGỜ, BÁO ĐỘNG và LỖI CAMERA, cho đến khi thấy lại mặt; mẫu này cũng kêu tối đa 1 phút (D-006, D-018).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Cảnh báo ngủ gật từ camera thật (Priority: P1)
@@ -59,7 +65,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 ### Edge Cases
 
 - Mặt bị che một phần (tay, điện thoại) hoặc cúi đầu nhiều: không thấy mặt hoặc độ tin thấp phải được xử lý như KHÔNG THẤY MẶT, không phải mắt mở.
-- Tài xế đang nhắm mắt thì gục đầu làm mất mặt: [NEEDS CLARIFICATION: giữ báo động, hay chuyển KHÔNG THẤY MẶT và tắt còi như feature 002 hiện tại?]
+- Tài xế đang nhắm mắt thì gục đầu làm mất mặt: chuyển KHÔNG THẤY MẶT, tắt còi; nếu không thấy lại mặt trong 5 giây thì kêu mẫu "mất mặt sau khi nhắm" riêng (FR-013).
 - Kính phản sáng làm một mắt không đọc được: dùng mắt còn lại hoặc coi là không chắc chắn, không tự suy ra mắt nhắm.
 - Hai khuôn mặt trong khung (hành khách): chọn mặt lớn nhất, gần tâm nhất.
 - Ánh sáng thay đổi nhanh (đi qua bóng cây): không tạo chuỗi quan sát nhắm giả đủ dài để báo động.
@@ -81,6 +87,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **FR-009**: Hệ thống MUST có chế độ thử có nhãn trên bàn, ghi tốc độ, tỉ lệ thấy mặt và độ chính xác mắt theo nhãn; chế độ này tắt trong bản thường.
 - **FR-010**: Mô hình mặt và mắt MUST được ghim phiên bản và nhúng trong firmware; mô hình mắt chỉ được huấn luyện từ dữ liệu công khai, không dùng ảnh người dùng.
 - **FR-011**: Đầu vào giả lập của feature 002 MUST vẫn dùng được ở chế độ bàn thử và MUST NOT ghi đè lỗi camera thật.
+- **FR-013**: Khi mặt mất trong lúc một đợt nhắm đang ở NGHI NGỜ hoặc BÁO ĐỘNG, hệ thống MUST chuyển KHÔNG THẤY MẶT và tắt còi ngay. Nếu mặt vẫn mất sau một khoảng cấu hình (mặc định 5 giây), hệ thống MUST phát một mẫu còi và LED riêng, khác mọi mẫu khác, tối đa 1 phút, và dừng ngay khi thấy lại mặt. Mất mặt khi mắt đang mở không gây mẫu này (D-018).
 - **FR-012**: Phạm vi: ban ngày, nguồn USB, bàn thử (D-010, D-011, D-012). Cảnh báo sớm PERCLOS, phát hiện gật đầu và ngáp không thuộc feature này.
 
 ### Key Entities
@@ -99,6 +106,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **SC-003**: Theo lịch thử của US1, 100% lần nhắm 4 giây gây báo động, mốc báo động không quá 3,5 giây sau tín hiệu nhắm (gồm thời gian phản ứng); 0 lần báo động trong 8 giây chớp mắt tự do và 60 giây mở mắt.
 - **SC-004**: Chạy 125 giây mở mắt nhìn camera: 0 báo động, báo cáo camera không có khung lỗi, bộ cảnh báo không bị trễ quá 60 ms.
 - **SC-005**: Rời khung hình: KHÔNG THẤY MẶT trong vòng 2,5 giây; quay lại: thấy mặt và trạng thái tỉnh trong vòng 1 giây.
+- **SC-007**: Nhắm mắt đến BÁO ĐỘNG rồi rời khỏi khung hình: còi tắt trong 100 ms sau quan sát KHÔNG THẤY MẶT; mẫu "mất mặt sau khi nhắm" bắt đầu 5 giây ± 0,1 giây sau đó và dừng trong 100 ms khi thấy lại mặt; rời khung khi mắt mở không gây mẫu này.
 - **SC-006**: Giả lập lỗi nạp mô hình và chuỗi khung vỡ: mẫu lỗi bắt đầu trong 100 ms sau khi chốt lỗi, có mã và nguyên nhân trong log.
 
 ## Assumptions
