@@ -78,7 +78,7 @@ static void alert_task(void *arg)
 {
     (void)arg;
     const alert_config_t cfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
-                                ALERT_ALARM_MAX_MS};
+                                ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     alert_state_t st;
     alert_init(&st, &cfg, now_ms());
     if (!alert_config_valid(&cfg)) {
@@ -89,6 +89,7 @@ static void alert_task(void *arg)
     alog("ALERT_READY suspect_ms=%u alarm_ms=%u alarm_max_ms=%u fault_repeat_ms=%u tick_ms=%u output=%s",
          (unsigned)cfg.suspect_ms, (unsigned)cfg.alarm_ms, (unsigned)cfg.alarm_max_ms, (unsigned)cfg.fault_repeat_ms,
          (unsigned)cfg.tick_ms, out_err == ESP_OK ? "ok" : esp_err_to_name(out_err));
+    alog("ALERT_READY_D018 face_lost_alarm_ms=%u", (unsigned)cfg.face_lost_alarm_ms);
 
     uint64_t health_last = now_ms(), loop_prev = health_last;
     unsigned loops = 0, max_gap = 0;
@@ -142,7 +143,12 @@ static void alert_task(void *arg)
                      (unsigned long long)now);
             } else {
                 res = alert_observe(&st, &obs, &t);
-                if (item.source == ALERT_SRC_MOCK_SERIAL) {
+                if (item.source != ALERT_SRC_MOCK_SERIAL) {
+                    /* camera (feature 004) and button inputs: the time the logic used, for the checker */
+                    alog("ALERT_OBS result=%s kind=%s source=%s at_ms=%llu",
+                         res == ALERT_ACCEPTED ? "accepted" : alert_result_name(res), alert_obs_name(item.kind),
+                         alert_source_name(item.source), (unsigned long long)now);
+                } else {
                     if (res == ALERT_ACCEPTED) {
                         alog("MOCK_INPUT result=accepted kind=%s at_ms=%llu", alert_obs_name(item.kind),
                              (unsigned long long)now);

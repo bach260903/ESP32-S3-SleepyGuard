@@ -19,6 +19,8 @@ typedef struct {
     uint32_t tick_ms;         /* longest gap between output updates (at most 50) */
     uint32_t alarm_max_ms;    /* longest ALARM sound per closure; then the buzzer stops by itself and
                                * the LED keeps flashing (0 = no limit) */
+    uint32_t face_lost_alarm_ms; /* D-018: face lost during SUSPECT/ALARM for this long -> own pattern,
+                                  * also capped at alarm_max_ms (0 = off) */
 } alert_config_t;
 
 typedef enum {
@@ -50,6 +52,7 @@ typedef enum {
     ALERT_PHASE_ALARM,
     ALERT_PHASE_CAMERA_FAULT,
     ALERT_PHASE_NO_FACE,
+    ALERT_PHASE_FACE_LOST_ALARM, /* D-018: face lost after a closure alert, 500 ms on / 500 ms off */
 } alert_phase_t;
 
 typedef struct {
@@ -58,7 +61,8 @@ typedef struct {
     bool closed;              /* an uninterrupted CLOSED episode is running */
     uint64_t closed_since_ms; /* valid while closed */
     bool muted_episode;       /* ACK latch for the current closure or fault episode */
-    bool alarm_timed_out;     /* the ALARM sounded alarm_max_ms and stopped by itself (this closure) */
+    bool alarm_timed_out;     /* ALARM or FACE_LOST_ALARM sounded alarm_max_ms and stopped by itself */
+    bool lost_during_alert;   /* D-018: the current NO_FACE started during SUSPECT or ALARM */
     uint64_t entered_ms;      /* entry time of the current phase (pattern origin) */
     uint64_t last_ms;         /* last accepted observation or tick time */
     const char *fault_code;   /* while CAMERA_FAULT */

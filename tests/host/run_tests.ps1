@@ -47,3 +47,10 @@ $alertExe = Join-Path $outputDir 'test_alert_logic.exe'
 if ($LASTEXITCODE -ne 0) { throw 'alert_logic test compilation failed' }
 & $alertExe
 if ($LASTEXITCODE -ne 0) { throw 'alert_logic assertions failed' }
+$eyeSource = Join-Path $testDir '../../components/eye_decision/eye_decision.c'
+$eyeInclude = Join-Path $testDir '../../components/eye_decision/include'
+$eyeExe = Join-Path $outputDir 'test_eye_decision.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I $eyeInclude (Join-Path $testDir 'test_eye_decision.c') $eyeSource -o $eyeExe
+if ($LASTEXITCODE -ne 0) { throw 'eye_decision test compilation failed' }
+& $eyeExe
+if ($LASTEXITCODE -ne 0) { throw 'eye_decision assertions failed' }

@@ -1,0 +1,63 @@
+#ifndef EYE_DECISION_H
+#define EYE_DECISION_H
+
+/* Feature 004: turns per-frame face/eye analysis into alert observations (OPEN, CLOSED, NO_FACE, garbled
+ * camera fault and its recovery). Pure C, monotonic milliseconds from the caller, host tested.
+ * See specs/004-face-eye-integration/data-model.md. */
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    float closed_thr;          /* p(closed) at or above this -> CLOSED (0.80) */
+    float hyst;                /* back to OPEN below closed_thr - hyst (0.10) */
+    uint32_t face_lost_ms;     /* face missing this long -> NO_FACE (2000) */
+    uint32_t broken_run_fault; /* consecutive garbled frames -> camera fault FRAME_GARBLED (5) */
+    uint32_t broken_clear_ms;  /* clean frames this long after a garbled fault -> recovered (1000) */
+} eye_decision_config_t;
+
+typedef struct {
+    bool broken;    /* frame failed the garbled-frame check */
+    bool face;      /* a face with eye keypoints was found */
+    bool eye_ok;    /* both eyes readable */
+    float p_closed; /* mean p(closed) of both eyes, valid when eye_ok */
+} eye_frame_t;
+
+typedef enum {
+    EYE_OUT_NONE = 0,
+    EYE_OUT_OPEN,
+    EYE_OUT_CLOSED,
+    EYE_OUT_NO_FACE,
+    EYE_OUT_FAULT_GARBLED,
+    EYE_OUT_RECOVERED,
+} eye_out_t;
+
+typedef enum { EYE_STATE_UNKNOWN = 0, EYE_STATE_OPEN, EYE_STATE_CLOSED } eye_state_t;
+
+typedef struct {
+    eye_decision_config_t config;
+    eye_state_t eye;      /* last state sent */
+    uint64_t last_ms;
+    uint64_t face_seen_ms;
+    bool no_face_sent;
+    uint32_t broken_run;
+    bool garbled_fault;
+    bool clean_counting;
+    uint64_t clean_since_ms;
+} eye_decision_t;
+
+bool eye_decision_config_valid(const eye_decision_config_t *config);
+void eye_decision_init(eye_decision_t *d, const eye_decision_config_t *config, uint64_t now_ms);
+/* One frame at at_ms. Returns the observation to send, or EYE_OUT_NONE (send only on change). */
+eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64_t at_ms);
+const char *eye_out_name(eye_out_t out);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -1,4 +1,5 @@
-/* Feature 002 alert state machine (see alert_logic.h and specs/002-buzzer-state-controller). */
+/* Feature 002 alert state machine (see alert_logic.h and specs/002-buzzer-state-controller);
+ * feature 004 adds the D-018 face-lost pattern. */
 #include "alert_logic.h"
 
 #include <stddef.h>
@@ -11,6 +12,7 @@
 #define FAULT_PULSES 3U
 #define NO_FACE_PERIOD_MS 2000U  /* LED: slow single flash */
 #define NO_FACE_ON_MS 200U
+#define FACE_LOST_HALF_MS 500U   /* D-018: 500 ms on / 500 ms off, buzzer and LED */
 
 bool alert_config_valid(const alert_config_t *config)
 {
@@ -26,6 +28,7 @@ void alert_init(alert_state_t *state, const alert_config_t *config, uint64_t now
     state->closed_since_ms = 0U;
     state->muted_episode = false;
     state->alarm_timed_out = false;
+    state->lost_during_alert = false;
     state->entered_ms = now_ms;
     state->last_ms = now_ms;
     state->fault_code = NULL;
@@ -53,24 +56,38 @@ static void enter(alert_state_t *state, alert_phase_t to, uint64_t at_ms, const 
     }
 }
 
-/* Deadlines of the current closure at now_ms. Escalates straight to ALARM when both are due. */
+/* Deadlines at now_ms: closure escalation (straight to ALARM when both are due), the D-018 face-lost
+ * pattern, and the alarm_max_ms cap of both sounding phases. */
 static void deadlines(alert_state_t *state, uint64_t now_ms, alert_transition_t *t)
 {
     no_change(state, t);
-    if (!state->closed || now_ms < state->closed_since_ms) {
+    if (now_ms < state->entered_ms) {
         return;
     }
-    const uint64_t closed_for = now_ms - state->closed_since_ms;
-    if (closed_for >= state->config.alarm_ms && state->phase != ALERT_PHASE_ALARM) {
-        enter(state, ALERT_PHASE_ALARM, now_ms, "closed_alarm_ms", t);
-    } else if (closed_for >= state->config.suspect_ms && state->phase == ALERT_PHASE_AWAKE) {
-        enter(state, ALERT_PHASE_SUSPECT, now_ms, "closed_suspect_ms", t);
+    if (state->phase == ALERT_PHASE_NO_FACE) {
+        if (state->lost_during_alert && state->config.face_lost_alarm_ms > 0U &&
+            now_ms - state->entered_ms >= state->config.face_lost_alarm_ms) {
+            enter(state, ALERT_PHASE_FACE_LOST_ALARM, now_ms, "face_lost_after_closed", t);
+        }
+    } else if (state->closed && now_ms >= state->closed_since_ms) {
+        const uint64_t closed_for = now_ms - state->closed_since_ms;
+        if (closed_for >= state->config.alarm_ms && state->phase != ALERT_PHASE_ALARM) {
+            enter(state, ALERT_PHASE_ALARM, now_ms, "closed_alarm_ms", t);
+        } else if (closed_for >= state->config.suspect_ms && state->phase == ALERT_PHASE_AWAKE) {
+            enter(state, ALERT_PHASE_SUSPECT, now_ms, "closed_suspect_ms", t);
+        }
     }
-    /* the alarm sounds at most alarm_max_ms per closure, then stops by itself (LED keeps flashing) */
-    if (state->phase == ALERT_PHASE_ALARM && state->config.alarm_max_ms > 0U && !state->alarm_timed_out &&
+    /* each sounding phase sounds at most alarm_max_ms, then stops by itself (LED keeps flashing) */
+    if ((state->phase == ALERT_PHASE_ALARM || state->phase == ALERT_PHASE_FACE_LOST_ALARM) &&
+        state->config.alarm_max_ms > 0U && !state->alarm_timed_out &&
         now_ms - state->entered_ms >= state->config.alarm_max_ms) {
         state->alarm_timed_out = true;
     }
+}
+
+static bool is_face_lost_phase(alert_phase_t phase)
+{
+    return phase == ALERT_PHASE_NO_FACE || phase == ALERT_PHASE_FACE_LOST_ALARM;
 }
 
 static bool is_alert_phase(alert_phase_t phase)
@@ -102,6 +119,7 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
         state->closed = false;
         state->muted_episode = false;
         state->alarm_timed_out = false;
+        state->lost_during_alert = false;
         enter(state, ALERT_PHASE_AWAKE, at, "eye_open", &t);
         break;
     case ALERT_OBS_CLOSED:
@@ -111,8 +129,10 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
             state->closed_since_ms = at;
             state->alarm_timed_out = false;
         }
-        if (state->phase == ALERT_PHASE_NO_FACE) {
+        if (is_face_lost_phase(state->phase)) {
             /* face back with eyes closed: a new episode counted from this event */
+            state->muted_episode = false;
+            state->lost_during_alert = false;
             enter(state, ALERT_PHASE_AWAKE, at, "closed_after_no_face", &t);
             alert_transition_t d;
             deadlines(state, at, &d);
@@ -126,7 +146,8 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
         break;
     case ALERT_OBS_ACK:
         state->last_ms = at;
-        if (is_alert_phase(state->phase) || state->phase == ALERT_PHASE_CAMERA_FAULT) {
+        if (is_alert_phase(state->phase) || state->phase == ALERT_PHASE_CAMERA_FAULT ||
+            state->phase == ALERT_PHASE_FACE_LOST_ALARM) {
             state->muted_episode = true;
         }
         break;
@@ -140,6 +161,7 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
             state->closed = false;
             state->muted_episode = false;
             state->alarm_timed_out = false;
+            state->lost_during_alert = false;
             state->fault_source = obs->source;
             enter(state, ALERT_PHASE_CAMERA_FAULT, at, "camera_fault", &t);
         } else if (obs->source == ALERT_SRC_CAMERA) {
@@ -161,11 +183,17 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
         state->alarm_timed_out = false;
         state->fault_code = NULL;
         state->last_cause = NULL;
+        state->lost_during_alert = false;
         enter(state, ALERT_PHASE_AWAKE, at, "camera_recovered", &t);
         break;
     case ALERT_OBS_NO_FACE:
         /* no face is neither open nor closed: stop the closure and the alarm, own phase */
         state->last_ms = at;
+        if (is_face_lost_phase(state->phase)) {
+            break; /* the same loss continues */
+        }
+        /* D-018: a loss during a closure alert that still had sound left gets its own pattern later */
+        state->lost_during_alert = is_alert_phase(state->phase) && !state->muted_episode && !state->alarm_timed_out;
         state->closed = false;
         state->muted_episode = false;
         state->alarm_timed_out = false;
@@ -239,6 +267,14 @@ alert_pattern_t alert_pattern(const alert_state_t *state, uint64_t now_ms)
         edge = now_ms + (on ? NO_FACE_ON_MS - ph : NO_FACE_PERIOD_MS - ph);
         break;
     }
+    case ALERT_PHASE_FACE_LOST_ALARM: {
+        const uint64_t ph = since % (2U * FACE_LOST_HALF_MS);
+        const bool on = ph < FACE_LOST_HALF_MS;
+        p.buzzer_on = on && !state->muted_episode && !state->alarm_timed_out;
+        p.led_on = on;
+        edge = now_ms + (on ? FACE_LOST_HALF_MS - ph : 2U * FACE_LOST_HALF_MS - ph);
+        break;
+    }
     default: /* AWAKE: LED steady on, quiet */
         p.buzzer_on = false;
         p.led_on = true;
@@ -256,6 +292,7 @@ const char *alert_phase_name(alert_phase_t phase)
     case ALERT_PHASE_ALARM: return "ALARM";
     case ALERT_PHASE_CAMERA_FAULT: return "CAMERA_FAULT";
     case ALERT_PHASE_NO_FACE: return "NO_FACE";
+    case ALERT_PHASE_FACE_LOST_ALARM: return "FACE_LOST_ALARM";
     default: return "UNKNOWN";
     }
 }

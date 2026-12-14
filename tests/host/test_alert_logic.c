@@ -1,4 +1,4 @@
-/* Feature 002 host tests for components/alert_logic (T005 US1, T009 US2, T013 US3). */
+/* Feature 002 host tests for components/alert_logic (T005 US1, T009 US2, T013 US3); feature 004 T004 (D-018). */
 #include <stdio.h>
 #include <string.h>
 
@@ -17,7 +17,7 @@ static const char *s_group = "";
         }                                                                                \
     } while (0)
 
-static const alert_config_t CFG = {750U, 1500U, 5000U, 50U, 0U}; /* no alarm cap */
+static const alert_config_t CFG = {750U, 1500U, 5000U, 50U, 0U, 0U}; /* no alarm cap, no D-018 pattern */
 
 static void begin(const char *group)
 {
@@ -50,9 +50,9 @@ static void test_us1_thresholds(void)
 {
     begin("us1_thresholds");
     CHECK(alert_config_valid(&CFG), "default config valid");
-    const alert_config_t bad1 = {1500U, 1500U, 5000U, 50U, 0U};
-    const alert_config_t bad2 = {750U, 1500U, 5000U, 60U, 0U};
-    const alert_config_t bad3 = {0U, 1500U, 5000U, 50U, 0U};
+    const alert_config_t bad1 = {1500U, 1500U, 5000U, 50U, 0U, 0U};
+    const alert_config_t bad2 = {750U, 1500U, 5000U, 60U, 0U, 0U};
+    const alert_config_t bad3 = {0U, 1500U, 5000U, 50U, 0U, 0U};
     CHECK(!alert_config_valid(&bad1), "suspect must be below alarm");
     CHECK(!alert_config_valid(&bad2), "tick at most 50 ms");
     CHECK(!alert_config_valid(&bad3), "suspect positive");
@@ -306,7 +306,7 @@ static void test_us3_no_face(void)
 static void test_alarm_max(void)
 {
     begin("alarm_max_1min");
-    const alert_config_t cfg = {750U, 1500U, 5000U, 50U, 60000U};
+    const alert_config_t cfg = {750U, 1500U, 5000U, 50U, 60000U, 0U};
     CHECK(alert_config_valid(&cfg), "config with a 60 s cap is valid");
     alert_state_t s;
     alert_init(&s, &cfg, 0);
@@ -346,8 +346,160 @@ static void test_alarm_max(void)
     end();
 }
 
+/* ---------------------------------------------------------------- D-018: face lost after a closure alert */
+static uint64_t first_edge(alert_state_t *s, uint64_t from, uint64_t to, bool buzzer, bool level)
+{
+    for (uint64_t now = from; now < to; now++) {
+        const alert_pattern_t p = alert_pattern(s, now);
+        if ((buzzer ? p.buzzer_on : p.led_on) == level) return now;
+    }
+    return UINT64_MAX;
+}
+
+static void closed_to(alert_state_t *s, uint64_t at, alert_phase_t want)
+{
+    obs(s, ALERT_OBS_CLOSED, at, ALERT_SRC_CAMERA, NULL);
+    alert_tick(s, at + (want == ALERT_PHASE_ALARM ? 1500U : 750U));
+}
+
+static void test_d018_face_lost(void)
+{
+    begin("d018_face_lost");
+    const alert_config_t cfg = {750U, 1500U, 5000U, 20U, 60000U, 5000U};
+    CHECK(alert_config_valid(&cfg), "config with face_lost_alarm_ms is valid");
+    CHECK(strcmp(alert_phase_name(ALERT_PHASE_FACE_LOST_ALARM), "FACE_LOST_ALARM") == 0, "phase name");
+    alert_state_t s;
+    alert_transition_t t;
+
+    /* ALARM, then the face leaves the frame: quiet NO_FACE, after 5 s the distinct pattern */
+    alert_init(&s, &cfg, 0);
+    closed_to(&s, 0, ALERT_PHASE_ALARM);
+    CHECK(s.phase == ALERT_PHASE_ALARM, "precondition ALARM");
+    obs(&s, ALERT_OBS_NO_FACE, 2000, ALERT_SRC_CAMERA, &t);
+    CHECK(t.changed && s.phase == ALERT_PHASE_NO_FACE && s.lost_during_alert, "ALARM -> NO_FACE, flag set");
+    bool quiet = true;
+    for (uint64_t now = 2000; now < 7000; now += 5) {
+        alert_tick(&s, now);
+        quiet &= !alert_pattern(&s, now).buzzer_on;
+    }
+    CHECK(quiet && s.phase == ALERT_PHASE_NO_FACE, "silent for the first 5 s of the loss");
+    t = alert_tick(&s, 7000);
+    CHECK(t.changed && t.to == ALERT_PHASE_FACE_LOST_ALARM && strcmp(t.reason, "face_lost_after_closed") == 0,
+          "5 s after the loss: FACE_LOST_ALARM");
+    CHECK(alert_pattern(&s, 7000).buzzer_on && alert_pattern(&s, 7499).buzzer_on, "on for 500 ms");
+    CHECK(!alert_pattern(&s, 7500).buzzer_on && !alert_pattern(&s, 7999).buzzer_on, "off for 500 ms");
+    CHECK(alert_pattern(&s, 8000).buzzer_on && alert_pattern(&s, 8000).led_on, "on again at 1 s, LED with it");
+    obs(&s, ALERT_OBS_NO_FACE, 9000, ALERT_SRC_CAMERA, &t);
+    CHECK(!t.changed && s.phase == ALERT_PHASE_FACE_LOST_ALARM, "a repeated NO_FACE keeps the pattern");
+    /* capped at alarm_max_ms like the ALARM; the LED keeps flashing */
+    bool late = false;
+    for (uint64_t now = 9000; now < 67000; now += 10) {
+        alert_tick(&s, now);
+        late |= alert_pattern(&s, now).buzzer_on && now >= 66000; /* last on-half before the cap */
+    }
+    CHECK(late && !s.alarm_timed_out, "still sounding in the last second before 60 s");
+    alert_tick(&s, 67000);
+    CHECK(s.alarm_timed_out && s.phase == ALERT_PHASE_FACE_LOST_ALARM, "60 s after the pattern started: timed out");
+    CHECK(first_edge(&s, 67000, 90000, true, true) == UINT64_MAX, "no beep after the cap");
+    CHECK(first_edge(&s, 67000, 69000, false, true) != UINT64_MAX, "LED keeps flashing after the cap");
+    /* the face comes back with eyes open: everything stops */
+    obs(&s, ALERT_OBS_OPEN, 90000, ALERT_SRC_CAMERA, &t);
+    CHECK(t.changed && t.to == ALERT_PHASE_AWAKE && !s.lost_during_alert && !s.alarm_timed_out, "OPEN ends it");
+
+    /* from SUSPECT too; the face back with eyes closed starts a new closure counted from that event */
+    alert_init(&s, &cfg, 0);
+    closed_to(&s, 0, ALERT_PHASE_SUSPECT);
+    CHECK(s.phase == ALERT_PHASE_SUSPECT, "precondition SUSPECT");
+    obs(&s, ALERT_OBS_NO_FACE, 800, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 5800);
+    CHECK(s.phase == ALERT_PHASE_FACE_LOST_ALARM, "SUSPECT -> NO_FACE -> FACE_LOST_ALARM at 5 s");
+    obs(&s, ALERT_OBS_CLOSED, 6000, ALERT_SRC_CAMERA, &t);
+    CHECK(t.changed && s.phase == ALERT_PHASE_AWAKE && s.closed && s.closed_since_ms == 6000 && !s.lost_during_alert,
+          "CLOSED after the pattern: new closure from this event");
+    alert_tick(&s, 7500);
+    CHECK(s.phase == ALERT_PHASE_ALARM && alert_pattern(&s, 7500).buzzer_on, "then the normal ALARM at 1.5 s");
+
+    /* the face lost while the eyes were open: quiet NO_FACE only (US3 unchanged) */
+    alert_init(&s, &cfg, 0);
+    obs(&s, ALERT_OBS_OPEN, 0, ALERT_SRC_CAMERA, NULL);
+    obs(&s, ALERT_OBS_NO_FACE, 100, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 20000);
+    CHECK(s.phase == ALERT_PHASE_NO_FACE && !s.lost_during_alert && first_edge(&s, 20000, 25000, true, true) == UINT64_MAX,
+          "loss with eyes open: no pattern");
+    /* a short closure (AWAKE, under 750 ms) before the loss does not count */
+    alert_init(&s, &cfg, 0);
+    obs(&s, ALERT_OBS_CLOSED, 0, ALERT_SRC_CAMERA, NULL);
+    obs(&s, ALERT_OBS_NO_FACE, 500, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 10000);
+    CHECK(s.phase == ALERT_PHASE_NO_FACE, "loss during a closure under 750 ms: no pattern");
+    /* the face returns before 5 s, then is lost again with eyes open: no pattern */
+    alert_init(&s, &cfg, 0);
+    closed_to(&s, 0, ALERT_PHASE_ALARM);
+    obs(&s, ALERT_OBS_NO_FACE, 2000, ALERT_SRC_CAMERA, NULL);
+    obs(&s, ALERT_OBS_OPEN, 4000, ALERT_SRC_CAMERA, NULL);
+    obs(&s, ALERT_OBS_NO_FACE, 4500, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 12000);
+    CHECK(s.phase == ALERT_PHASE_NO_FACE && !s.lost_during_alert, "face back open before 5 s clears the flag");
+
+    /* the ALARM already used its minute: losing the face does not start another one (1-minute cap) */
+    alert_init(&s, &cfg, 0);
+    closed_to(&s, 0, ALERT_PHASE_ALARM);
+    alert_tick(&s, 61500);
+    CHECK(s.alarm_timed_out, "precondition: ALARM timed out");
+    obs(&s, ALERT_OBS_NO_FACE, 62000, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 70000);
+    CHECK(s.phase == ALERT_PHASE_NO_FACE && first_edge(&s, 70000, 75000, true, true) == UINT64_MAX,
+          "no second minute after a timed-out ALARM");
+
+    /* ACK mutes the pattern (LED keeps going); a camera fault takes over and clears it */
+    alert_init(&s, &cfg, 0);
+    closed_to(&s, 0, ALERT_PHASE_ALARM);
+    obs(&s, ALERT_OBS_NO_FACE, 2000, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 7000);
+    obs(&s, ALERT_OBS_ACK, 7100, ALERT_SRC_MOCK_SERIAL, NULL);
+    CHECK(s.muted_episode && first_edge(&s, 7100, 9000, true, true) == UINT64_MAX &&
+              first_edge(&s, 7100, 9000, false, true) != UINT64_MAX,
+          "ACK silences the pattern, LED keeps flashing");
+    fault(&s, 9000, ALERT_SRC_CAMERA, "FRAME_GARBLED", "garbled_run");
+    CHECK(s.phase == ALERT_PHASE_CAMERA_FAULT && !s.lost_during_alert, "camera fault takes over");
+    obs(&s, ALERT_OBS_CAMERA_RECOVERED, 10000, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 20000);
+    CHECK(s.phase == ALERT_PHASE_AWAKE, "after recovery: AWAKE, no pattern");
+
+    /* face_lost_alarm_ms = 0 turns D-018 off */
+    const alert_config_t off = {750U, 1500U, 5000U, 20U, 60000U, 0U};
+    alert_init(&s, &off, 0);
+    closed_to(&s, 0, ALERT_PHASE_ALARM);
+    obs(&s, ALERT_OBS_NO_FACE, 2000, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&s, 30000);
+    CHECK(s.phase == ALERT_PHASE_NO_FACE, "face_lost_alarm_ms 0: quiet NO_FACE only");
+
+    /* the pattern differs from the ALARM and the fault pattern (buzzer, over 5 s) */
+    alert_state_t ph[3];
+    for (int i = 0; i < 3; i++) alert_init(&ph[i], &cfg, 0);
+    closed_to(&ph[0], 0, ALERT_PHASE_ALARM);
+    fault(&ph[1], 1500, ALERT_SRC_CAMERA, "FRAME_TIMEOUT", "frame_timeout");
+    closed_to(&ph[2], 0, ALERT_PHASE_ALARM);
+    obs(&ph[2], ALERT_OBS_NO_FACE, 1500, ALERT_SRC_CAMERA, NULL);
+    alert_tick(&ph[2], 6500);
+    int on[3] = {0}, edges[3] = {0};
+    for (int i = 0; i < 3; i++) {
+        const uint64_t start = i == 2 ? 6500U : 1500U;
+        bool prev = alert_pattern(&ph[i], start).buzzer_on;
+        for (uint64_t now = start; now < start + 5000U; now++) {
+            const bool cur = alert_pattern(&ph[i], now).buzzer_on;
+            on[i] += cur;
+            edges[i] += cur != prev;
+            prev = cur;
+        }
+    }
+    CHECK(edges[2] != edges[0] && edges[2] != edges[1] && on[2] != on[1], "buzzer pattern is distinct");
+    end();
+}
+
 int main(void)
 {
+    test_d018_face_lost();
     test_alarm_max();
     test_us1_thresholds();
     test_us1_episode_and_open();

@@ -1,0 +1,2 @@
+# T003 green: components/eye_decision/eye_decision.c (gcc 13.3.0, -Wall -Wextra -Werror -Wshadow -Wconversion; also ASan/UBSan: PASS)
+EYE_DECISION_TESTS PASS failures=0

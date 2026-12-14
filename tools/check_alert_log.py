@@ -1,6 +1,9 @@
 """Check a feature 002 scenario log against the spec timings (SC-001..SC-004, SC-006).
 
-Reads MOCK_INPUT / ALERT_STATE / ALERT_OUTPUT / ALERT_FAULT / FRAME_REPORT lines (all at_ms on the board
+Feature 004: camera observations (ALERT_OBS lines) count like accepted mock inputs, and the D-018
+face-lost pattern (NO_FACE after SUSPECT/ALARM -> FACE_LOST_ALARM at 5 s, capped at 1 minute) is checked.
+
+Reads MOCK_INPUT / ALERT_OBS / ALERT_STATE / ALERT_OUTPUT / ALERT_FAULT / FRAME_REPORT lines (all at_ms on the board
 clock) and prints one line per check plus ALERT_CHECK PASS/FAIL. Text only.
 Usage: python check_alert_log.py <log> [--tolerance-ms 100]
 """
@@ -15,7 +18,7 @@ KV = re.compile(r"(\w+)=([^\s]+)")
 def parse(path):
     events = []
     for raw in open(path, encoding="utf-8", errors="replace"):
-        for tag in ("ALERT_ALARM_TIMEOUT", "ALERT_HEALTH", "MOCK_INPUT", "ALERT_STATE", "ALERT_OUTPUT", "ALERT_FAULT_UPDATE", "ALERT_FAULT", "FRAME_REPORT",
+        for tag in ("ALERT_ALARM_TIMEOUT", "ALERT_HEALTH", "MOCK_INPUT", "ALERT_OBS", "ALERT_STATE", "ALERT_OUTPUT", "ALERT_FAULT_UPDATE", "ALERT_FAULT", "FRAME_REPORT",
                     "SCENARIO_SENT", "ALERT_READY", "ALERT_DROPPED"):
             i = raw.find(tag + " ")
             if i >= 0:
@@ -69,7 +72,7 @@ def main() -> int:
     beeps_after_ack = 0
     for e in ev:
         tag = e["tag"]
-        if tag == "MOCK_INPUT" and e.get("result") == "accepted":
+        if tag in ("MOCK_INPUT", "ALERT_OBS") and e.get("result") == "accepted":
             at = int(e["at_ms"])
             kind = e["kind"]
             if kind == "CLOSED" and not in_fault and closure is None:
@@ -79,7 +82,7 @@ def main() -> int:
                 muted_since = None
                 if buzzer:
                     pending_off = at
-            elif kind == "ACK" and phase in ("SUSPECT", "ALARM", "CAMERA_FAULT"):
+            elif kind == "ACK" and phase in ("SUSPECT", "ALARM", "CAMERA_FAULT", "FACE_LOST_ALARM"):
                 muted_since = at
                 if buzzer:
                     pending_off = at
@@ -150,6 +153,25 @@ def main() -> int:
                                                f"(<= {a.max_loop_gap_ms})")
     if a.min_frame_reports:
         check(len(frames) >= a.min_frame_reports, f"FRAME_REPORT lines {len(frames)} >= {a.min_frame_reports}")
+    # D-018: face lost during SUSPECT/ALARM -> silent NO_FACE, FACE_LOST_ALARM 5 s later
+    lost_at = None
+    lost_delays = []
+    loud_no_face = 0
+    for e in ev:
+        if e["tag"] == "ALERT_STATE":
+            if e.get("to") == "NO_FACE" and e.get("from") in ("SUSPECT", "ALARM"):
+                lost_at = int(e["at_ms"])
+            elif e.get("to") == "FACE_LOST_ALARM" and lost_at is not None:
+                lost_delays.append(int(e["at_ms"]) - lost_at)
+                lost_at = None
+            elif e.get("from") == "NO_FACE":
+                lost_at = None
+        elif e["tag"] == "ALERT_OUTPUT" and e.get("phase") == "NO_FACE":
+            loud_no_face += int(e["buzzer"]) == 1
+    check(loud_no_face == 0, f"NO_FACE is silent (buzzer=1 edges seen {loud_no_face})")
+    if lost_delays:
+        check(all(5000 <= d <= 5000 + tol for d in lost_delays), f"face-lost pattern after ms={lost_delays} "
+                                                                 f"(5000..{5000 + tol})")
     # 1-minute cap: the buzzer stops by itself, LED keeps flashing, until the eyes open
     alarm_at = None
     timeout_at = None
@@ -158,11 +180,11 @@ def main() -> int:
     cap_delays = []
     for e in ev:
         if e["tag"] == "ALERT_STATE":
-            if e.get("to") == "ALARM":
-                alarm_at = int(e["at_ms"])
-            if e.get("from") == "ALARM":
+            if e.get("from") in ("ALARM", "FACE_LOST_ALARM"):
                 alarm_at = None
                 timeout_at = None
+            if e.get("to") in ("ALARM", "FACE_LOST_ALARM"):
+                alarm_at = int(e["at_ms"])
         elif e["tag"] == "ALERT_ALARM_TIMEOUT":
             timeout_at = int(e["at_ms"])
             if alarm_at is not None:

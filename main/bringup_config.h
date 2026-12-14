@@ -51,6 +51,7 @@
 #define ALERT_FAULT_REPEAT_MS 5000U /* camera fault pattern and ALERT_FAULT log period */
 #define ALERT_TICK_MS 20U           /* longest gap between output updates (at most 50) */
 #define ALERT_ALARM_MAX_MS 60000U   /* ALARM sounds at most 1 minute per closure, then stops by itself */
+#define ALERT_FACE_LOST_ALARM_MS 5000U /* D-018: face lost during SUSPECT/ALARM this long -> own pattern */
 #define ALERT_TONE_HZ 2000U         /* passive speaker tone (D-013) */
 #define ALERT_TONE_DUTY 128U        /* 50% of the 8-bit LEDC duty */
 #define ALERT_QUEUE_DEPTH 16U
@@ -63,6 +64,13 @@
 #define ALERT_HEALTH_PERIOD_MS 5000U /* ALERT_HEALTH line: alert loop gaps and dropped lines */
 #define ALERT_INPUT_TASK_PRIORITY 2U
 #define ALERT_INPUT_TASK_STACK_BYTES 3072U
+
+/* Feature 004 eye decision (components/eye_decision, research R4): the one place for these values. */
+#define EYE_CLOSED_THRESHOLD 0.80f /* mean p(closed) of both eyes at or above this -> CLOSED */
+#define EYE_HYSTERESIS 0.10f       /* back to OPEN below 0.70 */
+#define EYE_FACE_LOST_MS 2000U     /* no face this long -> NO_FACE (shorter gaps keep the last state) */
+#define EYE_BROKEN_RUN_FAULT 5U    /* consecutive garbled frames -> CAMERA_FAULT FRAME_GARBLED */
+#define EYE_BROKEN_CLEAR_MS 1000U  /* clean frames this long after it -> CAMERA_RECOVERED */
 
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES

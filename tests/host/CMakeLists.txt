@@ -21,3 +21,8 @@ target_include_directories(alert_logic PUBLIC ../../components/alert_logic/inclu
 add_executable(test_alert_logic test_alert_logic.c)
 target_link_libraries(test_alert_logic PRIVATE alert_logic)
 add_test(NAME alert_logic COMMAND test_alert_logic)
+add_library(eye_decision STATIC ../../components/eye_decision/eye_decision.c)
+target_include_directories(eye_decision PUBLIC ../../components/eye_decision/include)
+add_executable(test_eye_decision test_eye_decision.c)
+target_link_libraries(test_eye_decision PRIVATE eye_decision)
+add_test(NAME eye_decision COMMAND test_eye_decision)
