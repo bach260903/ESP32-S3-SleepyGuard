@@ -40,3 +40,10 @@ foreach ($testName in @('recovery_logic', 'deadline_decision')) {
     & $testExe
     if ($LASTEXITCODE -ne 0) { throw "$testName assertions failed" }
 }
+$alertSource = Join-Path $testDir '../../components/alert_logic/alert_logic.c'
+$alertInclude = Join-Path $testDir '../../components/alert_logic/include'
+$alertExe = Join-Path $outputDir 'test_alert_logic.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I $alertInclude (Join-Path $testDir 'test_alert_logic.c') $alertSource -o $alertExe
+if ($LASTEXITCODE -ne 0) { throw 'alert_logic test compilation failed' }
+& $alertExe
+if ($LASTEXITCODE -ne 0) { throw 'alert_logic assertions failed' }

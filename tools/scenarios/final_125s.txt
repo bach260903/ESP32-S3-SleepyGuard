@@ -1,0 +1,8 @@
+# Feature 002 T016: normal build, eyes open for 125 s, plus one deliberate alarm while the PC stops
+# reading the console (15 s) and a burst of commands. Seconds after ALERT_READY.
+2 EYE OPEN
+60 PAUSE_READ 15
+61 EYE CLOSED
+64 BURST 20 EYE CLOSED
+65 BURST 20 HELLO
+68 EYE OPEN

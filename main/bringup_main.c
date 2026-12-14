@@ -10,6 +10,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
+#include "alert_service.h"
 #include "bringup_camera.h"
 #include "bringup_config.h"
 #include "bringup_log.h"
@@ -65,6 +66,8 @@ static void apply_recovery_action(bringup_recovery_t *recovery,
         bringup_log_recovery("failure", result_remaining, reason);
     }
     if (action & BRINGUP_RECOVERY_ACTION_REQUEST_STOP) {
+        /* feature 002: the camera is not watching from here on, tell the driver at once */
+        alert_service_post(ALERT_OBS_CAMERA_FAULT, ALERT_SRC_CAMERA, "CAMERA_RECOVERING", reason);
         bringup_log_recovery("start", recovery->remaining, reason);
         ESP_LOGI(TAG, "HEAP stage=recovery_start psram_heap_free_bytes=%u internal_heap_free_bytes=%u",
                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
@@ -93,6 +96,7 @@ static void apply_recovery_action(bringup_recovery_t *recovery,
     }
     if (action & BRINGUP_RECOVERY_ACTION_SUCCESS) {
         bringup_log_recovery("success", recovery->remaining, "valid_frame");
+        alert_service_post(ALERT_OBS_CAMERA_RECOVERED, ALERT_SRC_CAMERA, NULL, NULL);
     }
     if (action & BRINGUP_RECOVERY_ACTION_BUDGET_RESET) {
         bringup_log_recovery("budget_reset", recovery->remaining, "stable_60s");
@@ -101,6 +105,10 @@ static void apply_recovery_action(bringup_recovery_t *recovery,
         recovery->fault_code != NULL &&
         recovery->fault_code[0] == 'R') {
         bringup_log_recovery("exhausted", recovery->remaining, "budget_empty");
+    }
+    if ((action & BRINGUP_RECOVERY_ACTION_FAULT) && recovery->fault_code != NULL) {
+        alert_service_post(ALERT_OBS_CAMERA_FAULT, ALERT_SRC_CAMERA, recovery->fault_code,
+                           recovery->last_cause != NULL ? recovery->last_cause : "unknown");
     }
 }
 
@@ -124,6 +132,21 @@ static QueueHandle_t start_camera_attempt(bringup_startup_t *startup)
 
 void app_main(void)
 {
+#if CONFIG_BRINGUP_LIVE_PREVIEW
+    extern void live_preview_run(void);
+    live_preview_run();
+    return;
+#endif
+#if CONFIG_BRINGUP_PIN_PROBE
+    extern void pin_probe_run(void);
+    pin_probe_run();
+    return;
+#endif
+#if CONFIG_BRINGUP_FPS_BENCHMARK
+    extern void fps_benchmark_run(void);
+    fps_benchmark_run();
+    return;
+#endif
     const bool psram_initialized = esp_psram_is_initialized();
     const size_t psram_size_raw_bytes = esp_psram_get_size();
     const size_t psram_heap_free_bytes = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
@@ -137,6 +160,9 @@ void app_main(void)
     if (flash_result != ESP_OK) {
         ESP_LOGE(TAG, "BOOT_INFO flash_error=%s", esp_err_to_name(flash_result));
     }
+
+    /* feature 002: alert task, outputs and bench input start before the camera */
+    alert_service_start();
 
     bringup_startup_t startup;
     bringup_startup_init(&startup, BRINGUP_INITIAL_INIT_ATTEMPTS);
@@ -154,6 +180,7 @@ void app_main(void)
     bringup_recovery_t recovery = {0};
     bool recovery_active = false;
     bool recovery_fault_reported = false;
+    bool startup_fault_alerted = false;
     uint64_t recovery_fault_last_report_ms = 0;
     for (;;) {
         bringup_camera_event_t event;
@@ -199,6 +226,9 @@ void app_main(void)
                     .width = event.width,
                     .height = event.height,
                 };
+                if (event.valid) {
+                    alert_service_note_valid_frame();
+                }
                 const bringup_recovery_phase_t prior_phase = recovery.phase;
                 if (prior_phase == BRINGUP_RECOVERY_PHASE_RUNNING) {
                     bringup_measurement_record(&window, &frame);
@@ -232,6 +262,12 @@ void app_main(void)
             }
         } else if (camera_events == NULL) {
             vTaskDelay(pdMS_TO_TICKS(BRINGUP_SUPERVISOR_POLL_MS));
+        }
+        if (startup.state == BRINGUP_STATE_FAULT && !startup_fault_alerted) {
+            alert_service_post(ALERT_OBS_CAMERA_FAULT, ALERT_SRC_CAMERA,
+                               startup.fault_code != NULL ? startup.fault_code : "STARTUP_FAULT",
+                               startup.fault_reason != NULL ? startup.fault_reason : "unknown");
+            startup_fault_alerted = true;
         }
         if (bringup_startup_fault_due(&startup, now_ms(),
                                       BRINGUP_FAULT_REPORT_PERIOD_MS)) {

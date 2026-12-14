@@ -1,0 +1,8 @@
+# Feature 002 T012: real camera fault. Build with CONFIG_BRINGUP_FAULT_SCENARIO_NO_FRAMES, worker 1,
+# 10 s after the first valid frame: frames stop, the supervisor latches frame_timeout about 5 s later
+# (CAMERA_FAULT), restarts the camera and the first valid frame clears it (CAMERA_RECOVERED).
+3 EYE CLOSED
+6 EYE OPEN
+18 EYE CLOSED
+19 ALERT ACK
+30 EYE OPEN

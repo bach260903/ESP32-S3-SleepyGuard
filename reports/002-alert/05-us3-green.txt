@@ -1,0 +1,11 @@
+# T014 US3 green: all alert_logic host tests (2026-12-14)
+# host: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; flags -std=c11 -Wall -Wextra -Werror (also passes with -fsanitize=address,undefined)
+GROUP_PASS us1_thresholds
+GROUP_PASS us1_episode_open
+GROUP_PASS us1_ack
+GROUP_PASS us1_time
+GROUP_PASS us1_patterns
+GROUP_PASS us2_fault
+GROUP_PASS us3_no_face
+ALERT_LOGIC_TESTS PASS failures=0
+exit=0

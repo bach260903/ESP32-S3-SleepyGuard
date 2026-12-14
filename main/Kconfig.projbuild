@@ -1,5 +1,60 @@
 menu "Camera bring-up diagnostics"
 
+config BRINGUP_LIVE_PREVIEW
+    bool "Stream live camera frames over USB Serial/JTAG"
+    default n
+    depends on !BRINGUP_FPS_BENCHMARK && !BRINGUP_FAULT_INJECTION
+    help
+        Temporary local preview. Sends JPEG frames converted from the
+        application's RGB565 QVGA camera stream over the USB console.
+
+config BRINGUP_LED_WIRING_TEST
+    bool "Blink external LED on GPIO3 during live preview"
+    default n
+    depends on BRINGUP_LIVE_PREVIEW
+    help
+        Bench test for the user's LED and 200-ohm resistor wiring.
+        Does not energize the two-wire buzzer on GPIO2.
+
+config BRINGUP_SPEAKER_SERIES_TEST
+    bool "Play three short GPIO2 speaker beeps (series resistor required)"
+    default n
+    depends on BRINGUP_LIVE_PREVIEW
+    help
+        Bench-only test for a low-impedance toy speaker. The speaker MUST
+        have a 200-ohm or larger resistor in series before flashing this
+        build. Never use this mode with a bare speaker directly on GPIO2.
+
+config BRINGUP_SPEAKER_VOICE_TEST
+    bool "Play Hello my name is Bach instead of the three beeps"
+    default n
+    depends on BRINGUP_SPEAKER_SERIES_TEST
+
+config BRINGUP_ALERT_MOCK_INPUT
+    bool "Feature 002: accept bench mock commands on the console (EYE OPEN, EYE CLOSED, ...)"
+    default y
+    help
+        Bench input for the alert controller (contracts/serial.md). Text commands
+        only; no image data. The alert task and outputs run either way.
+
+config BRINGUP_PIN_PROBE
+    bool "Feature 002 T001: bounded LED (GPIO3) and speaker (GPIO2) probe"
+    default n
+    depends on !BRINGUP_LIVE_PREVIEW && !BRINGUP_FPS_BENCHMARK && !BRINGUP_FAULT_INJECTION
+    help
+        Bench only. Toggles the LED candidate and plays short 2 kHz tones on the
+        speaker candidate (series resistor of 200 ohm or more required, D-013),
+        logging PIN_PROBE lines for a human observer, then idles. The camera is
+        not started.
+
+config BRINGUP_FPS_BENCHMARK
+    bool "Run finite on-board FPS experiments instead of the application"
+    default n
+    depends on !BRINGUP_FAULT_INJECTION
+    help
+        Bench only. Sweeps sensor timing presets and logs frame timestamps
+        and sampled image statistics. Does not save or transmit images.
+
 config BRINGUP_FAULT_INJECTION
     bool "Compile controlled bring-up fault scenarios"
     default n

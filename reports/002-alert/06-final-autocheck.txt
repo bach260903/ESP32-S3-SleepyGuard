@@ -1,0 +1,31 @@
+scenario commands sent=43 mock responses=43 accepted=23 rejected=20
+PASS no extra MOCK_INPUT responses (some may be dropped with the console unread)
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+  rejected: reason=unknown_command kind=-
+PASS SUSPECT after closure ms=[759] (750..850)
+PASS ALARM after closure ms=[1519] (1500..1600)
+PASS no buzzer=1 after ACK in the same episode (seen 0)
+PASS camera kept running: 25 FRAME_REPORT, invalid=0, fps 21.57..22.21
+PASS no dropped observations (dropped log lines allowed: 0 ALERT_DROPPED lines)
+PASS alert loop never stalled: max gap per 5 s = [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20] ms (<= 60)
+PASS FRAME_REPORT lines 25 >= 24
+ALARM transitions: 1 at_ms=[62817]
+ALERT_CHECK PASS

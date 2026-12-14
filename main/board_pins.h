@@ -19,3 +19,11 @@
 #define CAM_PIN_VSYNC 6
 #define CAM_PIN_HREF  7
 #define CAM_PIN_PCLK  13
+
+/* Feature 002 alert outputs. Candidates GPIO3 (LED + 200 ohm, high = on) and GPIO2 (two-wire speaker
+ * through a series resistor of 200 ohm or more, passive: LEDC tone) from the bench tests of 2026-11-24
+ * and spike 003; confirmed by the T001 probe with a human observer, see
+ * reports/002-alert/01-pin-probe-check.md. GPIO3 is a strapping pin (JTAG source select). */
+#define ALERT_LED_GPIO 3
+#define ALERT_LED_ON_LEVEL 1
+#define ALERT_SPEAKER_GPIO 2

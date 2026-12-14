@@ -3,7 +3,9 @@
 > **Trạng thái:** Feature 001 bring-up OV3660 đã hoàn tất trên
 > ESP32-S3 CAM N16R8; bản thường có log xác nhận 125 giây tại
 > [`07-final-check.md`](reports/001-camera/07-final-check.md).
-> Nhận diện mắt và còi chưa được triển khai.
+> Feature 002 (còi, LED và máy trạng thái cảnh báo, đầu vào giả lập) đã chạy trên board, xem
+> [`06-final-check.md`](reports/002-alert/06-final-check.md). Nhận diện mắt đã thử ở spike 003 và
+> chưa được ghép vào firmware chính.
 > Mọi quyết định nằm trong [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Mục tiêu
@@ -26,10 +28,12 @@ dùng trên đường thật.
 |---|---|
 | Vi điều khiển | ESP32-S3 module N16R8 (16 MB flash, 8 MB PSRAM octal) |
 | Camera | OV3660 |
-| Còi | Còi chủ động (active buzzer) dạng module có sẵn mạch đệm – dự kiến, cần xác nhận khi có phần cứng |
+| Loa cảnh báo | Loa hai dây ở GPIO2, nối tiếp 200 Ω, âm 2 kHz (PWM). Chỉ dùng trên bàn thử; bản trong xe cần mạch đệm cho còi lớn (D-013) |
+| LED trạng thái | GPIO3, nối tiếp 200 Ω, mức 1 là sáng |
 
 Board thực tế có khe microSD nhưng feature 001 không dùng. Bảng chân camera
-đã chạy trên board; chân còi còn cần xác nhận trước khi đấu phần cứng.
+đã chạy trên board. Chân loa và LED đã được xác nhận bằng phép thử có người quan sát
+(`reports/002-alert/01-pin-probe-check.md`).
 
 ## Chạy feature 001 trên bàn thử
 

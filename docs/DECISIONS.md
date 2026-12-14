@@ -69,7 +69,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   hướng dẫn chạy từng bước.
 
 ## D-004 – Cách phát hiện nhắm mắt
-- **Trạng thái:** Accepted (hướng đi) · Open (mô hình cụ thể) · 2026-11-19
+- **Trạng thái:** Accepted (hướng đi 2026-11-19; mô hình cụ thể 2026-12-14)
 - **Quyết định:** Pipeline gồm phát hiện mặt → cắt vùng mắt → phân loại mắt mở/nhắm →
   bộ đếm thời gian nhắm.
 - **Open:** Chưa chọn mô hình. Ứng viên: các thư viện ESP-DL / ESP-WHO của Espressif
@@ -85,19 +85,49 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   `04b-us1-tuned-125s.log`. Thử thêm buffer thứ ba không tăng FPS đo được;
   giữ hai buffer. Xem `04b-us1-tuned-check.md`.
   FPS này chưa gồm thời gian chạy mô hình.
+- **Mô hình đã chọn (2026-12-14, spike 003):**
+  - **Phát hiện mặt:** `human_face_detect` 0.5.3 của ESP-DL. MSR+MNP tìm mặt và 5 điểm (2 mắt, mũi,
+    2 khóe miệng). Khi đã thấy mặt thì chỉ chạy MNP quanh khung cũ để bám mặt (khoảng 7 ms mỗi khung).
+    Mất mặt thì dò lại bằng MSR+MNP, rồi ESPDet-Pico. Cỡ khung mặt chỉ lấy từ bộ dò đầy đủ.
+  - **Phân loại mắt:** CNN tự huấn luyện (v2: conv 16-32-64-64, 60.465 tham số, int8 `.espdl` 68 KB,
+    5,3 ms mỗi mắt). Đầu vào là ô xám 32×32 quanh mỗi mắt, cạnh bằng 0,80 lần khoảng cách hai mắt, xoay
+    theo đường nối hai mắt. Nhắm khi p(nhắm) trung bình hai mắt ≥ 0,80, trễ 0,10. Dữ liệu train: MRL Eye
+    và HF closed-open-eyes (công khai), không dùng ảnh người dùng.
+  - **Bằng chứng trên board** (`build/face-eye-spike/spike-20261214-1210-full-preset20copy-v2v3.log`,
+    người dùng đeo kính): thấy mặt 100%; tách mở/nhắm 99,8% ở ngưỡng 0,80; đúng 97,3% số khung khi chạy
+    thử; cảnh báo cả 2 lần nhắm 4 s; 0 lần báo nhầm, kể cả 8 s chớp mắt tự do. Bản v3 lớn hơn
+    (136 nghìn tham số) cho kết quả tương đương (99,6%) nhưng chậm gấp 3, nên không dùng.
+  - **Giới hạn:** cần mặt gần chính diện. Camera đặt ngang hoặc thấp hơn tầm mắt; cúi đầu nhiều hoặc có
+    vật che mặt thì mất mặt. Ban đêm chưa thử (D-010).
 
 ## D-005 – Ngưỡng X
 - **Trạng thái:** Accepted (giá trị khởi đầu) · 2026-11-19
 - **Quyết định:** Mặc định X = 1,5 giây. Mọi ngưỡng đặt ở một nơi cấu hình duy nhất,
   không hard-code rải rác. Giá trị cuối cùng chốt bằng thực nghiệm.
+- **Thực nghiệm (2026-12-14, spike 003):** Với X = 1,5 s (nghi ngờ từ 0,5 s, cho phép mắt mở lại tối đa
+  300 ms), cả 2 lần nhắm 4 s đều bị báo động, tính cả thời gian phản ứng khoảng 2,7–3,0 s sau tiếng bíp.
+  Chớp mắt tự do và lần nhắm 1 s (ngày 09/12) không gây báo động. Giữ X = 1,5 s cho phiên bản 1. Tỷ lệ báo
+  nhầm mỗi giờ cần đo khi ngồi trong xe.
 
 ## D-006 – Kiểu báo động
 - **Trạng thái:** Accepted · 2026-11-19
 - **Quyết định:** Hai mức: bíp nhẹ khi nghi ngờ, còi lớn khi vượt X. Còi tắt khi
   mắt mở lại hoặc khi bấm nút.
+- **Đã làm (tính năng 002, 2026-12-14):** NGHI NGỜ sau 0,75 s nhắm liên tục: loa và LED bật 100 ms mỗi 1 s.
+  BÁO ĐỘNG sau 1,5 s: bật 200 ms, tắt 200 ms. Loa hiện tại có một mức âm lượng, nên "nhẹ" và "lớn" được
+  phân biệt bằng nhịp. Mắt mở hoặc ACK tắt còi trong vòng 100 ms; ACK giữ im lặng đến hết đợt nhắm đó.
+  ACK hiện là lệnh `ALERT ACK` trên Serial; nút vật lý để sau, khi có chân nút được kiểm chứng.
+  Bằng chứng: `reports/002-alert/03-us1-check.md`.
+- **Giới hạn thời gian kêu (người dùng quyết định 2026-12-14):** mỗi đợt nhắm, còi BÁO ĐỘNG kêu tối đa
+  1 phút (`ALERT_ALARM_MAX_MS 60000`). Hết 1 phút còi tự im, LED vẫn nháy kiểu báo động và trạng thái
+  vẫn là BÁO ĐỘNG. Mắt mở thì tắt hết; lần nhắm sau kêu lại từ đầu. Đo trên board: còi tự im đúng
+  60 000 ms sau khi bắt đầu báo động, sau đó không còn tiếng bíp, LED vẫn nháy. Mắt mở thì tắt sau 1 ms.
+  Đợt nhắm mới kêu lại bình thường (`reports/002-alert/07-alarm-max-1min.log`).
+- **Đánh đổi:** nếu tài xế vẫn ngủ quá 1 phút thì thiết bị chỉ còn LED nháy. Có thể đổi lại bằng cách sửa
+  `ALERT_ALARM_MAX_MS` (0 = kêu đến khi mở mắt hoặc ACK) hoặc thêm nhắc lại định kỳ.
 
 ## D-007 – Xử lý lỗi camera
-- **Trạng thái:** Accepted (nguyên tắc) · Open (thông số) · 2026-11-19
+- **Trạng thái:** Accepted (nguyên tắc 2026-11-19; mẫu bíp 2026-12-14)
 - **Quyết định:** Lỗi camera (khởi tạo thất bại, mất khung hình, hình bất thường)
   không được xử lý trong im lặng. Thiết bị báo cho tài xế bằng mẫu bíp riêng, thử
   khởi tạo lại có giới hạn, và nếu không phục hồi thì tiếp tục báo định kỳ.
@@ -114,8 +144,11 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   có khung hợp lệ mới. Ca worker chậm có thể dài hơn. Feature còi phải coi
   toàn bộ khoảng này là lỗi camera cần báo cho tài xế bằng mẫu bíp riêng;
   không chờ phục hồi xong rồi mới báo.
-- **Open:** Mẫu bíp lỗi camera cụ thể cho thiết bị hoàn chỉnh sẽ chốt trong
-  feature còi.
+- **Mẫu lỗi đã chốt (tính năng 002, 2026-12-14):** ba xung 100 ms (loa và LED cùng lúc), lặp mỗi 5 s chừng
+  nào lỗi còn, bắt đầu ngay khi bộ giám sát chốt lỗi (`frame_timeout` / `invalid_frames`, hoặc lỗi khởi
+  động). Log `ALERT_FAULT code=... last_cause=...` mỗi 5 s. ACK chỉ làm im loa; LED và log vẫn tiếp tục.
+  Hết lỗi khi có khung hợp lệ sau phục hồi, và mốc nhắm cũ bị bỏ. Lỗi camera thật trên board: báo ngay ở
+  mốc chốt lỗi, phục hồi sau 1,45 s (`reports/002-alert/04-us2-check.md`).
 
 ## D-008 – Kiểm thử
 - **Trạng thái:** Accepted · 2026-11-19
@@ -144,11 +177,19 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   khi lái xe, và chưa được kiểm chứng để dùng trên đường thật.
 
 ## D-013 – Loại còi
-- **Trạng thái:** Accepted (cần xác nhận khi có phần cứng) · 2026-11-19
-- **Quyết định:** Dùng còi chủ động (active buzzer) dạng module có sẵn mạch đệm,
+- **Trạng thái:** Accepted (cập nhật theo phần cứng thật 2026-12-14) · 2026-11-19
+- **Quyết định ban đầu:** Dùng còi chủ động (active buzzer) dạng module có sẵn mạch đệm,
   điều khiển bằng bật/tắt GPIO theo mẫu thời gian. Không kéo còi trực tiếp từ GPIO
   nếu không có mạch đệm.
-- **Lý do:** Đơn giản nhất cho người mới; mẫu bíp tạo bằng thời gian bật/tắt là đủ cho D-006 và D-007.
+- **Phần cứng hiện có (bản thử):** loa 2 dây trở kháng thấp ở GPIO2, nối tiếp điện trở ≥ 200 Ω (dòng
+  tối đa khoảng 16 mA ở 3,3 V). Đây là còi thụ động, cần xung PWM: LEDC timer 1, kênh 1, 2 kHz, duty 50%
+  (timer 0 và kênh 0 dành cho XCLK camera). LED ở GPIO3 nối tiếp 200 Ω, mức 1 là sáng. Cả hai đã chạy
+  trên board (`reports/001-camera/26-speaker-series-test-*`, spike 003). Không bao giờ nối loa trực tiếp
+  vào GPIO mà thiếu điện trở.
+- **Quyết định:** Bản thử dùng loa qua điện trở và PWM như trên cho các mẫu bíp của D-006 và D-007. Tiếng
+  nhỏ, chỉ đủ để thử trên bàn. Mức "còi lớn" của D-006 cho thiết bị dùng trong xe vẫn cần mạch đệm
+  (transistor hoặc MOSFET, hoặc module còi có mạch đệm). Phần mềm điều khiển qua một lớp `alert_output`
+  để đổi phần cứng còi mà không sửa logic cảnh báo.
 
 ## D-014 – Quy trình phát triển
 - **Trạng thái:** Accepted · 2026-11-19
@@ -169,6 +210,60 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 
 - Board đã xác nhận có khe microSD; bảng chân camera và các chân còn trống
   vẫn cần tài liệu chính thức của người bán (D-001).
-- Mô hình nhận diện mắt nào đạt FPS và độ chính xác chấp nhận được? (D-004)
-- Giá trị X cuối cùng, và tỷ lệ báo nhầm chấp nhận được mỗi giờ?
-- Mẫu bíp khi lỗi camera cho thiết bị hoàn chỉnh? (D-007)
+- ~~Mô hình nhận diện mắt nào đạt FPS và độ chính xác chấp nhận được? (D-004)~~ Đã chốt 2026-12-14.
+- Tỷ lệ báo nhầm chấp nhận được mỗi giờ? X = 1,5 s đã chốt cho phiên bản 1 (D-005).
+- Mạch đệm và loại còi lớn cho bản dùng trong xe (D-013).
+- ~~Mẫu bíp khi lỗi camera cho thiết bị hoàn chỉnh? (D-007)~~ Đã chốt 2026-12-14.
+
+## D-016 – Ngoại lệ D-009: lấy ảnh vùng mắt để gỡ lỗi (tạm thời)
+- **Trạng thái:** Đã đóng 2026-12-14 (log có ảnh đã xóa) · 2026-12-09
+- **Quyết định:** Người dùng đồng ý cho một lượt chẩn đoán ngắn của spike 003: board gửi qua USB
+  các ô mắt xám 32×32 mà model mắt nhận và một ảnh mặt xám 64×64, khoảng 2 lần mỗi giây trong
+  khoảng 30 giây, vào `build/face-eye-spike/spike.log` trên máy của người dùng. Board không lưu ảnh; Claude
+  đọc các ảnh này trong phiên gỡ lỗi, ngoài ra không gửi đi nơi nào khác. Dùng để kiểm tra ô cắt mắt có
+  nằm đúng trên mắt không.
+- **Hệ quả:** Chế độ `SPIKE_APP_MODE_DIAG` chỉ có trong spike, mặc định tắt sau lượt chẩn đoán. Log
+  chứa ảnh được xóa khi gỡ lỗi xong. Firmware chính vẫn theo D-009.
+- **Đóng (2026-12-14):** Gỡ lỗi xong. Theo yêu cầu của người dùng đã xóa 11 log có ảnh trong
+  `build/face-eye-spike/` (diag, size/clock sweep, snapshots, camera tune, từ 09/12 đến 10/12), cùng các bản
+  sao và ảnh xem trước trong không gian làm việc của Claude. Đã kiểm tra: không còn log nào chứa ảnh. Các
+  log được nhắc ở D-017 vì thế không còn; số liệu tóm tắt vẫn giữ trong D-017. Log của các bài test đầy đủ
+  chỉ có số nên được giữ lại.
+
+## D-017 – Clock camera và ảnh vỡ
+- **Trạng thái:** Accepted; đã áp dụng cho firmware chính 2026-12-14 · 2026-12-09
+- **Phát hiện:** Trên board ESP32-S3 + OV3660 này, XCLK 24 MHz và preset 29,6 FPS hiện tại (XCLK khoảng
+  26,7 MHz) cho ra khung ảnh vỡ (sọc ngang, sai bit) ở cả 320×240 lẫn 640×480. Với cấu hình mặc định
+  của driver, XCLK 12 MHz và 16 MHz cho ảnh sạch ở 320×240 (6/6 ảnh mẫu, thấy mặt 100%); 640×480 ở
+  16–20 MHz vẫn có 1/6 ảnh vỡ. Bằng chứng: `build/face-eye-spike/spike-20261209-1150-clock-sweep.log`,
+  `spike-20261209-1154-clock-sweep2.log` (log có ảnh, theo D-016). Kiểm tra `invalid=0` cũ chỉ xét
+  thông tin khung nên không phát hiện lỗi này.
+- **Hướng đi:** Spike 003 dùng 320×240, XCLK 16 MHz (khoảng 8–9 FPS). Firmware chính cần hạ XCLK;
+  tìm thông số cảm biến (binning, PLL nội) để đạt 10–15 FPS mà giữ XCLK thấp.
+- **Cập nhật 2026-12-09 tối – đã thử binning/PLL:** Chỉ chụp (không chạy AI), preset binning 2×2 ở
+  320×240 cho ảnh sạch, 17,5 FPS (16 MHz) và 21,7 FPS (20 MHz). Nhưng khi chạy cả bộ dò mặt và CNN mắt
+  trên từng khung, preset ở 12/16/20 MHz vỡ 95–98% khung (ảnh lệch, xé dòng), và cấu hình mặc định ở
+  20 MHz vỡ 85%. Chỉ cấu hình mặc định ở 16 MHz giữ sạch (0 khung vỡ, 7,7–8,9 FPS). Bằng chứng:
+  `spike-20261209-1224-camera-tune.log`, `spike-20261209-2217-camera-tune-load.log` và log của lần đo
+  22:20 (có ảnh, theo D-016). Bài học: phải đo camera **khi đang chạy AI**, vì đo riêng camera cho kết quả
+  sai.
+- **Quyết định (2026-12-09, đã thay ở dưới):** Dùng cấu hình mặc định của driver, 320×240, XCLK 16 MHz
+  (khoảng 8 FPS).
+- **Cập nhật 2026-12-10/14 – nguyên nhân thật và cách sửa:** Driver esp32-camera 2.1.9 với
+  `CONFIG_CAMERA_PSRAM_DMA=y` cho DMA ghi thẳng vào khung ảnh trong PSRAM. Khi ESP-DL đọc/ghi PSRAM liên
+  tục, DMA bị mất dữ liệu và không báo lỗi, nên ảnh bị xé hoặc lệch. Tắt chế độ này
+  (`cam_set_psram_mode(false)` trước `esp_camera_init`, gọi là "copy mode") thì DMA ghi vào bộ đệm trong
+  SRAM, task camera chép sang PSRAM. Khung tràn được phát hiện (`FB-OVF`, `FB-SIZE`) và bị bỏ, không lọt
+  ảnh hỏng. Đo có tải AI: ở copy mode, cả 6 cấu hình (mặc định 16/20 MHz, preset 16/20/26,7 MHz) đều
+  0% khung vỡ (`spike-20261210-1951-camera-copymode-noface.log`). Test đầy đủ ngày 2026-12-14 (đeo
+  kính): preset 20 MHz ở copy mode đạt **13,5 FPS** (tính cả model mắt chạy kèm để so sánh), thấy mặt
+  100%, 0% khung vỡ; mặc định 16 MHz chỉ đạt 8,8 FPS. CNN v2 tách mở/nhắm 99,8% ở ngưỡng 0,80; cảnh báo
+  đúng cả 2 lần nhắm 4 s, không báo nhầm, kể cả khi chớp mắt tự do
+  (`spike-20261214-1210-full-preset20copy-v2v3.log`).
+- **Quyết định (2026-12-14):** 320×240 RGB565, preset binning/PLL hiện có, XCLK 20 MHz, **tắt PSRAM DMA
+  (copy mode)**. Cấu hình mặc định 16 MHz có PSRAM DMA làm phương án dự phòng; spike 003 đo cả hai ở pha 1
+  và tự chọn. Firmware chính cần áp dụng: `CONFIG_CAMERA_PSRAM_DMA=n` (hoặc `cam_set_psram_mode(false)`),
+  XCLK 20 MHz, và một bước kiểm tra khung vỡ khi chạy có tải.
+- **Đã áp dụng (2026-12-14):** Firmware chính dùng XCLK 20 MHz (bộ chia 8) và tắt PSRAM DMA. Đo 125 s:
+  22,2 FPS, 2685 khung hợp lệ, 0 khung lỗi, không có FB-OVF, `FINAL_LOG PASS`
+  (`reports/001-camera/30-d017-copy20-check.md`). Phần kiểm tra khi có tải AI làm ở tính năng nhận diện.

@@ -137,11 +137,11 @@ static void camera_worker(void *argument)
     /* Use the measured benchmark's complete timing preset on every init,
      * including recovery. Keep the full sensor window selected by QVGA. */
     int tuning_error = 0;
-    if (LCD_CAM.cam_ctrl.cam_clk_sel != 3 || LCD_CAM.cam_ctrl.cam_clkm_div_num != 6 ||
+    if (LCD_CAM.cam_ctrl.cam_clk_sel != 3 || LCD_CAM.cam_ctrl.cam_clkm_div_num != BRINGUP_CAMERA_XCLK_DIV ||
         LCD_CAM.cam_ctrl.cam_clkm_div_a != 0 || LCD_CAM.cam_ctrl.cam_clkm_div_b != 0) {
         tuning_error = ESP_ERR_INVALID_STATE;
     } else {
-        sensor->xclk_freq_hz = 160000000U / 6U;
+        sensor->xclk_freq_hz = 160000000U / BRINGUP_CAMERA_XCLK_DIV;
         tuning_error = sensor->set_pll(sensor, 0, BRINGUP_CAMERA_PLL_MULTIPLIER,
                 1, 0, BRINGUP_CAMERA_PLL_PREDIV, 0, 1, BRINGUP_CAMERA_PCLK_DIV)
             || sensor->set_reg(sensor, 0x3814, 0xff, BRINGUP_CAMERA_SUBSAMPLE)

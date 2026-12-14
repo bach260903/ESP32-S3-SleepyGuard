@@ -1,0 +1,505 @@
+# scenario port=COM4 file=D:/ESP32-canh_bao_nguoi_ngu_gat/tools/scenarios/alarm_max_1min.txt seconds=88.0 started_utc=2026-12-14T12:30:06+00:00
+2026-12-14T12:30:06.314+00:00 | ESP-ROM:esp32s3-20210327
+2026-12-14T12:30:06.314+00:00 | Build:Mar 27 2021
+2026-12-14T12:30:06.314+00:00 | rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-14T12:30:06.314+00:00 | Saved PC:0x40378156
+2026-12-14T12:30:06.315+00:00 | SPIWP:0xee
+2026-12-14T12:30:06.315+00:00 | mode:DIO, clock div:1
+2026-12-14T12:30:06.315+00:00 | load:0x3fce2820,len:0x15c8
+2026-12-14T12:30:06.315+00:00 | load:0x403c8700,len:0xce4
+2026-12-14T12:30:06.315+00:00 | load:0x403cb700,len:0x2f40
+2026-12-14T12:30:06.315+00:00 | entry 0x403c8920
+2026-12-14T12:30:06.320+00:00 | I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader
+2026-12-14T12:30:06.320+00:00 | I (24) boot: compile time Nov 22 2026 22:59:40
+2026-12-14T12:30:06.320+00:00 | I (25) boot: Multicore bootloader
+2026-12-14T12:30:06.320+00:00 | I (25) boot: chip revision: v0.2
+2026-12-14T12:30:06.320+00:00 | I (25) boot: efuse block revision: v1.4
+2026-12-14T12:30:06.320+00:00 | I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+2026-12-14T12:30:06.320+00:00 | I (25) boot.esp32s3: SPI Mode       : DIO
+2026-12-14T12:30:06.320+00:00 | I (26) boot.esp32s3: SPI Flash Size : 16MB
+2026-12-14T12:30:06.320+00:00 | I (26) boot: Enabling RNG early entropy source...
+2026-12-14T12:30:06.320+00:00 | I (26) boot: Partition Table:
+2026-12-14T12:30:06.320+00:00 | I (26) boot: ## Label            Usage          Type ST Offset   Length
+2026-12-14T12:30:06.320+00:00 | I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+2026-12-14T12:30:06.320+00:00 | I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+2026-12-14T12:30:06.320+00:00 | I (27) boot:  2 factory          factory app      00 00 00010000 00100000
+2026-12-14T12:30:06.320+00:00 | I (28) boot: End of partition table
+2026-12-14T12:30:06.320+00:00 | I (28) esp_image: segment 0: paddr=00010020 vaddr=3c030020 size=10bfch ( 68604) map
+2026-12-14T12:30:06.320+00:00 | I (40) esp_image: segment 1: paddr=00020c24 vaddr=3fc95700 size=0585ch ( 22620) load
+2026-12-14T12:30:06.320+00:00 | I (45) esp_image: segment 2: paddr=00026488 vaddr=40374000 size=09b90h ( 39824) load
+2026-12-14T12:30:06.320+00:00 | I (54) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=2cc70h (183408) map
+2026-12-14T12:30:06.320+00:00 | I (87) esp_image: segment 4: paddr=0005cc98 vaddr=4037db90 size=07b58h ( 31576) load
+2026-12-14T12:30:06.320+00:00 | I (94) esp_image: segment 5: paddr=000647f8 vaddr=50000000 size=00020h (    32) load
+2026-12-14T12:30:06.320+00:00 | I (102) boot: Loaded app from partition at offset 0x10000
+2026-12-14T12:30:06.320+00:00 | I (102) boot: Disabling RNG early entropy source...
+2026-12-14T12:30:06.320+00:00 | I (103) octal_psram: vendor id    : 0x0d (AP)
+2026-12-14T12:30:06.320+00:00 | I (103) octal_psram: dev id       : 0x02 (generation 3)
+2026-12-14T12:30:06.320+00:00 | I (104) octal_psram: density      : 0x03 (64 Mbit)
+2026-12-14T12:30:06.320+00:00 | I (104) octal_psram: good-die     : 0x01 (Pass)
+2026-12-14T12:30:06.320+00:00 | I (104) octal_psram: Latency      : 0x01 (Fixed)
+2026-12-14T12:30:06.320+00:00 | I (105) octal_psram: VCC          : 0x01 (3V)
+2026-12-14T12:30:06.320+00:00 | I (105) octal_psram: SRF          : 0x01 (Fast Refresh)
+2026-12-14T12:30:06.320+00:00 | I (105) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+2026-12-14T12:30:06.320+00:00 | I (105) octal_psram: BurstLen     : 0x01 (32 Byte)
+2026-12-14T12:30:06.320+00:00 | I (106) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+2026-12-14T12:30:06.321+00:00 | I (106) octal_psram: DriveStrength: 0x00 (1/1)
+2026-12-14T12:30:06.321+00:00 | I (106) MSPI Timing: Enter psram timing tuning
+2026-12-14T12:30:06.321+00:00 | I (107) esp_psram: Found 8MB PSRAM device
+2026-12-14T12:30:06.321+00:00 | I (107) esp_psram: Speed: 80MHz
+2026-12-14T12:30:06.321+00:00 | I (107) cpu_start: Multicore app
+2026-12-14T12:30:06.321+00:00 | I (116) cpu_start: Pro cpu start user code
+2026-12-14T12:30:06.321+00:00 | I (116) cpu_start: cpu freq: 240000000 Hz
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: Application information:
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: Project name:     ov3660_bringup
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: App version:      feature-001-complete-3-g7f129ae
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: Compile time:     Dec 14 2026 17:44:16
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: ELF file SHA256:  122b52c2b...
+2026-12-14T12:30:06.321+00:00 | I (117) app_init: ESP-IDF:          v5.5.2
+2026-12-14T12:30:06.321+00:00 | I (118) efuse_init: Min chip rev:     v0.0
+2026-12-14T12:30:06.321+00:00 | I (118) efuse_init: Max chip rev:     v0.99
+2026-12-14T12:30:06.321+00:00 | I (118) efuse_init: Chip rev:         v0.2
+2026-12-14T12:30:06.321+00:00 | I (118) heap_init: Initializing. RAM available for dynamic allocation:
+2026-12-14T12:30:06.321+00:00 | I (118) heap_init: At 3FC9C1A8 len 0004D568 (309 KiB): RAM
+2026-12-14T12:30:06.321+00:00 | I (118) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+2026-12-14T12:30:06.321+00:00 | I (119) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+2026-12-14T12:30:06.321+00:00 | I (119) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+2026-12-14T12:30:06.321+00:00 | I (119) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+2026-12-14T12:30:06.321+00:00 | I (120) spi_flash: detected chip: boya
+2026-12-14T12:30:06.321+00:00 | I (120) spi_flash: flash io: dio
+2026-12-14T12:30:06.321+00:00 | I (120) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+2026-12-14T12:30:06.321+00:00 | I (121) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+2026-12-14T12:30:06.321+00:00 | I (121) main_task: Started on CPU0
+2026-12-14T12:30:06.321+00:00 | I (131) main_task: Calling app_main()
+2026-12-14T12:30:06.321+00:00 | I (131) bringup: BOOT_INFO psram_initialized=1 psram_size_raw_bytes=8388608 psram_expected_bytes=8388608 psram_heap_free_bytes=8386192 flash_physical=16777216 flash_expected=16777216
+2026-12-14T12:30:06.321+00:00 | I (131) alert: ALERT_READY suspect_ms=750 alarm_ms=1500 alarm_max_ms=60000 fault_repeat_ms=5000 tick_ms=20 output=ok
+2026-12-14T12:30:06.321+00:00 | SCENARIO_START steps=4
+2026-12-14T12:30:06.321+00:00 | I (131) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=14
+2026-12-14T12:30:06.321+00:00 | I (221) bringup: PSRAM_TEST test_bytes=153600 patterns=address,inverse result=PASS
+2026-12-14T12:30:06.321+00:00 | I (221) s3 ll_cam: DMA Channel=0
+2026-12-14T12:30:06.321+00:00 | I (221) cam_hal: cam init ok
+2026-12-14T12:30:06.321+00:00 | I (221) sccb-ng: pin_sda 4 pin_scl 5
+2026-12-14T12:30:06.321+00:00 | I (221) sccb-ng: sccb_i2c_port=1
+2026-12-14T12:30:06.321+00:00 | I (231) ov3640: Mismatch PID=0x3660
+2026-12-14T12:30:06.321+00:00 | I (231) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+2026-12-14T12:30:06.321+00:00 | I (231) camera: Detected OV3660 camera
+2026-12-14T12:30:06.321+00:00 | I (231) camera: Detected camera at address=0x3c
+2026-12-14T12:30:06.438+00:00 | I (531) cam_hal: PSRAM DMA mode disabled
+2026-12-14T12:30:06.438+00:00 | I (531) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 6
+2026-12-14T12:30:06.439+00:00 | I (531) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer: 15360, lines_per_half_buffer: 24, dma_buffer_size: 30720
+2026-12-14T12:30:06.441+00:00 | I (531) cam_hal: buffer_size: 30720, half_buffer_size: 15360, node_buffer_size: 3840, node_cnt: 8, total_cnt: 10
+2026-12-14T12:30:06.441+00:00 | I (531) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-14T12:30:06.442+00:00 | I (531) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-14T12:30:06.442+00:00 | I (531) cam_hal: cam config ok
+2026-12-14T12:30:06.456+00:00 | I (541) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 80000000 Hz, SYSCLK: 20000000 Hz, PCLK: 10000000 Hz
+2026-12-14T12:30:06.473+00:00 | I (561) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 13333333 Hz
+2026-12-14T12:30:06.486+00:00 | I (571) bringup: CAMERA_TIMING hts=2300 vts=783 xinc=31 yinc=31 psram_dma=0
+2026-12-14T12:30:06.487+00:00 | I (571) bringup: CAMERA_CLOCK requested_xclk_hz=20000000 source_sel=3 div_num=8 div_a=0 div_b=0
+2026-12-14T12:30:06.488+00:00 | I (571) bringup: CAMERA_INIT phase=boot worker=1 attempt=1 result=success sensor=OV3660
+2026-12-14T12:30:06.489+00:00 | I (581) bringup: HEAP stage=init_success worker=1 psram_heap_free_bytes=8077740 internal_heap_free_bytes=302728
+2026-12-14T12:30:09.347+00:00 | SCENARIO_SENT t=3.00 cmd=EYE CLOSED
+2026-12-14T12:30:09.347+00:00 | I (3431) alert: MOCK_INPUT result=accepted kind=CLOSED at_ms=3316
+2026-12-14T12:30:10.098+00:00 | I (4191) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=4067 source=TIMER
+2026-12-14T12:30:10.099+00:00 | I (4191) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=4067
+2026-12-14T12:30:10.198+00:00 | I (4291) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=4167
+2026-12-14T12:30:10.858+00:00 | I (4951) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=4827 source=TIMER
+2026-12-14T12:30:10.859+00:00 | I (4951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=4828
+2026-12-14T12:30:11.058+00:00 | I (5151) alert: ALERT_HEALTH loops=253 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=5027
+2026-12-14T12:30:11.059+00:00 | I (5151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=5027
+2026-12-14T12:30:11.258+00:00 | I (5351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=5227
+2026-12-14T12:30:11.458+00:00 | I (5551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=5427
+2026-12-14T12:30:11.498+00:00 | I (5581) bringup: FRAME_REPORT width=320 height=240 valid=108 invalid=0 elapsed_ms=5008 fps=21.57
+2026-12-14T12:30:11.658+00:00 | I (5751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=5627
+2026-12-14T12:30:11.858+00:00 | I (5951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=5827
+2026-12-14T12:30:12.058+00:00 | I (6151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=6027
+2026-12-14T12:30:12.258+00:00 | I (6351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=6227
+2026-12-14T12:30:12.458+00:00 | I (6551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=6427
+2026-12-14T12:30:12.658+00:00 | I (6751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=6627
+2026-12-14T12:30:12.858+00:00 | I (6951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=6827
+2026-12-14T12:30:13.058+00:00 | I (7151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=7027
+2026-12-14T12:30:13.258+00:00 | I (7351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=7227
+2026-12-14T12:30:13.458+00:00 | I (7551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=7427
+2026-12-14T12:30:13.659+00:00 | I (7751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=7627
+2026-12-14T12:30:13.858+00:00 | I (7951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=7827
+2026-12-14T12:30:14.058+00:00 | I (8151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=8027
+2026-12-14T12:30:14.258+00:00 | I (8351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=8227
+2026-12-14T12:30:14.458+00:00 | I (8551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=8427
+2026-12-14T12:30:14.658+00:00 | I (8751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=8627
+2026-12-14T12:30:14.858+00:00 | I (8951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=8827
+2026-12-14T12:30:15.058+00:00 | I (9151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=9027
+2026-12-14T12:30:15.259+00:00 | I (9351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=9227
+2026-12-14T12:30:15.458+00:00 | I (9551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=9427
+2026-12-14T12:30:15.658+00:00 | I (9751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=9627
+2026-12-14T12:30:15.858+00:00 | I (9951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=9827
+2026-12-14T12:30:16.058+00:00 | I (10151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=10027
+2026-12-14T12:30:16.058+00:00 | I (10151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=10027
+2026-12-14T12:30:16.258+00:00 | I (10351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=10227
+2026-12-14T12:30:16.458+00:00 | I (10551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=10427
+2026-12-14T12:30:16.540+00:00 | I (10631) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:30:16.658+00:00 | I (10751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=10627
+2026-12-14T12:30:16.858+00:00 | I (10951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=10827
+2026-12-14T12:30:17.058+00:00 | I (11151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=11027
+2026-12-14T12:30:17.258+00:00 | I (11351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=11227
+2026-12-14T12:30:17.458+00:00 | I (11551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=11427
+2026-12-14T12:30:17.658+00:00 | I (11751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=11627
+2026-12-14T12:30:17.858+00:00 | I (11951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=11827
+2026-12-14T12:30:18.058+00:00 | I (12151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=12027
+2026-12-14T12:30:18.258+00:00 | I (12351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=12227
+2026-12-14T12:30:18.458+00:00 | I (12551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=12427
+2026-12-14T12:30:18.658+00:00 | I (12751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=12627
+2026-12-14T12:30:18.858+00:00 | I (12951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=12827
+2026-12-14T12:30:19.058+00:00 | I (13151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=13027
+2026-12-14T12:30:19.258+00:00 | I (13351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=13227
+2026-12-14T12:30:19.458+00:00 | I (13551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=13427
+2026-12-14T12:30:19.658+00:00 | I (13751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=13627
+2026-12-14T12:30:19.858+00:00 | I (13951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=13827
+2026-12-14T12:30:20.058+00:00 | I (14151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=14027
+2026-12-14T12:30:20.258+00:00 | I (14351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=14227
+2026-12-14T12:30:20.458+00:00 | I (14551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=14427
+2026-12-14T12:30:20.658+00:00 | I (14751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=14627
+2026-12-14T12:30:20.857+00:00 | I (14951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=14827
+2026-12-14T12:30:21.058+00:00 | I (15151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=15027
+2026-12-14T12:30:21.058+00:00 | I (15151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=15027
+2026-12-14T12:30:21.258+00:00 | I (15351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=15227
+2026-12-14T12:30:21.458+00:00 | I (15551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=15427
+2026-12-14T12:30:21.582+00:00 | I (15671) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:30:21.658+00:00 | I (15751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=15627
+2026-12-14T12:30:21.857+00:00 | I (15951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=15827
+2026-12-14T12:30:22.057+00:00 | I (16151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=16027
+2026-12-14T12:30:22.258+00:00 | I (16351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=16227
+2026-12-14T12:30:22.457+00:00 | I (16551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=16427
+2026-12-14T12:30:22.658+00:00 | I (16751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=16627
+2026-12-14T12:30:22.858+00:00 | I (16951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=16827
+2026-12-14T12:30:23.057+00:00 | I (17151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17027
+2026-12-14T12:30:23.258+00:00 | I (17351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=17227
+2026-12-14T12:30:23.458+00:00 | I (17551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17427
+2026-12-14T12:30:23.658+00:00 | I (17751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=17627
+2026-12-14T12:30:23.857+00:00 | I (17951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17827
+2026-12-14T12:30:24.058+00:00 | I (18151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=18027
+2026-12-14T12:30:24.258+00:00 | I (18351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=18227
+2026-12-14T12:30:24.457+00:00 | I (18551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=18427
+2026-12-14T12:30:24.658+00:00 | I (18751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=18627
+2026-12-14T12:30:24.857+00:00 | I (18951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=18827
+2026-12-14T12:30:25.058+00:00 | I (19151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=19027
+2026-12-14T12:30:25.257+00:00 | I (19351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=19227
+2026-12-14T12:30:25.457+00:00 | I (19551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=19427
+2026-12-14T12:30:25.657+00:00 | I (19751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=19627
+2026-12-14T12:30:25.857+00:00 | I (19951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=19827
+2026-12-14T12:30:26.058+00:00 | I (20151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=20027
+2026-12-14T12:30:26.058+00:00 | I (20151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=20027
+2026-12-14T12:30:26.257+00:00 | I (20351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=20227
+2026-12-14T12:30:26.458+00:00 | I (20551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=20427
+2026-12-14T12:30:26.625+00:00 | I (20711) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:30:26.657+00:00 | I (20751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=20627
+2026-12-14T12:30:26.858+00:00 | I (20951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=20827
+2026-12-14T12:30:27.057+00:00 | I (21151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=21027
+2026-12-14T12:30:27.257+00:00 | I (21351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=21227
+2026-12-14T12:30:27.458+00:00 | I (21551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=21427
+2026-12-14T12:30:27.657+00:00 | I (21751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=21627
+2026-12-14T12:30:27.858+00:00 | I (21951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=21827
+2026-12-14T12:30:28.057+00:00 | I (22151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=22027
+2026-12-14T12:30:28.257+00:00 | I (22351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=22227
+2026-12-14T12:30:28.457+00:00 | I (22551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=22427
+2026-12-14T12:30:28.657+00:00 | I (22751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=22627
+2026-12-14T12:30:28.858+00:00 | I (22951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=22827
+2026-12-14T12:30:29.057+00:00 | I (23151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=23027
+2026-12-14T12:30:29.258+00:00 | I (23351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=23227
+2026-12-14T12:30:29.457+00:00 | I (23551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=23427
+2026-12-14T12:30:29.658+00:00 | I (23751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=23627
+2026-12-14T12:30:29.857+00:00 | I (23951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=23827
+2026-12-14T12:30:30.057+00:00 | I (24151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=24027
+2026-12-14T12:30:30.258+00:00 | I (24351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=24227
+2026-12-14T12:30:30.457+00:00 | I (24551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=24427
+2026-12-14T12:30:30.657+00:00 | I (24751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=24627
+2026-12-14T12:30:30.857+00:00 | I (24951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=24827
+2026-12-14T12:30:31.057+00:00 | I (25151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=25027
+2026-12-14T12:30:31.058+00:00 | I (25151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=25027
+2026-12-14T12:30:31.257+00:00 | I (25351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=25227
+2026-12-14T12:30:31.458+00:00 | I (25551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=25427
+2026-12-14T12:30:31.657+00:00 | I (25751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=25627
+2026-12-14T12:30:31.667+00:00 | I (25751) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:30:31.857+00:00 | I (25951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=25827
+2026-12-14T12:30:32.057+00:00 | I (26151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=26027
+2026-12-14T12:30:32.258+00:00 | I (26351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=26227
+2026-12-14T12:30:32.457+00:00 | I (26551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=26427
+2026-12-14T12:30:32.657+00:00 | I (26751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=26627
+2026-12-14T12:30:32.857+00:00 | I (26951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=26827
+2026-12-14T12:30:33.058+00:00 | I (27151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=27027
+2026-12-14T12:30:33.257+00:00 | I (27351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=27227
+2026-12-14T12:30:33.457+00:00 | I (27551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=27427
+2026-12-14T12:30:33.657+00:00 | I (27751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=27627
+2026-12-14T12:30:33.857+00:00 | I (27951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=27827
+2026-12-14T12:30:34.058+00:00 | I (28151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=28027
+2026-12-14T12:30:34.257+00:00 | I (28351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=28227
+2026-12-14T12:30:34.457+00:00 | I (28551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=28427
+2026-12-14T12:30:34.657+00:00 | I (28751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=28627
+2026-12-14T12:30:34.857+00:00 | I (28951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=28827
+2026-12-14T12:30:35.057+00:00 | I (29151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=29027
+2026-12-14T12:30:35.257+00:00 | I (29351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=29227
+2026-12-14T12:30:35.457+00:00 | I (29551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=29427
+2026-12-14T12:30:35.657+00:00 | I (29751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=29627
+2026-12-14T12:30:35.857+00:00 | I (29951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=29827
+2026-12-14T12:30:36.057+00:00 | I (30151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=30027
+2026-12-14T12:30:36.058+00:00 | I (30151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=30027
+2026-12-14T12:30:36.257+00:00 | I (30351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=30227
+2026-12-14T12:30:36.457+00:00 | I (30551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=30427
+2026-12-14T12:30:36.657+00:00 | I (30751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=30627
+2026-12-14T12:30:36.709+00:00 | I (30801) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:30:36.857+00:00 | I (30951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=30827
+2026-12-14T12:30:37.057+00:00 | I (31151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=31027
+2026-12-14T12:30:37.257+00:00 | I (31351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=31227
+2026-12-14T12:30:37.457+00:00 | I (31551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=31427
+2026-12-14T12:30:37.657+00:00 | I (31751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=31627
+2026-12-14T12:30:37.857+00:00 | I (31951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=31827
+2026-12-14T12:30:38.057+00:00 | I (32151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=32027
+2026-12-14T12:30:38.257+00:00 | I (32351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=32227
+2026-12-14T12:30:38.457+00:00 | I (32551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=32427
+2026-12-14T12:30:38.657+00:00 | I (32751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=32627
+2026-12-14T12:30:38.857+00:00 | I (32951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=32827
+2026-12-14T12:30:39.057+00:00 | I (33151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=33027
+2026-12-14T12:30:39.257+00:00 | I (33351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=33227
+2026-12-14T12:30:39.457+00:00 | I (33551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=33427
+2026-12-14T12:30:39.657+00:00 | I (33751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=33627
+2026-12-14T12:30:39.857+00:00 | I (33951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=33827
+2026-12-14T12:30:40.057+00:00 | I (34151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34027
+2026-12-14T12:30:40.257+00:00 | I (34351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=34227
+2026-12-14T12:30:40.457+00:00 | I (34551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34427
+2026-12-14T12:30:40.657+00:00 | I (34751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=34627
+2026-12-14T12:30:40.857+00:00 | I (34951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34827
+2026-12-14T12:30:41.057+00:00 | I (35151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=35027
+2026-12-14T12:30:41.057+00:00 | I (35151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35027
+2026-12-14T12:30:41.257+00:00 | I (35351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=35227
+2026-12-14T12:30:41.457+00:00 | I (35551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35427
+2026-12-14T12:30:41.657+00:00 | I (35751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=35627
+2026-12-14T12:30:41.752+00:00 | I (35841) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:30:41.857+00:00 | I (35951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35827
+2026-12-14T12:30:42.057+00:00 | I (36151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36027
+2026-12-14T12:30:42.257+00:00 | I (36351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=36227
+2026-12-14T12:30:42.457+00:00 | I (36551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36427
+2026-12-14T12:30:42.657+00:00 | I (36751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=36627
+2026-12-14T12:30:42.857+00:00 | I (36951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36827
+2026-12-14T12:30:43.057+00:00 | I (37151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=37027
+2026-12-14T12:30:43.257+00:00 | I (37351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=37227
+2026-12-14T12:30:43.457+00:00 | I (37551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=37427
+2026-12-14T12:30:43.656+00:00 | I (37751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=37627
+2026-12-14T12:30:43.856+00:00 | I (37951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=37827
+2026-12-14T12:30:44.057+00:00 | I (38151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=38027
+2026-12-14T12:30:44.257+00:00 | I (38351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=38227
+2026-12-14T12:30:44.457+00:00 | I (38551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=38427
+2026-12-14T12:30:44.656+00:00 | I (38751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=38627
+2026-12-14T12:30:44.857+00:00 | I (38951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=38827
+2026-12-14T12:30:45.056+00:00 | I (39151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=39027
+2026-12-14T12:30:45.256+00:00 | I (39351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=39227
+2026-12-14T12:30:45.456+00:00 | I (39551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=39427
+2026-12-14T12:30:45.656+00:00 | I (39751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=39627
+2026-12-14T12:30:45.856+00:00 | I (39951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=39827
+2026-12-14T12:30:46.056+00:00 | I (40151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=40027
+2026-12-14T12:30:46.057+00:00 | I (40151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=40027
+2026-12-14T12:30:46.256+00:00 | I (40351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=40227
+2026-12-14T12:30:46.456+00:00 | I (40551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=40427
+2026-12-14T12:30:46.656+00:00 | I (40751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=40627
+2026-12-14T12:30:46.794+00:00 | I (40881) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:30:46.857+00:00 | I (40951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=40827
+2026-12-14T12:30:47.056+00:00 | I (41151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=41027
+2026-12-14T12:30:47.256+00:00 | I (41351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=41227
+2026-12-14T12:30:47.456+00:00 | I (41551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=41427
+2026-12-14T12:30:47.656+00:00 | I (41751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=41627
+2026-12-14T12:30:47.856+00:00 | I (41951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=41827
+2026-12-14T12:30:48.056+00:00 | I (42151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=42027
+2026-12-14T12:30:48.257+00:00 | I (42351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=42227
+2026-12-14T12:30:48.456+00:00 | I (42551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=42427
+2026-12-14T12:30:48.656+00:00 | I (42751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=42627
+2026-12-14T12:30:48.856+00:00 | I (42951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=42827
+2026-12-14T12:30:49.056+00:00 | I (43151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=43027
+2026-12-14T12:30:49.257+00:00 | I (43351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=43227
+2026-12-14T12:30:49.456+00:00 | I (43551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=43427
+2026-12-14T12:30:49.657+00:00 | I (43751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=43627
+2026-12-14T12:30:49.856+00:00 | I (43951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=43827
+2026-12-14T12:30:50.056+00:00 | I (44151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=44027
+2026-12-14T12:30:50.256+00:00 | I (44351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=44227
+2026-12-14T12:30:50.456+00:00 | I (44551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=44427
+2026-12-14T12:30:50.657+00:00 | I (44751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=44627
+2026-12-14T12:30:50.856+00:00 | I (44951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=44827
+2026-12-14T12:30:51.056+00:00 | I (45151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=45027
+2026-12-14T12:30:51.057+00:00 | I (45151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=45027
+2026-12-14T12:30:51.256+00:00 | I (45351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=45227
+2026-12-14T12:30:51.456+00:00 | I (45551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=45427
+2026-12-14T12:30:51.656+00:00 | I (45751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=45627
+2026-12-14T12:30:51.836+00:00 | I (45921) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:30:51.856+00:00 | I (45951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=45827
+2026-12-14T12:30:52.057+00:00 | I (46151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=46027
+2026-12-14T12:30:52.256+00:00 | I (46351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=46227
+2026-12-14T12:30:52.457+00:00 | I (46551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=46427
+2026-12-14T12:30:52.656+00:00 | I (46751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=46627
+2026-12-14T12:30:52.856+00:00 | I (46951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=46827
+2026-12-14T12:30:53.056+00:00 | I (47151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=47027
+2026-12-14T12:30:53.256+00:00 | I (47351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=47227
+2026-12-14T12:30:53.457+00:00 | I (47551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=47427
+2026-12-14T12:30:53.656+00:00 | I (47751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=47627
+2026-12-14T12:30:53.856+00:00 | I (47951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=47827
+2026-12-14T12:30:54.056+00:00 | I (48151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=48027
+2026-12-14T12:30:54.256+00:00 | I (48351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=48227
+2026-12-14T12:30:54.456+00:00 | I (48551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=48427
+2026-12-14T12:30:54.656+00:00 | I (48751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=48627
+2026-12-14T12:30:54.856+00:00 | I (48951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=48827
+2026-12-14T12:30:55.056+00:00 | I (49151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=49027
+2026-12-14T12:30:55.256+00:00 | I (49351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=49227
+2026-12-14T12:30:55.456+00:00 | I (49551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=49427
+2026-12-14T12:30:55.656+00:00 | I (49751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=49627
+2026-12-14T12:30:55.857+00:00 | I (49951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=49827
+2026-12-14T12:30:56.056+00:00 | I (50151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=50027
+2026-12-14T12:30:56.057+00:00 | I (50151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=50027
+2026-12-14T12:30:56.256+00:00 | I (50351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=50227
+2026-12-14T12:30:56.456+00:00 | I (50551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=50427
+2026-12-14T12:30:56.656+00:00 | I (50751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=50627
+2026-12-14T12:30:56.856+00:00 | I (50951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=50827
+2026-12-14T12:30:56.879+00:00 | I (50971) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:30:57.056+00:00 | I (51151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=51027
+2026-12-14T12:30:57.256+00:00 | I (51351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=51227
+2026-12-14T12:30:57.456+00:00 | I (51551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=51427
+2026-12-14T12:30:57.656+00:00 | I (51751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=51627
+2026-12-14T12:30:57.856+00:00 | I (51951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=51827
+2026-12-14T12:30:58.056+00:00 | I (52151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=52027
+2026-12-14T12:30:58.256+00:00 | I (52351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=52227
+2026-12-14T12:30:58.456+00:00 | I (52551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=52427
+2026-12-14T12:30:58.656+00:00 | I (52751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=52627
+2026-12-14T12:30:58.856+00:00 | I (52951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=52827
+2026-12-14T12:30:59.056+00:00 | I (53151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=53027
+2026-12-14T12:30:59.256+00:00 | I (53351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=53227
+2026-12-14T12:30:59.456+00:00 | I (53551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=53427
+2026-12-14T12:30:59.656+00:00 | I (53751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=53627
+2026-12-14T12:30:59.856+00:00 | I (53951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=53827
+2026-12-14T12:31:00.056+00:00 | I (54151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=54027
+2026-12-14T12:31:00.256+00:00 | I (54351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=54227
+2026-12-14T12:31:00.456+00:00 | I (54551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=54427
+2026-12-14T12:31:00.656+00:00 | I (54751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=54627
+2026-12-14T12:31:00.856+00:00 | I (54951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=54827
+2026-12-14T12:31:01.056+00:00 | I (55151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=55027
+2026-12-14T12:31:01.056+00:00 | I (55151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=55027
+2026-12-14T12:31:01.256+00:00 | I (55351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=55227
+2026-12-14T12:31:01.456+00:00 | I (55551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=55427
+2026-12-14T12:31:01.656+00:00 | I (55751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=55627
+2026-12-14T12:31:01.856+00:00 | I (55951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=55827
+2026-12-14T12:31:01.921+00:00 | I (56011) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:31:02.056+00:00 | I (56151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56027
+2026-12-14T12:31:02.256+00:00 | I (56351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=56227
+2026-12-14T12:31:02.456+00:00 | I (56551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56427
+2026-12-14T12:31:02.656+00:00 | I (56751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=56627
+2026-12-14T12:31:02.856+00:00 | I (56951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56827
+2026-12-14T12:31:03.056+00:00 | I (57151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57027
+2026-12-14T12:31:03.256+00:00 | I (57351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=57227
+2026-12-14T12:31:03.456+00:00 | I (57551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57427
+2026-12-14T12:31:03.656+00:00 | I (57751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=57627
+2026-12-14T12:31:03.856+00:00 | I (57951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57827
+2026-12-14T12:31:04.056+00:00 | I (58151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58027
+2026-12-14T12:31:04.256+00:00 | I (58351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=58227
+2026-12-14T12:31:04.456+00:00 | I (58551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58427
+2026-12-14T12:31:04.656+00:00 | I (58751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=58627
+2026-12-14T12:31:04.856+00:00 | I (58951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58827
+2026-12-14T12:31:05.056+00:00 | I (59151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=59027
+2026-12-14T12:31:05.256+00:00 | I (59351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=59227
+2026-12-14T12:31:05.456+00:00 | I (59551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=59427
+2026-12-14T12:31:05.655+00:00 | I (59751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=59627
+2026-12-14T12:31:05.856+00:00 | I (59951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=59827
+2026-12-14T12:31:06.056+00:00 | I (60151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=60027
+2026-12-14T12:31:06.056+00:00 | I (60151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=60027
+2026-12-14T12:31:06.256+00:00 | I (60351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=60227
+2026-12-14T12:31:06.456+00:00 | I (60551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=60427
+2026-12-14T12:31:06.655+00:00 | I (60751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=60627
+2026-12-14T12:31:06.856+00:00 | I (60951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=60827
+2026-12-14T12:31:06.963+00:00 | I (61051) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:31:07.056+00:00 | I (61151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=61027
+2026-12-14T12:31:07.256+00:00 | I (61351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=61227
+2026-12-14T12:31:07.456+00:00 | I (61551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=61427
+2026-12-14T12:31:07.656+00:00 | I (61751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=61627
+2026-12-14T12:31:07.856+00:00 | I (61951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=61827
+2026-12-14T12:31:08.056+00:00 | I (62151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=62027
+2026-12-14T12:31:08.255+00:00 | I (62351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=62227
+2026-12-14T12:31:08.455+00:00 | I (62551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=62427
+2026-12-14T12:31:08.656+00:00 | I (62751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=62627
+2026-12-14T12:31:08.855+00:00 | I (62951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=62827
+2026-12-14T12:31:09.056+00:00 | I (63151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63027
+2026-12-14T12:31:09.255+00:00 | I (63351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=63227
+2026-12-14T12:31:09.456+00:00 | I (63551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63427
+2026-12-14T12:31:09.655+00:00 | I (63751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=63627
+2026-12-14T12:31:09.856+00:00 | I (63951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63827
+2026-12-14T12:31:10.055+00:00 | I (64151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=64027
+2026-12-14T12:31:10.255+00:00 | I (64351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=64227
+2026-12-14T12:31:10.456+00:00 | I (64551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=64427
+2026-12-14T12:31:10.655+00:00 | I (64751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=64627
+2026-12-14T12:31:10.855+00:00 | I (64951) alert: ALERT_ALARM_TIMEOUT sounded_ms=60000 at_ms=64827 (buzzer stops, LED keeps flashing)
+2026-12-14T12:31:10.856+00:00 | I (64951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=64827
+2026-12-14T12:31:11.055+00:00 | I (65151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=65027
+2026-12-14T12:31:11.056+00:00 | I (65151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=65027
+2026-12-14T12:31:11.255+00:00 | I (65351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=65227
+2026-12-14T12:31:11.456+00:00 | I (65551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=65427
+2026-12-14T12:31:11.656+00:00 | I (65751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=65627
+2026-12-14T12:31:11.855+00:00 | I (65951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=65827
+2026-12-14T12:31:12.005+00:00 | I (66101) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:31:12.056+00:00 | I (66151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=66027
+2026-12-14T12:31:12.256+00:00 | I (66351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=66227
+2026-12-14T12:31:12.456+00:00 | I (66551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=66427
+2026-12-14T12:31:12.656+00:00 | I (66751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=66627
+2026-12-14T12:31:12.856+00:00 | I (66951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=66827
+2026-12-14T12:31:13.055+00:00 | I (67151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=67027
+2026-12-14T12:31:13.255+00:00 | I (67351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=67227
+2026-12-14T12:31:13.455+00:00 | I (67551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=67427
+2026-12-14T12:31:13.655+00:00 | I (67751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=67627
+2026-12-14T12:31:13.856+00:00 | I (67951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=67827
+2026-12-14T12:31:14.055+00:00 | I (68151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=68027
+2026-12-14T12:31:14.256+00:00 | I (68351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=68227
+2026-12-14T12:31:14.455+00:00 | I (68551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=68427
+2026-12-14T12:31:14.655+00:00 | I (68751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=68627
+2026-12-14T12:31:14.856+00:00 | I (68951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=68827
+2026-12-14T12:31:15.056+00:00 | I (69151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=69027
+2026-12-14T12:31:15.256+00:00 | I (69351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=69227
+2026-12-14T12:31:15.455+00:00 | I (69551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=69427
+2026-12-14T12:31:15.655+00:00 | I (69751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=69627
+2026-12-14T12:31:15.855+00:00 | I (69951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=69827
+2026-12-14T12:31:16.055+00:00 | I (70151) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=70027
+2026-12-14T12:31:16.056+00:00 | I (70151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=70027
+2026-12-14T12:31:16.256+00:00 | I (70351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=70227
+2026-12-14T12:31:16.455+00:00 | I (70551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=70427
+2026-12-14T12:31:16.656+00:00 | I (70751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=70627
+2026-12-14T12:31:16.856+00:00 | I (70951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=70827
+2026-12-14T12:31:17.048+00:00 | I (71141) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:31:17.055+00:00 | I (71151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=71027
+2026-12-14T12:31:17.255+00:00 | I (71351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=71227
+2026-12-14T12:31:17.455+00:00 | I (71551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=71427
+2026-12-14T12:31:17.655+00:00 | I (71751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=71627
+2026-12-14T12:31:17.855+00:00 | I (71951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=71827
+2026-12-14T12:31:18.055+00:00 | I (72151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=0 at_ms=72027
+2026-12-14T12:31:18.255+00:00 | I (72351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=72227
+2026-12-14T12:31:18.343+00:00 | SCENARIO_SENT t=72.00 cmd=EYE OPEN
+2026-12-14T12:31:18.343+00:00 | I (72431) alert: MOCK_INPUT result=accepted kind=OPEN at_ms=72316
+2026-12-14T12:31:18.344+00:00 | I (72431) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=72316 source=MOCK_SERIAL
+2026-12-14T12:31:18.345+00:00 | I (72441) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=72316
+2026-12-14T12:31:21.055+00:00 | I (75151) alert: ALERT_HEALTH loops=251 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=75027
+2026-12-14T12:31:22.090+00:00 | I (76181) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:31:22.340+00:00 | SCENARIO_SENT t=76.00 cmd=EYE CLOSED
+2026-12-14T12:31:22.341+00:00 | I (76431) alert: MOCK_INPUT result=accepted kind=CLOSED at_ms=76313
+2026-12-14T12:31:23.095+00:00 | I (77191) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=77067 source=TIMER
+2026-12-14T12:31:23.095+00:00 | I (77191) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=77067
+2026-12-14T12:31:23.195+00:00 | I (77291) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=77167
+2026-12-14T12:31:23.855+00:00 | I (77951) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=77827 source=TIMER
+2026-12-14T12:31:23.856+00:00 | I (77951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=77828
+2026-12-14T12:31:24.055+00:00 | I (78151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=78027
+2026-12-14T12:31:24.255+00:00 | I (78351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=78227
+2026-12-14T12:31:24.455+00:00 | I (78551) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=78427
+2026-12-14T12:31:24.655+00:00 | I (78751) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=78627
+2026-12-14T12:31:24.855+00:00 | I (78951) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=78827
+2026-12-14T12:31:25.055+00:00 | I (79151) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=79027
+2026-12-14T12:31:25.255+00:00 | I (79351) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=79227
+2026-12-14T12:31:25.455+00:00 | I (79551) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=79427
+2026-12-14T12:31:25.655+00:00 | I (79751) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=79627
+2026-12-14T12:31:25.855+00:00 | I (79951) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=79827
+2026-12-14T12:31:26.055+00:00 | I (80151) alert: ALERT_HEALTH loops=251 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=80027
+2026-12-14T12:31:26.055+00:00 | I (80151) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=80027
+2026-12-14T12:31:26.255+00:00 | I (80351) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=80227
+2026-12-14T12:31:26.338+00:00 | SCENARIO_SENT t=80.00 cmd=EYE OPEN
+2026-12-14T12:31:26.339+00:00 | I (80431) alert: MOCK_INPUT result=accepted kind=OPEN at_ms=80311
+2026-12-14T12:31:26.340+00:00 | I (80431) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=80311 source=MOCK_SERIAL
+2026-12-14T12:31:26.340+00:00 | I (80431) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=80312
+2026-12-14T12:31:27.132+00:00 | I (81221) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5042 fps=22.21
+2026-12-14T12:31:31.055+00:00 | I (85151) alert: ALERT_HEALTH loops=251 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=85027
+2026-12-14T12:31:32.175+00:00 | I (86271) bringup: FRAME_REPORT width=320 height=240 valid=112 invalid=0 elapsed_ms=5043 fps=22.21
+2026-12-14T12:31:34.332+00:00 | SCENARIO_END steps=4/4

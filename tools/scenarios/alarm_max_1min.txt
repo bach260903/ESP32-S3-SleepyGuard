@@ -1,0 +1,6 @@
+# Alarm cap: sleeping driver -> ALARM sounds at most 60 s, then stops by itself (LED keeps flashing);
+# opening the eyes turns everything off; a new closure sounds again. Seconds after ALERT_READY.
+3 EYE CLOSED
+72 EYE OPEN
+76 EYE CLOSED
+80 EYE OPEN

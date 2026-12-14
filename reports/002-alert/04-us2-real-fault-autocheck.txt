@@ -1,0 +1,10 @@
+scenario commands sent=5 mock responses=5 accepted=5 rejected=0
+PASS every sent command got exactly one MOCK_INPUT response
+PASS SUSPECT after closure ms=[759, 759] (750..850)
+PASS ALARM after closure ms=[1519, 1509] (1500..1600)
+PASS no buzzer=1 after ACK in the same episode (seen 0)
+PASS fault pattern starts ms=[0] (<= 100)
+PASS camera kept running: 7 FRAME_REPORT, invalid=0, fps 0.79..22.41
+PASS no dropped alert logs/observations (0 ALERT_DROPPED lines)
+ALARM transitions: 2 at_ms=[4837, 19807]
+ALERT_CHECK PASS

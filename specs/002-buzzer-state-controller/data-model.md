@@ -10,6 +10,7 @@ All time values use monotonic milliseconds. The logic component owns state only;
 | `AlertConfig.alarm_ms` | positive integer; default 1500; greater than `suspect_ms` | Continuous closed interval before BÁO ĐỘNG |
 | `AlertConfig.fault_repeat_ms` | positive integer; exactly 5000 in this feature | Period between camera fault patterns and status logs |
 | `AlertConfig.tick_ms` | positive integer; at most 50 | Maximum scheduled output update interval |
+| `AlertConfig.alarm_max_ms` | 0 or positive integer; default 60000 (added 2026-12-14, D-006) | Longest ALARM sound per closure; then the buzzer stops by itself, LED keeps flashing; 0 = no limit |
 
 The one central application configuration is the canonical source of these values. Tests may override them in memory.
 
@@ -46,6 +47,7 @@ An invalid or backward event is rejected without changing state.
 | Any | CAMERA_FAULT | CAMERA_FAULT | Clear closure, keep code/cause, start error pattern |
 | CAMERA_FAULT | CAMERA_RECOVERED plus valid frame | AWAKE | Clear error and old eye state |
 | SUSPECT/ALARM/CAMERA_FAULT | ACK | same phase | Mute current audible episode; LED/log continue |
+| ALARM | ALARM lasted alarm_max_ms | ALARM | Buzzer stops by itself (`alarm_timed_out`); LED continues; reset by OPEN, NO_FACE, fault or a new closure |
 
 Repeated CLOSED events within one uninterrupted episode retain the original start timestamp. A mock OPEN cannot clear CAMERA_FAULT.
 

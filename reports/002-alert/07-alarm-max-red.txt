@@ -1,0 +1,14 @@
+# Alarm cap 1 min: test added before the logic change (2026-12-14)
+# host: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; flags -std=c11 -Wall -Wextra -Werror
+FAIL [alarm_max_1min] after 60 s: still ALARM, timed out (line 323)
+FAIL [alarm_max_1min] buzzer stays off after the 1 minute cap (line 330)
+GROUP_FAIL alarm_max_1min
+GROUP_PASS us1_thresholds
+GROUP_PASS us1_episode_open
+GROUP_PASS us1_ack
+GROUP_PASS us1_time
+GROUP_PASS us1_patterns
+GROUP_PASS us2_fault
+GROUP_PASS us3_no_face
+ALERT_LOGIC_TESTS FAIL failures=2
+exit=1
