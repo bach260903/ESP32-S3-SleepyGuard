@@ -13,6 +13,10 @@
  * registers the frame analyzer, and posts CAMERA_FAULT DETECTOR_INIT when a model is not usable. */
 bool detect_service_start(void);
 
+/* The frame analyzer registered with the camera worker (face_eye on each valid frame). */
+void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigned height, unsigned worker_index,
+                                  bringup_frame_analysis_t *out);
+
 /* Supervisor, for each FRAME event while the camera is RUNNING. */
 void detect_service_on_frame(const bringup_camera_event_t *event);
 

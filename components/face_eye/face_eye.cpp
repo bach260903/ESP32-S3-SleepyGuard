@@ -291,29 +291,35 @@ extern "C" bool face_eye_init(face_eye_status_t *status)
     // with SPIRAM_RODATA, keep the console's warning lines for real problems
     esp_log_level_set("FbsLoader", ESP_LOG_ERROR);
     esp_log_level_set("dl::Model", ESP_LOG_ERROR);
+    // bench fault (T009): the load code stays compiled and is skipped at run time
 #if CONFIG_BRINGUP_DETECT_FAULT_MODEL_INIT
-    ESP_LOGW(TAG, "DETECT_FAULT_SCENARIO name=MODEL_INIT (bench build: models not loaded)");
+    static volatile bool skip_models = true;
 #else
-    s_pipe = new FacePipe();
-    // blank grey QVGA frame: the detectors must load and run, and find nothing
-    const size_t bytes = (size_t)BRINGUP_FRAME_WIDTH * BRINGUP_FRAME_HEIGHT * 2U;
-    uint8_t *blank = (uint8_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (blank != nullptr) {
-        memset(blank, 0x84, bytes);
-        dl::image::img_t img = {};
-        img.data = blank;
-        img.width = (uint16_t)BRINGUP_FRAME_WIDTH;
-        img.height = (uint16_t)BRINGUP_FRAME_HEIGHT;
-        img.pix_type = PIX;
-        st.face_model_ok = s_pipe->smoke_test(img);
-        heap_caps_free(blank);
-    }
-    st.eye_model_ok = s_cnn.init();
-    if (st.eye_model_ok) {
-        st.selftest_worst_err = s_cnn.self_test();
-        st.selftest_ok = st.selftest_worst_err >= 0.0f && st.selftest_worst_err < FACE_EYE_SELFTEST_MAX_ERR;
-    }
+    static volatile bool skip_models = false;
 #endif
+    if (skip_models) {
+        ESP_LOGW(TAG, "DETECT_FAULT_SCENARIO name=MODEL_INIT (bench build: models not loaded)");
+    } else {
+        s_pipe = new FacePipe();
+        // blank grey QVGA frame: the detectors must load and run, and find nothing
+        const size_t bytes = (size_t)BRINGUP_FRAME_WIDTH * BRINGUP_FRAME_HEIGHT * 2U;
+        uint8_t *blank = (uint8_t *)heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (blank != nullptr) {
+            memset(blank, 0x84, bytes);
+            dl::image::img_t img = {};
+            img.data = blank;
+            img.width = (uint16_t)BRINGUP_FRAME_WIDTH;
+            img.height = (uint16_t)BRINGUP_FRAME_HEIGHT;
+            img.pix_type = PIX;
+            st.face_model_ok = s_pipe->smoke_test(img);
+            heap_caps_free(blank);
+        }
+        st.eye_model_ok = s_cnn.init();
+        if (st.eye_model_ok) {
+            st.selftest_worst_err = s_cnn.self_test();
+            st.selftest_ok = st.selftest_worst_err >= 0.0f && st.selftest_worst_err < FACE_EYE_SELFTEST_MAX_ERR;
+        }
+    }
     st.load_ms = (unsigned)((now_us() - t0) / 1000);
     s_face_ok = st.face_model_ok;
     if (status != nullptr) *status = st;

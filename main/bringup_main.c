@@ -149,6 +149,11 @@ void app_main(void)
     fps_benchmark_run();
     return;
 #endif
+#if CONFIG_BRINGUP_DETECT_EVAL
+    extern void detect_eval_run(void);
+    detect_eval_run(); /* feature 004 US3: labelled bench run, no alert service */
+    return;
+#endif
     const bool psram_initialized = esp_psram_is_initialized();
     const size_t psram_size_raw_bytes = esp_psram_get_size();
     const size_t psram_heap_free_bytes = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);

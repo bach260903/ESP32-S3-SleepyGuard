@@ -29,7 +29,7 @@ static const eye_decision_config_t EYE_CFG = {
 };
 
 /* camera worker context: runs before esp_camera_fb_return */
-static void analyze_frame(const uint8_t *rgb565, unsigned width, unsigned height, unsigned worker_index,
+void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigned height, unsigned worker_index,
                           bringup_frame_analysis_t *out)
 {
     if (worker_index != s_worker_seen) {
@@ -70,7 +70,7 @@ bool detect_service_start(void)
         s_init_cause = "eye_config";
     }
     eye_decision_init(&s_decision, &EYE_CFG, 0);
-    bringup_camera_set_analyzer(analyze_frame);
+    bringup_camera_set_analyzer(detect_service_analyze_frame);
     if (!s_detect_ok) {
         post_detector_fault(); /* fault pattern at once; the camera keeps running for diagnostics */
     }

@@ -77,6 +77,8 @@ def main() -> int:
             kind = e["kind"]
             if kind == "CLOSED" and not in_fault and closure is None:
                 closure = at
+            elif kind == "NO_FACE" and phase in ("NO_FACE", "FACE_LOST_ALARM"):
+                pass  # the same loss goes on: D-018 keeps its pattern
             elif kind in ("OPEN", "NO_FACE") and not in_fault:
                 closure = None
                 muted_since = None
