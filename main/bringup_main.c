@@ -16,6 +16,7 @@
 #include "bringup_log.h"
 #include "bringup_logic.h"
 #include "bringup_psram.h"
+#include "detect_service.h"
 
 static const char *TAG = "bringup";
 
@@ -97,6 +98,7 @@ static void apply_recovery_action(bringup_recovery_t *recovery,
     if (action & BRINGUP_RECOVERY_ACTION_SUCCESS) {
         bringup_log_recovery("success", recovery->remaining, "valid_frame");
         alert_service_post(ALERT_OBS_CAMERA_RECOVERED, ALERT_SRC_CAMERA, NULL, NULL);
+        detect_service_camera_recovered(at_ms); /* feature 004: fresh eye decision after the restart */
     }
     if (action & BRINGUP_RECOVERY_ACTION_BUDGET_RESET) {
         bringup_log_recovery("budget_reset", recovery->remaining, "stable_60s");
@@ -171,6 +173,9 @@ void app_main(void)
     const char *psram_error = bringup_psram_check(&psram_reason);
     if (psram_error != NULL) {
         bringup_startup_psram_failure(&startup, psram_error, psram_reason, now_ms());
+    } else {
+        /* feature 004: models load before the camera starts (DETECT_READY; DETECTOR_INIT fault if unusable) */
+        (void)detect_service_start();
     }
 
     QueueHandle_t camera_events = startup.state == BRINGUP_STATE_INIT
@@ -258,6 +263,10 @@ void app_main(void)
                                               : (recovery.consecutive_invalid >=
                                                  recovery.config.invalid_frame_limit
                                                      ? "invalid_frames" : "frame_timeout"));
+                    if (prior_phase == BRINGUP_RECOVERY_PHASE_RUNNING &&
+                        recovery.phase == BRINGUP_RECOVERY_PHASE_RUNNING && event.valid) {
+                        detect_service_on_frame(&event); /* feature 004: eye decision -> alert */
+                    }
                 }
             }
         } else if (camera_events == NULL) {
@@ -306,6 +315,7 @@ void app_main(void)
             if (bringup_measurement_finish(&window, now_ms(), &report)) {
                 bringup_log_frame_report(report.width, report.height, report.valid,
                                          report.invalid, report.elapsed_ms, report.fps);
+                detect_service_report(now_ms());
             }
         }
     }

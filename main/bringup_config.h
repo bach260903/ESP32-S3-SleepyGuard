@@ -28,7 +28,7 @@
 #define BRINGUP_CAMERA_GRAB_MODE CAMERA_GRAB_WHEN_EMPTY
 #define BRINGUP_CAMERA_JPEG_QUALITY 12U
 #define BRINGUP_CAMERA_EVENT_QUEUE_DEPTH 16U
-#define BRINGUP_CAMERA_WORKER_STACK_BYTES 6144U
+#define BRINGUP_CAMERA_WORKER_STACK_BYTES 20480U /* feature 004: ESP-DL runs in the worker (spike: 20 KB) */
 #define BRINGUP_CAMERA_WORKER_PRIORITY 5U
 #define BRINGUP_SUPERVISOR_POLL_MS 100U
 #define BRINGUP_CAMERA_NULL_RETRY_MS 20U
@@ -71,6 +71,27 @@
 #define EYE_FACE_LOST_MS 2000U     /* no face this long -> NO_FACE (shorter gaps keep the last state) */
 #define EYE_BROKEN_RUN_FAULT 5U    /* consecutive garbled frames -> CAMERA_FAULT FRAME_GARBLED */
 #define EYE_BROKEN_CLEAR_MS 1000U  /* clean frames this long after it -> CAMERA_RECOVERED */
+
+/* Feature 004 face pipeline (components/face_eye), the values measured in spike 003 (2026-12-14) */
+#define FACE_MSR_SCORE 0.5f
+#define FACE_MSR_NMS 0.5f
+#define FACE_MNP_SCORE 0.5f
+#define FACE_MNP_NMS 0.5f
+#define FACE_ESPDET_SCORE 0.3f      /* fallback detector, reference project value */
+#define FACE_ESPDET_NMS 0.7f
+#define FACE_TRACK_EXPAND 1.00f     /* tracking candidate = remembered box size (no rescaling) */
+#define FACE_TRACK_MIN_SCORE 0.60f  /* MNP score needed to keep or accept a face */
+#define FACE_VERIFY_MS 1000U        /* full re-detection this often while tracking */
+#define FACE_VERIFY_MAX_MISS 2U     /* drop the track after this many missed re-detections in a row */
+#define FACE_SCALE_MIN 0.70f        /* tracked eye distance / box size within [MIN, MAX] x the ratio */
+#define FACE_SCALE_MAX 1.40f        /*   at the last full detection */
+#define FACE_KP_SMOOTH 0.50f        /* keypoint smoothing while tracking (1 = none) */
+#define FACE_EYE_CROP_K 0.80f       /* eye crop side = K x eye distance (train_eye.py) */
+#define FACE_EYE_MIN_DIST_PX 14.0f  /* smaller faces give no usable eye crop */
+#define FACE_EYE_SELFTEST_MAX_ERR 0.5f /* eye CNN self-test: worst |logit error| allowed */
+#define FRAME_BROKEN_DIFF 18        /* mean |luma change| vs the previous frame (80x60) = garbled */
+#define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */
+#define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
 
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES

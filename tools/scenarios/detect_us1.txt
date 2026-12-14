@@ -1,0 +1,15 @@
+# Feature 004 T007 (US1): real camera, a person follows the cues on the PC (SAY lines, see
+# tools/serial_scenario.py). Seconds after ALERT_READY. ASCII only. Run for 140 s.
+0 SAY - Ngoi truoc camera 40-60 cm, mat o giua khung, nhin thang camera, MO mat, chop mat binh thuong.
+12 SAY - Sap toi: 2 tieng bip = NHAM mat, 1 tieng bip dai = MO mat. Mo mat cho den khi nghe bip.
+20 SAY C NHAM MAT (khoang 5 giay, coi se keu)
+25 SAY O MO MAT, nhin camera
+40 SAY S NHAM MAT that nhanh roi mo ngay (khoang 1 giay)
+41 SAY O MO MAT
+55 SAY C NHAM MAT lau (khoang 10 giay)
+65 SAY O MO MAT, nhin camera
+80 SAY D Nhin xuong ban phim (mat van MO) khoang 10 giay
+90 SAY O Nhin lai camera, mat mo
+105 SAY C NHAM MAT (khoang 5 giay)
+110 SAY O MO MAT, nhin camera
+128 SAY - Xong phan nay. Ngoi yen, mat mo.

@@ -126,4 +126,29 @@ config BRINGUP_FAULT_HOLD_MS
     range 1000 60000
     default 6000
 
+choice BRINGUP_DETECT_FAULT
+    prompt "Feature 004 bench fault (face/eye detection)"
+    default BRINGUP_DETECT_FAULT_NONE
+    help
+        Bench builds for US2 (T009). Keep NONE in normal firmware.
+
+config BRINGUP_DETECT_FAULT_NONE
+    bool "No fault"
+
+config BRINGUP_DETECT_FAULT_MODEL_INIT
+    bool "Do not load the face and eye models (CAMERA_FAULT DETECTOR_INIT)"
+
+config BRINGUP_DETECT_FAULT_GARBLED
+    bool "Report frames 200-299 of every 1000 as garbled (FRAME_GARBLED, then recovery)"
+
+endchoice
+
+config BRINGUP_DETECT_EVAL
+    bool "Feature 004 US3: labelled bench run (speaker cues, per-frame numbers, no alert)"
+    default n
+    depends on !BRINGUP_LIVE_PREVIEW && !BRINGUP_PIN_PROBE && !BRINGUP_FPS_BENCHMARK && !BRINGUP_FAULT_INJECTION
+    help
+        Bench only. Plays an open/closed cue schedule on the speaker and logs EVAL_FRAME
+        lines (numbers only) for tools/check_detect_log.py. The alert service does not run.
+
 endmenu

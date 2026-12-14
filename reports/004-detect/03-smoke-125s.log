@@ -1,0 +1,714 @@
+# capture port=COM4 baud=115200 seconds=125.0 started_utc=2026-12-14T13:57:19+00:00
+2026-12-14T13:57:19.086+00:00 | I (183) esp_image: segment 1: paddr=000e6850 vaddr=3fc96200 sizeESP-ROM:esp32s3-20210327
+2026-12-14T13:57:19.086+00:00 | Build:Mar 27 2021
+2026-12-14T13:57:19.086+00:00 | rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-14T13:57:19.086+00:00 | Saved PC:0x40056f59
+2026-12-14T13:57:19.086+00:00 | SPIWP:0xee
+2026-12-14T13:57:19.087+00:00 | mode:DIO, clock div:1
+2026-12-14T13:57:19.087+00:00 | load:0x3fce2820,len:0x15c8
+2026-12-14T13:57:19.087+00:00 | load:0x403c8700,len:0xce4
+2026-12-14T13:57:19.087+00:00 | load:0x403cb700,len:0x2f40
+2026-12-14T13:57:19.087+00:00 | entry 0x403c8920
+2026-12-14T13:57:19.094+00:00 | I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader
+2026-12-14T13:57:19.094+00:00 | I (24) boot: compile time Dec 14 2026 20:50:29
+2026-12-14T13:57:19.094+00:00 | I (25) boot: Multicore bootloader
+2026-12-14T13:57:19.094+00:00 | I (25) boot: chip revision: v0.2
+2026-12-14T13:57:19.094+00:00 | I (25) boot: efuse block revision: v1.4
+2026-12-14T13:57:19.094+00:00 | I (26) boot.esp32s3: Boot SPI Speed : 80MHz
+2026-12-14T13:57:19.094+00:00 | I (26) boot.esp32s3: SPI Mode       : DIO
+2026-12-14T13:57:19.094+00:00 | I (26) boot.esp32s3: SPI Flash Size : 16MB
+2026-12-14T13:57:19.094+00:00 | I (26) boot: Enabling RNG early entropy source...
+2026-12-14T13:57:19.094+00:00 | I (26) boot: Partition Table:
+2026-12-14T13:57:19.094+00:00 | I (27) boot: ## Label            Usage          Type ST Offset   Length
+2026-12-14T13:57:19.094+00:00 | I (27) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+2026-12-14T13:57:19.094+00:00 | I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+2026-12-14T13:57:19.094+00:00 | I (28) boot:  2 factory          factory app      00 00 00010000 00600000
+2026-12-14T13:57:19.094+00:00 | I (29) boot: End of partition table
+2026-12-14T13:57:19.094+00:00 | I (29) esp_image: segment 0: paddr=00010020 vaddr=3c180020 size=d6828h (878632) map
+2026-12-14T13:57:19.094+00:00 | I (184) esp_image: segment 1: paddr=000e6850 vaddr=3fc96200 size=05884h ( 22660) load
+2026-12-14T13:57:19.094+00:00 | I (189) esp_image: segment 2: paddr=000ec0dc vaddr=40374000 size=03f3ch ( 16188) load
+2026-12-14T13:57:19.094+00:00 | I (193) esp_image: segment 3: paddr=000f0020 vaddr=42000020 size=17a5bch (1549756) map
+2026-12-14T13:57:19.149+00:00 | I (466) esp_image: segment 4: paddr=0026a5e4 vaddr=40377f3c size=0e218h ( 57880) load
+2026-12-14T13:57:19.162+00:00 | I (479) esp_image: segment 5: paddr=00278804 vaddr=50000000 size=00020h (    32) load
+2026-12-14T13:57:19.170+00:00 | I (487) boot: Loaded app from partition at offset 0x10000
+2026-12-14T13:57:19.170+00:00 | I (487) boot: Disabling RNG early entropy source...
+2026-12-14T13:57:19.170+00:00 | I (488) octal_psram: vendor id    : 0x0d (AP)
+2026-12-14T13:57:19.171+00:00 | I (488) octal_psram: dev id       : 0x02 (generation 3)
+2026-12-14T13:57:19.171+00:00 | I (489) octal_psram: density      : 0x03 (64 Mbit)
+2026-12-14T13:57:19.171+00:00 | I (489) octal_psram: good-die     : 0x01 (Pass)
+2026-12-14T13:57:19.171+00:00 | I (489) octal_psram: Latency      : 0x01 (Fixed)
+2026-12-14T13:57:19.171+00:00 | I (489) octal_psram: VCC          : 0x01 (3V)
+2026-12-14T13:57:19.172+00:00 | I (490) octal_psram: SRF          : 0x01 (Fast Refresh)
+2026-12-14T13:57:19.172+00:00 | I (490) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+2026-12-14T13:57:19.172+00:00 | I (490) octal_psram: BurstLen     : 0x01 (32 Byte)
+2026-12-14T13:57:19.172+00:00 | I (490) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+2026-12-14T13:57:19.173+00:00 | I (490) octal_psram: DriveStrength: 0x00 (1/1)
+2026-12-14T13:57:19.173+00:00 | I (491) MSPI Timing: Enter psram timing tuning
+2026-12-14T13:57:19.174+00:00 | I (492) esp_psram: Found 8MB PSRAM device
+2026-12-14T13:57:19.174+00:00 | I (492) esp_psram: Speed: 80MHz
+2026-12-14T13:57:19.250+00:00 | I (568) mmu_psram: Read only data copied and mapped to SPIRAM
+2026-12-14T13:57:19.250+00:00 | I (568) cpu_start: Multicore app
+2026-12-14T13:57:19.260+00:00 | I (577) cpu_start: Pro cpu start user code
+2026-12-14T13:57:19.260+00:00 | I (577) cpu_start: cpu freq: 240000000 Hz
+2026-12-14T13:57:19.260+00:00 | I (577) app_init: Application information:
+2026-12-14T13:57:19.260+00:00 | I (578) app_init: Project name:     ov3660_bringup
+2026-12-14T13:57:19.260+00:00 | I (578) app_init: App version:      feature-001-complete-11-g89dbfc
+2026-12-14T13:57:19.260+00:00 | I (578) app_init: Compile time:     Dec 14 2026 20:55:27
+2026-12-14T13:57:19.260+00:00 | I (578) app_init: ELF file SHA256:  9ecc7e904...
+2026-12-14T13:57:19.261+00:00 | I (579) app_init: ESP-IDF:          v5.5.2
+2026-12-14T13:57:19.261+00:00 | I (579) efuse_init: Min chip rev:     v0.0
+2026-12-14T13:57:19.261+00:00 | I (579) efuse_init: Max chip rev:     v0.99
+2026-12-14T13:57:19.261+00:00 | I (579) efuse_init: Chip rev:         v0.2
+2026-12-14T13:57:19.261+00:00 | I (579) heap_init: Initializing. RAM available for dynamic allocation:
+2026-12-14T13:57:19.261+00:00 | I (579) heap_init: At 3FCA2E30 len 000468E0 (282 KiB): RAM
+2026-12-14T13:57:19.262+00:00 | I (580) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+2026-12-14T13:57:19.262+00:00 | I (580) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+2026-12-14T13:57:19.262+00:00 | I (580) esp_psram: Adding pool of 7296K of PSRAM memory to heap allocator
+2026-12-14T13:57:19.263+00:00 | I (580) esp_psram: Adding pool of 37K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+2026-12-14T13:57:19.263+00:00 | I (581) spi_flash: detected chip: boya
+2026-12-14T13:57:19.263+00:00 | I (581) spi_flash: flash io: dio
+2026-12-14T13:57:19.264+00:00 | I (582) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+2026-12-14T13:57:19.264+00:00 | I (582) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+2026-12-14T13:57:19.266+00:00 | I (583) main_task: Started on CPU0
+2026-12-14T13:57:19.275+00:00 | I (593) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+2026-12-14T13:57:19.275+00:00 | I (593) main_task: Calling app_main()
+2026-12-14T13:57:19.276+00:00 | I (593) bringup: BOOT_INFO psram_initialized=1 psram_size_raw_bytes=8388608 psram_expected_bytes=8388608 psram_heap_free_bytes=7506724 flash_physical=16777216 flash_expected=16777216
+2026-12-14T13:57:19.278+00:00 | I (593) alert: ALERT_READY suspect_ms=750 alarm_ms=1500 alarm_max_ms=60000 fault_repeat_ms=5000 tick_ms=20 output=ok
+2026-12-14T13:57:19.278+00:00 | I (593) alert: ALERT_READY_D018 face_lost_alarm_ms=5000
+2026-12-14T13:57:19.279+00:00 | I (593) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=14
+2026-12-14T13:57:19.323+00:00 | I (643) bringup: PSRAM_TEST test_bytes=153600 patterns=address,inverse result=PASS
+2026-12-14T13:57:19.326+00:00 | W (643) FbsLoader: CONFIG_SPIRAM_RODATA or CONFIG_SPIRAM_XIP_FROM_PSRAM option is on, fbs model is copied to PSRAM.
+2026-12-14T13:57:19.376+00:00 | W (693) dl::Model: minimize() will delete unused inference variables, breaking model testing/debugging.
+2026-12-14T13:57:19.379+00:00 | W (693) FbsLoader: CONFIG_SPIRAM_RODATA or CONFIG_SPIRAM_XIP_FROM_PSRAM option is on, fbs model is copied to PSRAM.
+2026-12-14T13:57:19.402+00:00 | W (723) dl::Model: minimize() will delete unused inference variables, breaking model testing/debugging.
+2026-12-14T13:57:19.405+00:00 | W (723) FbsLoader: CONFIG_SPIRAM_RODATA or CONFIG_SPIRAM_XIP_FROM_PSRAM option is on, fbs model is copied to PSRAM.
+2026-12-14T13:57:19.428+00:00 | W (743) dl::Model: minimize() will delete unused inference variables, breaking model testing/debugging.
+2026-12-14T13:57:19.432+00:00 | W (753) FbsLoader: CONFIG_SPIRAM_RODATA or CONFIG_SPIRAM_XIP_FROM_PSRAM option is on, fbs model is copied to PSRAM.
+2026-12-14T13:57:19.612+00:00 | W (933) dl::Model: minimize() will delete unused inference variables, breaking model testing/debugging.
+2026-12-14T13:57:19.791+00:00 | W (1103) FbsLoader: CONFIG_SPIRAM_RODATA or CONFIG_SPIRAM_XIP_FROM_PSRAM option is on, fbs model is copied to PSRAM.
+2026-12-14T13:57:19.804+00:00 | W (1123) dl::Model: minimize() will delete unused inference variables, breaking model testing/debugging.
+2026-12-14T13:57:19.812+00:00 | I (1133) face_eye: EYE_SELFTEST i=0 label=open logit=-2.250 expected=-2.250 err=0.000 ms=5.62
+2026-12-14T13:57:19.819+00:00 | I (1133) face_eye: EYE_SELFTEST i=1 label=open logit=-5.000 expected=-5.000 err=0.000 ms=5.35
+2026-12-14T13:57:19.825+00:00 | I (1143) face_eye: EYE_SELFTEST i=2 label=closed logit=8.750 expected=8.750 err=0.000 ms=5.36
+2026-12-14T13:57:19.832+00:00 | I (1153) face_eye: EYE_SELFTEST i=3 label=closed logit=10.500 expected=10.500 err=0.000 ms=5.47
+2026-12-14T13:57:19.834+00:00 | I (1153) detect: DETECT_READY face_model=ok eye_model=ok selftest=PASS worst_err=0.000 load_ms=509 internal_free=218631 psram_free=6731916
+2026-12-14T13:57:19.835+00:00 | I (1153) s3 ll_cam: DMA Channel=0
+2026-12-14T13:57:19.835+00:00 | I (1153) cam_hal: cam init ok
+2026-12-14T13:57:19.835+00:00 | I (1153) sccb-ng: pin_sda 4 pin_scl 5
+2026-12-14T13:57:19.836+00:00 | I (1153) sccb-ng: sccb_i2c_port=1
+2026-12-14T13:57:19.842+00:00 | I (1163) ov3640: Mismatch PID=0x3660
+2026-12-14T13:57:19.844+00:00 | I (1163) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+2026-12-14T13:57:19.844+00:00 | I (1163) camera: Detected OV3660 camera
+2026-12-14T13:57:19.845+00:00 | I (1163) camera: Detected camera at address=0x3c
+2026-12-14T13:57:20.140+00:00 | I (1463) cam_hal: PSRAM DMA mode disabled
+2026-12-14T13:57:20.141+00:00 | I (1463) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 6
+2026-12-14T13:57:20.142+00:00 | I (1463) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer: 15360, lines_per_half_buffer: 24, dma_buffer_size: 30720
+2026-12-14T13:57:20.143+00:00 | I (1463) cam_hal: buffer_size: 30720, half_buffer_size: 15360, node_buffer_size: 3840, node_cnt: 8, total_cnt: 10
+2026-12-14T13:57:20.144+00:00 | I (1463) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-14T13:57:20.144+00:00 | I (1463) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-14T13:57:20.145+00:00 | I (1463) cam_hal: cam config ok
+2026-12-14T13:57:20.158+00:00 | I (1473) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 80000000 Hz, SYSCLK: 20000000 Hz, PCLK: 10000000 Hz
+2026-12-14T13:57:20.176+00:00 | I (1493) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 13333333 Hz
+2026-12-14T13:57:20.188+00:00 | I (1503) bringup: CAMERA_TIMING hts=2300 vts=783 xinc=31 yinc=31 psram_dma=0
+2026-12-14T13:57:20.189+00:00 | I (1503) bringup: CAMERA_CLOCK requested_xclk_hz=20000000 source_sel=3 div_num=8 div_a=0 div_b=0
+2026-12-14T13:57:20.190+00:00 | I (1503) bringup: CAMERA_INIT phase=boot worker=1 attempt=1 result=success sensor=OV3660
+2026-12-14T13:57:20.191+00:00 | I (1513) bringup: HEAP stage=init_success worker=1 psram_heap_free_bytes=6423444 internal_heap_free_bytes=160183
+2026-12-14T13:57:20.573+00:00 | I (1893) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=1309
+2026-12-14T13:57:20.574+00:00 | I (1893) detect: EYE_DECISION obs=OPEN p=0.66 pl=0.44 pr=0.88 face=1 d=18 at_ms=1119
+2026-12-14T13:57:20.675+00:00 | I (1993) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=1412
+2026-12-14T13:57:20.676+00:00 | I (1993) detect: EYE_DECISION obs=CLOSED p=0.97 pl=0.99 pr=0.95 face=1 d=19 at_ms=1389
+2026-12-14T13:57:21.432+00:00 | I (2753) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=2167 source=TIMER
+2026-12-14T13:57:21.433+00:00 | I (2753) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=2168
+2026-12-14T13:57:21.531+00:00 | I (2853) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=2268
+2026-12-14T13:57:22.161+00:00 | I (3483) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=2897
+2026-12-14T13:57:22.162+00:00 | I (3483) detect: EYE_DECISION obs=OPEN p=0.50 pl=0.44 pr=0.56 face=1 d=23 at_ms=2875
+2026-12-14T13:57:22.163+00:00 | I (3483) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=2897 source=CAMERA
+2026-12-14T13:57:22.163+00:00 | I (3483) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=2897
+2026-12-14T13:57:22.836+00:00 | I (4153) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=3573
+2026-12-14T13:57:22.837+00:00 | I (4153) detect: EYE_DECISION obs=CLOSED p=0.96 pl=0.94 pr=0.97 face=1 d=22 at_ms=3550
+2026-12-14T13:57:23.287+00:00 | I (4603) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=4023
+2026-12-14T13:57:23.288+00:00 | I (4603) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.62 pr=0.44 face=1 d=22 at_ms=4001
+2026-12-14T13:57:23.776+00:00 | I (5093) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=4512
+2026-12-14T13:57:23.777+00:00 | I (5093) detect: EYE_DECISION obs=CLOSED p=0.84 pl=0.68 pr=0.99 face=1 d=20 at_ms=4316
+2026-12-14T13:57:24.052+00:00 | I (5373) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=4788
+2026-12-14T13:57:24.053+00:00 | I (5373) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.38 pr=0.99 face=1 d=17 at_ms=4766
+2026-12-14T13:57:24.291+00:00 | I (5613) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=5027
+2026-12-14T13:57:25.172+00:00 | I (6493) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=5908
+2026-12-14T13:57:25.173+00:00 | I (6493) detect: EYE_DECISION obs=CLOSED p=0.93 pl=0.88 pr=0.98 face=1 d=37 at_ms=5712
+2026-12-14T13:57:25.208+00:00 | I (6523) bringup: FRAME_REPORT width=320 height=240 valid=81 invalid=0 elapsed_ms=5016 fps=16.15
+2026-12-14T13:57:25.210+00:00 | I (6523) detect: DETECT_REPORT frames=81 analyzed=81 face_pct=91.1 eye_ok_pct=91.1 broken=2 fps=16.78 ms_mean=34.1 ms_max=196.6 detect_ok=1 at_ms=5945
+2026-12-14T13:57:25.853+00:00 | I (7173) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=6589
+2026-12-14T13:57:25.854+00:00 | I (7173) detect: EYE_DECISION obs=OPEN p=0.58 pl=0.99 pr=0.18 face=1 d=35 at_ms=6567
+2026-12-14T13:57:27.294+00:00 | I (8613) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=8030
+2026-12-14T13:57:27.295+00:00 | I (8613) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.73 pr=1.00 face=1 d=26 at_ms=8008
+2026-12-14T13:57:27.384+00:00 | I (8703) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=8120
+2026-12-14T13:57:27.385+00:00 | I (8703) detect: EYE_DECISION obs=OPEN p=0.39 pl=0.05 pr=0.73 face=1 d=26 at_ms=8098
+2026-12-14T13:57:29.302+00:00 | I (10623) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=10037
+2026-12-14T13:57:29.950+00:00 | I (11263) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=10686
+2026-12-14T13:57:29.952+00:00 | I (11263) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.73 pr=1.00 face=1 d=34 at_ms=10664
+2026-12-14T13:57:30.232+00:00 | I (11553) bringup: FRAME_REPORT width=320 height=240 valid=97 invalid=0 elapsed_ms=5023 fps=19.31
+2026-12-14T13:57:30.234+00:00 | I (11553) detect: DETECT_REPORT frames=97 analyzed=97 face_pct=99.0 eye_ok_pct=99.0 broken=0 fps=19.45 ms_mean=26.0 ms_max=190.0 detect_ok=1 at_ms=10969
+2026-12-14T13:57:30.702+00:00 | I (12023) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=11437 source=TIMER
+2026-12-14T13:57:30.703+00:00 | I (12023) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=11438
+2026-12-14T13:57:30.716+00:00 | I (12033) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=11452
+2026-12-14T13:57:30.717+00:00 | I (12033) detect: EYE_DECISION obs=OPEN p=0.52 pl=0.27 pr=0.78 face=1 d=25 at_ms=11429
+2026-12-14T13:57:30.717+00:00 | I (12033) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=11452 source=CAMERA
+2026-12-14T13:57:30.718+00:00 | I (12033) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=11452
+2026-12-14T13:57:31.244+00:00 | I (12563) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=11980
+2026-12-14T13:57:31.245+00:00 | I (12563) detect: EYE_DECISION obs=CLOSED p=1.00 pl=1.00 pr=1.00 face=1 d=29 at_ms=11790
+2026-12-14T13:57:31.964+00:00 | I (13283) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=12700
+2026-12-14T13:57:31.965+00:00 | I (13283) detect: EYE_DECISION obs=OPEN p=0.61 pl=0.78 pr=0.44 face=1 d=27 at_ms=12510
+2026-12-14T13:57:32.246+00:00 | I (13563) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=12982
+2026-12-14T13:57:32.247+00:00 | I (13563) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=29 at_ms=12960
+2026-12-14T13:57:33.002+00:00 | I (14323) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=13737 source=TIMER
+2026-12-14T13:57:33.003+00:00 | I (14323) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=13738
+2026-12-14T13:57:33.102+00:00 | I (14423) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=13837
+2026-12-14T13:57:33.282+00:00 | I (14603) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=14018
+2026-12-14T13:57:33.283+00:00 | I (14603) detect: EYE_DECISION obs=OPEN p=0.66 pl=0.94 pr=0.38 face=1 d=28 at_ms=13996
+2026-12-14T13:57:33.284+00:00 | I (14603) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=14018 source=CAMERA
+2026-12-14T13:57:33.284+00:00 | I (14603) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=14018
+2026-12-14T13:57:33.372+00:00 | I (14693) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=14108
+2026-12-14T13:57:33.373+00:00 | I (14693) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.95 pr=0.68 face=1 d=24 at_ms=14086
+2026-12-14T13:57:33.462+00:00 | I (14783) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=14198
+2026-12-14T13:57:33.463+00:00 | I (14783) detect: EYE_DECISION obs=OPEN p=0.66 pl=0.88 pr=0.44 face=1 d=24 at_ms=14176
+2026-12-14T13:57:34.302+00:00 | I (15623) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=15037
+2026-12-14T13:57:34.318+00:00 | I (15633) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=15054
+2026-12-14T13:57:34.319+00:00 | I (15633) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.78 pr=0.92 face=1 d=28 at_ms=15031
+2026-12-14T13:57:35.072+00:00 | I (16393) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=15807 source=TIMER
+2026-12-14T13:57:35.072+00:00 | I (16393) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=15808
+2026-12-14T13:57:35.173+00:00 | I (16493) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=15907
+2026-12-14T13:57:35.263+00:00 | I (16583) bringup: FRAME_REPORT width=320 height=240 valid=85 invalid=0 elapsed_ms=5032 fps=16.89
+2026-12-14T13:57:35.265+00:00 | I (16583) detect: DETECT_REPORT frames=85 analyzed=85 face_pct=94.1 eye_ok_pct=94.1 broken=0 fps=16.34 ms_mean=36.8 ms_max=191.3 detect_ok=1 at_ms=16000
+2026-12-14T13:57:35.832+00:00 | I (17153) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=16567 source=TIMER
+2026-12-14T13:57:35.833+00:00 | I (17153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=16568
+2026-12-14T13:57:36.032+00:00 | I (17353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=16767
+2026-12-14T13:57:36.232+00:00 | I (17553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=16967
+2026-12-14T13:57:36.432+00:00 | I (17753) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17167
+2026-12-14T13:57:36.632+00:00 | I (17953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=17367
+2026-12-14T13:57:36.832+00:00 | I (18153) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17567
+2026-12-14T13:57:37.032+00:00 | I (18353) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=17767
+2026-12-14T13:57:37.232+00:00 | I (18553) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=17967
+2026-12-14T13:57:37.245+00:00 | I (18563) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=17980
+2026-12-14T13:57:37.246+00:00 | I (18563) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.68 pr=0.38 face=1 d=21 at_ms=17958
+2026-12-14T13:57:37.247+00:00 | I (18563) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=17980 source=CAMERA
+2026-12-14T13:57:37.247+00:00 | I (18563) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=17981
+2026-12-14T13:57:37.335+00:00 | I (18653) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=18070
+2026-12-14T13:57:37.335+00:00 | I (18653) detect: EYE_DECISION obs=CLOSED p=0.90 pl=0.90 pr=0.90 face=1 d=19 at_ms=18048
+2026-12-14T13:57:38.093+00:00 | I (19413) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=18827 source=TIMER
+2026-12-14T13:57:38.093+00:00 | I (19413) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=18828
+2026-12-14T13:57:38.192+00:00 | I (19513) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=18927
+2026-12-14T13:57:38.497+00:00 | I (19813) detect: EYE_DECISION obs=OPEN p=0.58 pl=0.73 pr=0.44 face=1 d=25 at_ms=19042
+2026-12-14T13:57:38.498+00:00 | I (19813) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=19232
+2026-12-14T13:57:38.499+00:00 | I (19813) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=19232 source=CAMERA
+2026-12-14T13:57:38.499+00:00 | I (19813) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=19233
+2026-12-14T13:57:39.180+00:00 | I (20493) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=19916
+2026-12-14T13:57:39.181+00:00 | I (20493) detect: EYE_DECISION obs=CLOSED p=0.97 pl=0.96 pr=0.99 face=1 d=32 at_ms=19894
+2026-12-14T13:57:39.313+00:00 | I (20633) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=20047
+2026-12-14T13:57:39.811+00:00 | I (21123) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=20546
+2026-12-14T13:57:39.812+00:00 | I (21123) detect: EYE_DECISION obs=OPEN p=0.42 pl=0.62 pr=0.22 face=1 d=32 at_ms=20524
+2026-12-14T13:57:40.306+00:00 | I (21623) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=21041
+2026-12-14T13:57:40.307+00:00 | I (21623) detect: EYE_DECISION obs=CLOSED p=0.91 pl=0.90 pr=0.92 face=1 d=33 at_ms=21019
+2026-12-14T13:57:40.308+00:00 | I (21623) bringup: FRAME_REPORT width=320 height=240 valid=86 invalid=0 elapsed_ms=5045 fps=17.05
+2026-12-14T13:57:40.310+00:00 | I (21623) detect: DETECT_REPORT frames=86 analyzed=86 face_pct=96.5 eye_ok_pct=96.5 broken=0 fps=17.12 ms_mean=35.0 ms_max=190.9 detect_ok=1 at_ms=21045
+2026-12-14T13:57:40.396+00:00 | I (21713) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=21131
+2026-12-14T13:57:40.397+00:00 | I (21713) detect: EYE_DECISION obs=OPEN p=0.44 pl=0.38 pr=0.50 face=1 d=32 at_ms=21109
+2026-12-14T13:57:44.313+00:00 | I (25633) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=25047
+2026-12-14T13:57:44.976+00:00 | I (26293) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=25711
+2026-12-14T13:57:44.978+00:00 | I (26293) detect: EYE_DECISION obs=CLOSED p=0.99 pl=0.98 pr=1.00 face=1 d=30 at_ms=25521
+2026-12-14T13:57:45.349+00:00 | I (26663) bringup: FRAME_REPORT width=320 height=240 valid=92 invalid=0 elapsed_ms=5040 fps=18.25
+2026-12-14T13:57:45.351+00:00 | I (26663) detect: DETECT_REPORT frames=92 analyzed=92 face_pct=98.9 eye_ok_pct=98.9 broken=0 fps=18.32 ms_mean=30.9 ms_max=190.1 detect_ok=1 at_ms=26086
+2026-12-14T13:57:45.651+00:00 | I (26963) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=26387
+2026-12-14T13:57:45.653+00:00 | I (26963) detect: EYE_DECISION obs=OPEN p=0.65 pl=0.56 pr=0.73 face=1 d=24 at_ms=26197
+2026-12-14T13:57:45.799+00:00 | I (27113) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=26534
+2026-12-14T13:57:45.800+00:00 | I (27113) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.85 pr=0.78 face=1 d=28 at_ms=26512
+2026-12-14T13:57:46.553+00:00 | I (27873) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=27287 source=TIMER
+2026-12-14T13:57:46.553+00:00 | I (27873) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=27288
+2026-12-14T13:57:46.653+00:00 | I (27973) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=27387
+2026-12-14T13:57:46.718+00:00 | I (28033) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=27453
+2026-12-14T13:57:46.719+00:00 | I (28033) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.73 pr=0.62 face=1 d=26 at_ms=27432
+2026-12-14T13:57:46.720+00:00 | I (28033) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=27453 source=CAMERA
+2026-12-14T13:57:46.721+00:00 | I (28033) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=27454
+2026-12-14T13:57:47.150+00:00 | I (28463) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=27885
+2026-12-14T13:57:47.151+00:00 | I (28463) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.85 pr=0.82 face=1 d=29 at_ms=27862
+2026-12-14T13:57:47.723+00:00 | I (29043) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=28458
+2026-12-14T13:57:47.724+00:00 | I (29043) detect: EYE_DECISION obs=OPEN p=0.64 pl=0.32 pr=0.96 face=1 d=33 at_ms=28268
+2026-12-14T13:57:48.230+00:00 | I (29543) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=28965
+2026-12-14T13:57:48.232+00:00 | I (29543) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.82 pr=0.85 face=1 d=25 at_ms=28943
+2026-12-14T13:57:48.275+00:00 | I (29593) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=29010
+2026-12-14T13:57:48.276+00:00 | I (29593) detect: EYE_DECISION obs=OPEN p=0.57 pl=0.32 pr=0.82 face=1 d=26 at_ms=28988
+2026-12-14T13:57:49.313+00:00 | I (30633) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=30047
+2026-12-14T13:57:49.469+00:00 | I (30783) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=30204
+2026-12-14T13:57:49.470+00:00 | I (30783) detect: EYE_DECISION obs=CLOSED p=0.98 pl=0.98 pr=0.98 face=1 d=24 at_ms=30182
+2026-12-14T13:57:49.536+00:00 | I (30853) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=30271
+2026-12-14T13:57:49.537+00:00 | I (30853) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.68 pr=0.44 face=1 d=27 at_ms=30249
+2026-12-14T13:57:49.626+00:00 | I (30943) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=30361
+2026-12-14T13:57:49.627+00:00 | I (30943) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.90 pr=0.82 face=1 d=28 at_ms=30339
+2026-12-14T13:57:50.353+00:00 | I (31673) bringup: FRAME_REPORT width=320 height=240 valid=85 invalid=0 elapsed_ms=5003 fps=16.99
+2026-12-14T13:57:50.355+00:00 | I (31673) detect: DETECT_REPORT frames=85 analyzed=85 face_pct=95.3 eye_ok_pct=95.3 broken=0 fps=17.06 ms_mean=33.1 ms_max=191.3 detect_ok=1 at_ms=31089
+2026-12-14T13:57:50.383+00:00 | I (31703) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=31117 source=TIMER
+2026-12-14T13:57:50.383+00:00 | I (31703) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=31118
+2026-12-14T13:57:50.483+00:00 | I (31803) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=31217
+2026-12-14T13:57:50.739+00:00 | I (32053) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=31474
+2026-12-14T13:57:50.740+00:00 | I (32053) detect: EYE_DECISION obs=OPEN p=0.66 pl=0.32 pr=1.00 face=1 d=31 at_ms=31284
+2026-12-14T13:57:50.741+00:00 | I (32053) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=31474 source=CAMERA
+2026-12-14T13:57:50.742+00:00 | I (32063) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=31475
+2026-12-14T13:57:50.977+00:00 | I (32293) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=31712
+2026-12-14T13:57:50.978+00:00 | I (32293) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.68 pr=0.99 face=1 d=35 at_ms=31689
+2026-12-14T13:57:51.022+00:00 | I (32333) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=31757
+2026-12-14T13:57:51.023+00:00 | I (32343) detect: EYE_DECISION obs=OPEN p=0.57 pl=0.15 pr=1.00 face=1 d=34 at_ms=31734
+2026-12-14T13:57:51.775+00:00 | I (33093) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=32510
+2026-12-14T13:57:51.776+00:00 | I (33093) detect: EYE_DECISION obs=CLOSED p=0.90 pl=0.82 pr=0.99 face=1 d=30 at_ms=32320
+2026-12-14T13:57:52.533+00:00 | I (33853) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=33267 source=TIMER
+2026-12-14T13:57:52.534+00:00 | I (33853) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=33268
+2026-12-14T13:57:52.633+00:00 | I (33953) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=33367
+2026-12-14T13:57:53.293+00:00 | I (34613) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=34027 source=TIMER
+2026-12-14T13:57:53.293+00:00 | I (34613) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34028
+2026-12-14T13:57:53.493+00:00 | I (34813) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=34227
+2026-12-14T13:57:53.693+00:00 | I (35013) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34427
+2026-12-14T13:57:53.893+00:00 | I (35213) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=34627
+2026-12-14T13:57:54.093+00:00 | I (35413) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=34827
+2026-12-14T13:57:54.293+00:00 | I (35613) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35027
+2026-12-14T13:57:54.313+00:00 | I (35633) alert: ALERT_HEALTH loops=255 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=35047
+2026-12-14T13:57:54.493+00:00 | I (35813) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=35227
+2026-12-14T13:57:54.693+00:00 | I (36013) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35427
+2026-12-14T13:57:54.893+00:00 | I (36213) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=35627
+2026-12-14T13:57:55.093+00:00 | I (36413) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=35827
+2026-12-14T13:57:55.293+00:00 | I (36613) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36027
+2026-12-14T13:57:55.389+00:00 | I (36703) bringup: FRAME_REPORT width=320 height=240 valid=78 invalid=0 elapsed_ms=5037 fps=15.49
+2026-12-14T13:57:55.391+00:00 | I (36703) detect: DETECT_REPORT frames=78 analyzed=78 face_pct=91.0 eye_ok_pct=91.0 broken=0 fps=15.26 ms_mean=40.1 ms_max=192.0 detect_ok=1 at_ms=36125
+2026-12-14T13:57:55.493+00:00 | I (36813) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=36227
+2026-12-14T13:57:55.693+00:00 | I (37013) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36427
+2026-12-14T13:57:55.893+00:00 | I (37213) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=36627
+2026-12-14T13:57:56.093+00:00 | I (37413) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=36827
+2026-12-14T13:57:56.293+00:00 | I (37613) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=37027
+2026-12-14T13:57:56.493+00:00 | I (37813) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=37227
+2026-12-14T13:57:56.650+00:00 | I (37963) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=37384
+2026-12-14T13:57:56.651+00:00 | I (37963) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.50 pr=0.73 face=1 d=31 at_ms=37362
+2026-12-14T13:57:56.651+00:00 | I (37963) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=37384 source=CAMERA
+2026-12-14T13:57:56.652+00:00 | I (37973) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=37385
+2026-12-14T13:57:56.920+00:00 | I (38233) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=37655
+2026-12-14T13:57:56.921+00:00 | I (38233) detect: EYE_DECISION obs=CLOSED p=0.93 pl=0.94 pr=0.92 face=1 d=30 at_ms=37632
+2026-12-14T13:57:57.325+00:00 | I (38643) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=38060
+2026-12-14T13:57:57.326+00:00 | I (38643) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.68 pr=0.50 face=1 d=29 at_ms=38038
+2026-12-14T13:57:57.731+00:00 | I (39043) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=38465
+2026-12-14T13:57:57.732+00:00 | I (39043) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.68 pr=0.96 face=1 d=32 at_ms=38443
+2026-12-14T13:57:58.484+00:00 | I (39803) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=39217 source=TIMER
+2026-12-14T13:57:58.484+00:00 | I (39803) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=39218
+2026-12-14T13:57:58.583+00:00 | I (39903) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=39317
+2026-12-14T13:57:58.659+00:00 | I (39973) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=39394
+2026-12-14T13:57:58.660+00:00 | I (39973) detect: EYE_DECISION obs=OPEN p=0.25 pl=0.18 pr=0.32 face=1 d=31 at_ms=39372
+2026-12-14T13:57:58.661+00:00 | I (39973) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=39394 source=CAMERA
+2026-12-14T13:57:58.662+00:00 | I (39973) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=39394
+2026-12-14T13:57:58.722+00:00 | I (40033) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=39456
+2026-12-14T13:57:58.722+00:00 | I (40033) detect: EYE_DECISION obs=CLOSED p=0.88 pl=0.88 pr=0.88 face=1 d=28 at_ms=39433
+2026-12-14T13:57:59.313+00:00 | I (40633) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=40047
+2026-12-14T13:57:59.473+00:00 | I (40793) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=40207 source=TIMER
+2026-12-14T13:57:59.474+00:00 | I (40793) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=40208
+2026-12-14T13:57:59.573+00:00 | I (40893) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=40307
+2026-12-14T13:57:59.610+00:00 | I (40923) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=40345
+2026-12-14T13:57:59.612+00:00 | I (40923) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.50 pr=0.56 face=1 d=29 at_ms=40154
+2026-12-14T13:57:59.613+00:00 | I (40923) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=40345 source=CAMERA
+2026-12-14T13:57:59.613+00:00 | I (40933) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=40345
+2026-12-14T13:57:59.848+00:00 | I (41163) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=40581
+2026-12-14T13:57:59.848+00:00 | I (41163) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.85 pr=0.88 face=1 d=30 at_ms=40559
+2026-12-14T13:58:00.342+00:00 | I (41653) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=41076
+2026-12-14T13:58:00.343+00:00 | I (41653) detect: EYE_DECISION obs=OPEN p=0.60 pl=0.82 pr=0.38 face=1 d=28 at_ms=41054
+2026-12-14T13:58:00.432+00:00 | I (41743) bringup: FRAME_REPORT width=320 height=240 valid=81 invalid=0 elapsed_ms=5042 fps=16.07
+2026-12-14T13:58:00.434+00:00 | I (41753) detect: DETECT_REPORT frames=81 analyzed=81 face_pct=90.1 eye_ok_pct=90.1 broken=0 fps=16.13 ms_mean=37.2 ms_max=191.3 detect_ok=1 at_ms=41168
+2026-12-14T13:58:00.837+00:00 | I (42153) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=41571
+2026-12-14T13:58:00.838+00:00 | I (42153) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.82 pr=0.82 face=1 d=29 at_ms=41549
+2026-12-14T13:58:01.593+00:00 | I (42913) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=42327 source=TIMER
+2026-12-14T13:58:01.594+00:00 | I (42913) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=42328
+2026-12-14T13:58:01.694+00:00 | I (43013) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=42427
+2026-12-14T13:58:01.710+00:00 | I (43023) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=42444
+2026-12-14T13:58:01.711+00:00 | I (43023) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.50 pr=0.85 face=1 d=31 at_ms=42422
+2026-12-14T13:58:01.711+00:00 | I (43023) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=42444 source=CAMERA
+2026-12-14T13:58:01.712+00:00 | I (43023) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=42444
+2026-12-14T13:58:01.782+00:00 | I (43093) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=42517
+2026-12-14T13:58:01.784+00:00 | I (43103) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.82 pr=0.90 face=1 d=32 at_ms=42495
+2026-12-14T13:58:02.544+00:00 | I (43863) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=43277 source=TIMER
+2026-12-14T13:58:02.545+00:00 | I (43863) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=43278
+2026-12-14T13:58:02.643+00:00 | I (43963) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=43377
+2026-12-14T13:58:02.718+00:00 | I (44033) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=43452
+2026-12-14T13:58:02.719+00:00 | I (44033) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.50 pr=0.73 face=1 d=29 at_ms=43260
+2026-12-14T13:58:02.720+00:00 | I (44033) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=43452 source=CAMERA
+2026-12-14T13:58:02.720+00:00 | I (44033) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=43452
+2026-12-14T13:58:02.953+00:00 | I (44273) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=43688
+2026-12-14T13:58:02.954+00:00 | I (44273) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.73 pr=0.88 face=1 d=26 at_ms=43665
+2026-12-14T13:58:03.571+00:00 | I (44883) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=44305
+2026-12-14T13:58:03.572+00:00 | I (44883) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.68 pr=0.56 face=1 d=25 at_ms=44116
+2026-12-14T13:58:03.854+00:00 | I (45173) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=44588
+2026-12-14T13:58:03.855+00:00 | I (45173) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.88 pr=0.78 face=1 d=27 at_ms=44566
+2026-12-14T13:58:04.313+00:00 | I (45633) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=45048
+2026-12-14T13:58:04.613+00:00 | I (45933) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=45347 source=TIMER
+2026-12-14T13:58:04.614+00:00 | I (45933) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=45348
+2026-12-14T13:58:04.713+00:00 | I (46033) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=45447
+2026-12-14T13:58:04.754+00:00 | I (46073) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=45488
+2026-12-14T13:58:04.755+00:00 | I (46073) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.85 pr=0.32 face=1 d=27 at_ms=45466
+2026-12-14T13:58:04.756+00:00 | I (46073) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=45488 source=CAMERA
+2026-12-14T13:58:04.757+00:00 | I (46073) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=45489
+2026-12-14T13:58:05.524+00:00 | I (46843) bringup: FRAME_REPORT width=320 height=240 valid=91 invalid=0 elapsed_ms=5091 fps=17.87
+2026-12-14T13:58:05.525+00:00 | I (46843) detect: DETECT_REPORT frames=91 analyzed=91 face_pct=98.9 eye_ok_pct=98.9 broken=0 fps=17.95 ms_mean=31.0 ms_max=191.8 detect_ok=1 at_ms=46259
+2026-12-14T13:58:05.679+00:00 | I (46993) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=46414
+2026-12-14T13:58:05.680+00:00 | I (46993) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.78 pr=0.85 face=1 d=28 at_ms=46392
+2026-12-14T13:58:06.433+00:00 | I (47753) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=47167 source=TIMER
+2026-12-14T13:58:06.434+00:00 | I (47753) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=47168
+2026-12-14T13:58:06.533+00:00 | I (47853) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=47267
+2026-12-14T13:58:07.141+00:00 | I (48453) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=47875
+2026-12-14T13:58:07.142+00:00 | I (48453) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.68 pr=0.56 face=1 d=25 at_ms=47852
+2026-12-14T13:58:07.143+00:00 | I (48453) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=47875 source=CAMERA
+2026-12-14T13:58:07.143+00:00 | I (48463) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=47875
+2026-12-14T13:58:07.366+00:00 | I (48683) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=48100
+2026-12-14T13:58:07.367+00:00 | I (48683) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.82 pr=0.82 face=1 d=26 at_ms=48078
+2026-12-14T13:58:07.714+00:00 | I (49033) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=48448
+2026-12-14T13:58:07.715+00:00 | I (49033) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.50 pr=0.56 face=1 d=30 at_ms=48258
+2026-12-14T13:58:08.356+00:00 | I (49673) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=49090
+2026-12-14T13:58:08.357+00:00 | I (49673) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.85 pr=0.82 face=1 d=26 at_ms=49068
+2026-12-14T13:58:08.446+00:00 | I (49763) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=49180
+2026-12-14T13:58:08.447+00:00 | I (49763) detect: EYE_DECISION obs=OPEN p=0.69 pl=0.56 pr=0.82 face=1 d=29 at_ms=49158
+2026-12-14T13:58:09.032+00:00 | I (50343) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=49766
+2026-12-14T13:58:09.033+00:00 | I (50343) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=29 at_ms=49743
+2026-12-14T13:58:09.167+00:00 | I (50483) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=49901
+2026-12-14T13:58:09.168+00:00 | I (50483) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.32 pr=0.92 face=1 d=29 at_ms=49878
+2026-12-14T13:58:09.323+00:00 | I (50643) alert: ALERT_HEALTH loops=258 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=50057
+2026-12-14T13:58:09.347+00:00 | I (50663) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=50081
+2026-12-14T13:58:09.348+00:00 | I (50663) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.68 pr=0.94 face=1 d=29 at_ms=50059
+2026-12-14T13:58:09.392+00:00 | I (50703) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=50126
+2026-12-14T13:58:09.393+00:00 | I (50703) detect: EYE_DECISION obs=OPEN p=0.70 pl=0.44 pr=0.95 face=1 d=29 at_ms=50104
+2026-12-14T13:58:09.527+00:00 | I (50843) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=50261
+2026-12-14T13:58:09.528+00:00 | I (50843) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=27 at_ms=50239
+2026-12-14T13:58:10.149+00:00 | I (51463) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=50882
+2026-12-14T13:58:10.149+00:00 | I (51463) detect: EYE_DECISION obs=OPEN p=0.60 pl=0.82 pr=0.38 face=1 d=27 at_ms=50692
+2026-12-14T13:58:10.292+00:00 | I (51603) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=51026
+2026-12-14T13:58:10.293+00:00 | I (51603) detect: EYE_DECISION obs=CLOSED p=0.89 pl=0.90 pr=0.88 face=1 d=25 at_ms=51004
+2026-12-14T13:58:10.563+00:00 | I (51873) bringup: FRAME_REPORT width=320 height=240 valid=88 invalid=0 elapsed_ms=5039 fps=17.46
+2026-12-14T13:58:10.564+00:00 | I (51883) detect: DETECT_REPORT frames=88 analyzed=88 face_pct=97.7 eye_ok_pct=97.7 broken=0 fps=17.22 ms_mean=34.8 ms_max=191.2 detect_ok=1 at_ms=51298
+2026-12-14T13:58:11.044+00:00 | I (52363) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=51777 source=TIMER
+2026-12-14T13:58:11.044+00:00 | I (52363) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=51778
+2026-12-14T13:58:11.144+00:00 | I (52463) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=51877
+2026-12-14T13:58:11.804+00:00 | I (53123) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=52537 source=TIMER
+2026-12-14T13:58:11.805+00:00 | I (53123) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=52538
+2026-12-14T13:58:12.004+00:00 | I (53323) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=52738
+2026-12-14T13:58:12.204+00:00 | I (53523) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=52937
+2026-12-14T13:58:12.349+00:00 | I (53663) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=53083
+2026-12-14T13:58:12.350+00:00 | I (53663) detect: EYE_DECISION obs=OPEN p=0.67 pl=0.78 pr=0.56 face=1 d=22 at_ms=52892
+2026-12-14T13:58:12.351+00:00 | I (53663) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=53083 source=CAMERA
+2026-12-14T13:58:12.352+00:00 | I (53663) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=53083
+2026-12-14T13:58:12.498+00:00 | I (53813) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=53232
+2026-12-14T13:58:12.499+00:00 | I (53813) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.82 pr=0.88 face=1 d=22 at_ms=53210
+2026-12-14T13:58:12.904+00:00 | I (54223) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=53637
+2026-12-14T13:58:12.905+00:00 | I (54223) detect: EYE_DECISION obs=OPEN p=0.70 pl=0.62 pr=0.78 face=1 d=21 at_ms=53615
+2026-12-14T13:58:13.084+00:00 | I (54403) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=53817
+2026-12-14T13:58:13.085+00:00 | I (54403) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=23 at_ms=53795
+2026-12-14T13:58:13.844+00:00 | I (55163) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=54577 source=TIMER
+2026-12-14T13:58:13.845+00:00 | I (55163) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=54578
+2026-12-14T13:58:13.944+00:00 | I (55263) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=54677
+2026-12-14T13:58:14.324+00:00 | I (55643) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=55057
+2026-12-14T13:58:14.585+00:00 | I (55903) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=55317 source=TIMER
+2026-12-14T13:58:14.585+00:00 | I (55903) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=55318
+2026-12-14T13:58:14.784+00:00 | I (56103) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=55517
+2026-12-14T13:58:14.984+00:00 | I (56303) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=55717
+2026-12-14T13:58:15.184+00:00 | I (56503) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=55917
+2026-12-14T13:58:15.384+00:00 | I (56703) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56117
+2026-12-14T13:58:15.584+00:00 | I (56903) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=56317
+2026-12-14T13:58:15.624+00:00 | I (56943) bringup: FRAME_REPORT width=320 height=240 valid=65 invalid=0 elapsed_ms=5062 fps=12.84
+2026-12-14T13:58:15.626+00:00 | I (56943) detect: DETECT_REPORT frames=65 analyzed=65 face_pct=80.0 eye_ok_pct=80.0 broken=0 fps=12.90 ms_mean=54.4 ms_max=191.2 detect_ok=1 at_ms=56359
+2026-12-14T13:58:15.783+00:00 | I (57103) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56517
+2026-12-14T13:58:15.984+00:00 | I (57303) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=56717
+2026-12-14T13:58:16.184+00:00 | I (57503) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=56917
+2026-12-14T13:58:16.384+00:00 | I (57703) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57117
+2026-12-14T13:58:16.584+00:00 | I (57903) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=57317
+2026-12-14T13:58:16.784+00:00 | I (58103) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57517
+2026-12-14T13:58:16.984+00:00 | I (58303) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=57717
+2026-12-14T13:58:17.184+00:00 | I (58503) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=57917
+2026-12-14T13:58:17.384+00:00 | I (58703) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58118
+2026-12-14T13:58:17.584+00:00 | I (58903) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=58317
+2026-12-14T13:58:17.784+00:00 | I (59103) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58517
+2026-12-14T13:58:17.984+00:00 | I (59303) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=58717
+2026-12-14T13:58:18.184+00:00 | I (59503) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=58917
+2026-12-14T13:58:18.384+00:00 | I (59703) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=59117
+2026-12-14T13:58:18.584+00:00 | I (59903) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=59317
+2026-12-14T13:58:18.700+00:00 | I (60013) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=59434
+2026-12-14T13:58:18.701+00:00 | I (60013) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.73 pr=0.62 face=1 d=35 at_ms=59242
+2026-12-14T13:58:18.702+00:00 | I (60013) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=59434 source=CAMERA
+2026-12-14T13:58:18.702+00:00 | I (60013) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=59434
+2026-12-14T13:58:19.162+00:00 | I (60473) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=59896
+2026-12-14T13:58:19.163+00:00 | I (60473) detect: EYE_DECISION obs=CLOSED p=0.92 pl=0.85 pr=0.99 face=1 d=32 at_ms=59873
+2026-12-14T13:58:19.334+00:00 | I (60653) alert: ALERT_HEALTH loops=253 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=60068
+2026-12-14T13:58:19.432+00:00 | I (60743) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=60166
+2026-12-14T13:58:19.433+00:00 | I (60743) detect: EYE_DECISION obs=OPEN p=0.57 pl=0.18 pr=0.96 face=1 d=31 at_ms=60144
+2026-12-14T13:58:19.793+00:00 | I (61103) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=60526
+2026-12-14T13:58:19.794+00:00 | I (61103) detect: EYE_DECISION obs=CLOSED p=0.90 pl=0.82 pr=0.98 face=1 d=33 at_ms=60504
+2026-12-14T13:58:19.838+00:00 | I (61153) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=60571
+2026-12-14T13:58:19.838+00:00 | I (61153) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.38 pr=0.99 face=1 d=32 at_ms=60549
+2026-12-14T13:58:19.883+00:00 | I (61193) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=60616
+2026-12-14T13:58:19.884+00:00 | I (61193) detect: EYE_DECISION obs=CLOSED p=0.98 pl=0.98 pr=0.99 face=1 d=33 at_ms=60594
+2026-12-14T13:58:20.513+00:00 | I (61823) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=61246
+2026-12-14T13:58:20.514+00:00 | I (61823) detect: EYE_DECISION obs=OPEN p=0.67 pl=0.78 pr=0.56 face=1 d=31 at_ms=61224
+2026-12-14T13:58:20.558+00:00 | I (61873) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=61291
+2026-12-14T13:58:20.559+00:00 | I (61873) detect: EYE_DECISION obs=CLOSED p=0.95 pl=0.90 pr=0.99 face=1 d=30 at_ms=61269
+2026-12-14T13:58:20.635+00:00 | I (61953) bringup: FRAME_REPORT width=320 height=240 valid=82 invalid=0 elapsed_ms=5010 fps=16.37
+2026-12-14T13:58:20.636+00:00 | I (61953) detect: DETECT_REPORT frames=82 analyzed=82 face_pct=91.5 eye_ok_pct=91.5 broken=0 fps=16.09 ms_mean=39.4 ms_max=196.5 detect_ok=1 at_ms=61369
+2026-12-14T13:58:21.315+00:00 | I (62633) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=62047 source=TIMER
+2026-12-14T13:58:21.320+00:00 | I (62633) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=62048
+2026-12-14T13:58:21.414+00:00 | I (62733) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=62147
+2026-12-14T13:58:22.074+00:00 | I (63393) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=62807 source=TIMER
+2026-12-14T13:58:22.076+00:00 | I (63393) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=62808
+2026-12-14T13:58:22.274+00:00 | I (63593) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63007
+2026-12-14T13:58:22.474+00:00 | I (63793) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=63207
+2026-12-14T13:58:22.675+00:00 | I (63993) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63407
+2026-12-14T13:58:22.874+00:00 | I (64193) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=63607
+2026-12-14T13:58:23.074+00:00 | I (64393) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=63807
+2026-12-14T13:58:23.274+00:00 | I (64593) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=64007
+2026-12-14T13:58:23.474+00:00 | I (64793) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=64207
+2026-12-14T13:58:23.485+00:00 | I (64803) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=64219
+2026-12-14T13:58:23.486+00:00 | I (64803) detect: EYE_DECISION obs=OPEN p=0.58 pl=0.44 pr=0.73 face=1 d=27 at_ms=64196
+2026-12-14T13:58:23.487+00:00 | I (64803) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=64219 source=CAMERA
+2026-12-14T13:58:23.488+00:00 | I (64803) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=64219
+2026-12-14T13:58:23.755+00:00 | I (65073) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=64488
+2026-12-14T13:58:23.756+00:00 | I (65073) detect: EYE_DECISION obs=CLOSED p=0.98 pl=0.99 pr=0.98 face=1 d=34 at_ms=64466
+2026-12-14T13:58:23.845+00:00 | I (65163) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=64578
+2026-12-14T13:58:23.846+00:00 | I (65163) detect: EYE_DECISION obs=OPEN p=0.49 pl=0.10 pr=0.88 face=1 d=35 at_ms=64556
+2026-12-14T13:58:24.344+00:00 | I (65663) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=65077
+2026-12-14T13:58:25.646+00:00 | I (66963) bringup: FRAME_REPORT width=320 height=240 valid=73 invalid=0 elapsed_ms=5011 fps=14.57
+2026-12-14T13:58:25.647+00:00 | I (66963) detect: DETECT_REPORT frames=73 analyzed=73 face_pct=90.4 eye_ok_pct=90.4 broken=0 fps=14.67 ms_mean=45.5 ms_max=190.9 detect_ok=1 at_ms=66380
+2026-12-14T13:58:26.997+00:00 | I (68313) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=67730
+2026-12-14T13:58:26.998+00:00 | I (68313) detect: EYE_DECISION obs=CLOSED p=0.91 pl=0.90 pr=0.92 face=1 d=31 at_ms=67707
+2026-12-14T13:58:27.086+00:00 | I (68403) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=67820
+2026-12-14T13:58:27.087+00:00 | I (68403) detect: EYE_DECISION obs=OPEN p=0.65 pl=0.68 pr=0.62 face=1 d=31 at_ms=67797
+2026-12-14T13:58:27.131+00:00 | I (68443) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=67865
+2026-12-14T13:58:27.132+00:00 | I (68443) detect: EYE_DECISION obs=CLOSED p=0.89 pl=0.90 pr=0.88 face=1 d=29 at_ms=67842
+2026-12-14T13:58:27.669+00:00 | I (68983) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=68402
+2026-12-14T13:58:27.670+00:00 | I (68983) detect: EYE_DECISION obs=OPEN p=0.62 pl=0.50 pr=0.73 face=1 d=20 at_ms=68212
+2026-12-14T13:58:28.122+00:00 | I (69433) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=68855
+2026-12-14T13:58:28.123+00:00 | I (69433) detect: EYE_DECISION obs=CLOSED p=0.97 pl=0.95 pr=0.99 face=1 d=30 at_ms=68833
+2026-12-14T13:58:28.875+00:00 | I (70193) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=69607 source=TIMER
+2026-12-14T13:58:28.876+00:00 | I (70193) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=69608
+2026-12-14T13:58:28.974+00:00 | I (70293) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=69707
+2026-12-14T13:58:29.355+00:00 | I (70673) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=70087
+2026-12-14T13:58:29.635+00:00 | I (70953) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=70367 source=TIMER
+2026-12-14T13:58:29.636+00:00 | I (70953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=70368
+2026-12-14T13:58:29.835+00:00 | I (71153) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=70567
+2026-12-14T13:58:30.035+00:00 | I (71353) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=70767
+2026-12-14T13:58:30.234+00:00 | I (71553) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=70967
+2026-12-14T13:58:30.434+00:00 | I (71753) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=71167
+2026-12-14T13:58:30.635+00:00 | I (71953) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=71367
+2026-12-14T13:58:30.735+00:00 | I (72053) bringup: FRAME_REPORT width=320 height=240 valid=81 invalid=0 elapsed_ms=5088 fps=15.92
+2026-12-14T13:58:30.737+00:00 | I (72053) detect: DETECT_REPORT frames=81 analyzed=81 face_pct=92.6 eye_ok_pct=92.6 broken=0 fps=15.99 ms_mean=35.9 ms_max=191.1 detect_ok=1 at_ms=71469
+2026-12-14T13:58:30.834+00:00 | I (72153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=71567
+2026-12-14T13:58:31.035+00:00 | I (72353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=71767
+2026-12-14T13:58:31.235+00:00 | I (72553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=71967
+2026-12-14T13:58:31.434+00:00 | I (72753) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=72167
+2026-12-14T13:58:31.634+00:00 | I (72953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=72367
+2026-12-14T13:58:31.834+00:00 | I (73153) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=72567
+2026-12-14T13:58:32.035+00:00 | I (73353) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=72767
+2026-12-14T13:58:32.235+00:00 | I (73553) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=72967
+2026-12-14T13:58:32.435+00:00 | I (73753) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=73167
+2026-12-14T13:58:32.634+00:00 | I (73953) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=73367
+2026-12-14T13:58:32.835+00:00 | I (74153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=73567
+2026-12-14T13:58:33.035+00:00 | I (74353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=73767
+2026-12-14T13:58:33.235+00:00 | I (74553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=73967
+2026-12-14T13:58:33.435+00:00 | I (74753) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=74167
+2026-12-14T13:58:33.634+00:00 | I (74953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=74367
+2026-12-14T13:58:33.835+00:00 | I (75153) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=74567
+2026-12-14T13:58:34.034+00:00 | I (75353) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=74767
+2026-12-14T13:58:34.235+00:00 | I (75553) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=74967
+2026-12-14T13:58:34.355+00:00 | I (75673) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=75087
+2026-12-14T13:58:34.435+00:00 | I (75753) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=75168
+2026-12-14T13:58:34.635+00:00 | I (75953) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=75367
+2026-12-14T13:58:34.835+00:00 | I (76153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=75567
+2026-12-14T13:58:35.035+00:00 | I (76353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=75767
+2026-12-14T13:58:35.235+00:00 | I (76553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=75967
+2026-12-14T13:58:35.435+00:00 | I (76753) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=76167
+2026-12-14T13:58:35.635+00:00 | I (76953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=76367
+2026-12-14T13:58:35.776+00:00 | I (77093) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=76509
+2026-12-14T13:58:35.777+00:00 | I (77093) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.56 pr=0.62 face=1 d=31 at_ms=76487
+2026-12-14T13:58:35.778+00:00 | I (77093) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=76509 source=CAMERA
+2026-12-14T13:58:35.779+00:00 | I (77093) bringup: FRAME_REPORT width=320 height=240 valid=88 invalid=0 elapsed_ms=5044 fps=17.45
+2026-12-14T13:58:35.779+00:00 | I (77093) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=76510
+2026-12-14T13:58:35.781+00:00 | I (77093) detect: DETECT_REPORT frames=88 analyzed=88 face_pct=96.6 eye_ok_pct=96.6 broken=0 fps=16.91 ms_mean=34.9 ms_max=192.0 detect_ok=1 at_ms=76513
+2026-12-14T13:58:39.153+00:00 | I (80463) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=79885
+2026-12-14T13:58:39.154+00:00 | I (80463) detect: EYE_DECISION obs=CLOSED p=0.95 pl=0.99 pr=0.90 face=1 d=26 at_ms=79863
+2026-12-14T13:58:39.198+00:00 | I (80513) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=79930
+2026-12-14T13:58:39.199+00:00 | I (80513) detect: EYE_DECISION obs=OPEN p=0.63 pl=0.98 pr=0.27 face=1 d=26 at_ms=79908
+2026-12-14T13:58:39.288+00:00 | I (80603) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=80020
+2026-12-14T13:58:39.289+00:00 | I (80603) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.96 pr=0.68 face=1 d=25 at_ms=79998
+2026-12-14T13:58:39.333+00:00 | I (80643) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=80065
+2026-12-14T13:58:39.334+00:00 | I (80643) detect: EYE_DECISION obs=OPEN p=0.48 pl=0.95 pr=0.00 face=1 d=27 at_ms=80043
+2026-12-14T13:58:39.365+00:00 | I (80683) alert: ALERT_HEALTH loops=255 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=80097
+2026-12-14T13:58:40.279+00:00 | I (81593) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=81011
+2026-12-14T13:58:40.280+00:00 | I (81593) detect: EYE_DECISION obs=CLOSED p=1.00 pl=0.99 pr=1.00 face=1 d=27 at_ms=80989
+2026-12-14T13:58:40.413+00:00 | I (81723) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=81146
+2026-12-14T13:58:40.415+00:00 | I (81723) detect: EYE_DECISION obs=OPEN p=0.42 pl=0.27 pr=0.56 face=1 d=27 at_ms=81124
+2026-12-14T13:58:40.639+00:00 | I (81953) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=81371
+2026-12-14T13:58:40.640+00:00 | I (81953) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.95 pr=0.78 face=1 d=27 at_ms=81349
+2026-12-14T13:58:40.774+00:00 | I (82083) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=81506
+2026-12-14T13:58:40.775+00:00 | I (82083) detect: EYE_DECISION obs=OPEN p=0.65 pl=0.56 pr=0.73 face=1 d=27 at_ms=81484
+2026-12-14T13:58:40.819+00:00 | I (82133) bringup: FRAME_REPORT width=320 height=240 valid=95 invalid=0 elapsed_ms=5040 fps=18.85
+2026-12-14T13:58:40.821+00:00 | I (82133) detect: DETECT_REPORT frames=95 analyzed=95 face_pct=100.0 eye_ok_pct=100.0 broken=0 fps=18.92 ms_mean=29.4 ms_max=190.1 detect_ok=1 at_ms=81553
+2026-12-14T13:58:42.260+00:00 | I (83573) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=82992
+2026-12-14T13:58:42.261+00:00 | I (83573) detect: EYE_DECISION obs=CLOSED p=0.96 pl=0.94 pr=0.98 face=1 d=39 at_ms=82970
+2026-12-14T13:58:43.016+00:00 | I (84333) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=83747 source=TIMER
+2026-12-14T13:58:43.017+00:00 | I (84333) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=83748
+2026-12-14T13:58:43.115+00:00 | I (84433) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=83847
+2026-12-14T13:58:43.451+00:00 | I (84763) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=84184
+2026-12-14T13:58:43.452+00:00 | I (84763) detect: EYE_DECISION obs=OPEN p=0.66 pl=0.50 pr=0.82 face=1 d=37 at_ms=84162
+2026-12-14T13:58:43.453+00:00 | I (84763) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=84184 source=CAMERA
+2026-12-14T13:58:43.454+00:00 | I (84763) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=84184
+2026-12-14T13:58:43.746+00:00 | I (85063) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=84478
+2026-12-14T13:58:43.746+00:00 | I (85063) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.73 pr=0.97 face=1 d=33 at_ms=84456
+2026-12-14T13:58:43.970+00:00 | I (85283) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=84703
+2026-12-14T13:58:43.971+00:00 | I (85283) detect: EYE_DECISION obs=OPEN p=0.70 pl=0.44 pr=0.95 face=1 d=34 at_ms=84681
+2026-12-14T13:58:44.017+00:00 | I (85333) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=84748
+2026-12-14T13:58:44.017+00:00 | I (85333) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.73 pr=0.99 face=1 d=33 at_ms=84726
+2026-12-14T13:58:44.375+00:00 | I (85693) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=85107
+2026-12-14T13:58:44.601+00:00 | I (85913) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=85333
+2026-12-14T13:58:44.602+00:00 | I (85913) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.50 pr=0.85 face=1 d=37 at_ms=85311
+2026-12-14T13:58:44.961+00:00 | I (86273) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=85693
+2026-12-14T13:58:44.962+00:00 | I (86273) detect: EYE_DECISION obs=CLOSED p=0.88 pl=0.85 pr=0.90 face=1 d=35 at_ms=85671
+2026-12-14T13:58:45.006+00:00 | I (86323) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=85738
+2026-12-14T13:58:45.007+00:00 | I (86323) detect: EYE_DECISION obs=OPEN p=0.69 pl=0.56 pr=0.82 face=1 d=34 at_ms=85716
+2026-12-14T13:58:45.141+00:00 | I (86453) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=85873
+2026-12-14T13:58:45.142+00:00 | I (86453) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.73 pr=0.88 face=1 d=33 at_ms=85851
+2026-12-14T13:58:45.186+00:00 | I (86503) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=85918
+2026-12-14T13:58:45.187+00:00 | I (86503) detect: EYE_DECISION obs=OPEN p=0.69 pl=0.56 pr=0.82 face=1 d=33 at_ms=85896
+2026-12-14T13:58:45.231+00:00 | I (86543) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=85963
+2026-12-14T13:58:45.232+00:00 | I (86543) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=32 at_ms=85941
+2026-12-14T13:58:45.591+00:00 | I (86903) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=86324
+2026-12-14T13:58:45.592+00:00 | I (86903) detect: EYE_DECISION obs=OPEN p=0.65 pl=0.38 pr=0.92 face=1 d=36 at_ms=86301
+2026-12-14T13:58:45.862+00:00 | I (87173) bringup: FRAME_REPORT width=320 height=240 valid=94 invalid=0 elapsed_ms=5043 fps=18.64
+2026-12-14T13:58:45.864+00:00 | I (87173) detect: DETECT_REPORT frames=94 analyzed=94 face_pct=98.9 eye_ok_pct=98.9 broken=0 fps=18.72 ms_mean=29.3 ms_max=190.9 detect_ok=1 at_ms=86596
+2026-12-14T13:58:45.952+00:00 | I (87263) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=86684
+2026-12-14T13:58:45.953+00:00 | I (87263) detect: EYE_DECISION obs=CLOSED p=0.84 pl=0.78 pr=0.90 face=1 d=36 at_ms=86662
+2026-12-14T13:58:46.705+00:00 | I (88023) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=87437 source=TIMER
+2026-12-14T13:58:46.706+00:00 | I (88023) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=87438
+2026-12-14T13:58:46.805+00:00 | I (88123) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=87537
+2026-12-14T13:58:47.466+00:00 | I (88783) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=88197 source=TIMER
+2026-12-14T13:58:47.466+00:00 | I (88783) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=88198
+2026-12-14T13:58:47.665+00:00 | I (88983) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=88397
+2026-12-14T13:58:47.865+00:00 | I (89183) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=88597
+2026-12-14T13:58:48.066+00:00 | I (89383) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=88797
+2026-12-14T13:58:48.266+00:00 | I (89583) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=88997
+2026-12-14T13:58:48.466+00:00 | I (89783) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=89197
+2026-12-14T13:58:48.518+00:00 | I (89833) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=89250
+2026-12-14T13:58:48.519+00:00 | I (89833) detect: EYE_DECISION obs=OPEN p=0.67 pl=0.56 pr=0.78 face=1 d=36 at_ms=89228
+2026-12-14T13:58:48.520+00:00 | I (89833) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=89250 source=CAMERA
+2026-12-14T13:58:48.520+00:00 | I (89833) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=89251
+2026-12-14T13:58:49.193+00:00 | I (90503) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=89925
+2026-12-14T13:58:49.194+00:00 | I (90503) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.68 pr=0.98 face=1 d=35 at_ms=89903
+2026-12-14T13:58:49.385+00:00 | I (90703) alert: ALERT_HEALTH loops=260 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=90117
+2026-12-14T13:58:49.508+00:00 | I (90823) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=90241
+2026-12-14T13:58:49.510+00:00 | I (90823) detect: EYE_DECISION obs=OPEN p=0.64 pl=0.44 pr=0.85 face=1 d=35 at_ms=90218
+2026-12-14T13:58:49.599+00:00 | I (90913) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=90331
+2026-12-14T13:58:49.600+00:00 | I (90913) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.68 pr=0.92 face=1 d=35 at_ms=90308
+2026-12-14T13:58:50.037+00:00 | I (91353) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=90769
+2026-12-14T13:58:50.038+00:00 | I (91353) detect: EYE_DECISION obs=OPEN p=0.54 pl=0.22 pr=0.85 face=1 d=36 at_ms=90579
+2026-12-14T13:58:50.956+00:00 | I (92273) bringup: FRAME_REPORT width=320 height=240 valid=91 invalid=0 elapsed_ms=5093 fps=17.87
+2026-12-14T13:58:50.958+00:00 | I (92273) detect: DETECT_REPORT frames=91 analyzed=91 face_pct=98.9 eye_ok_pct=98.9 broken=0 fps=17.94 ms_mean=31.1 ms_max=191.2 detect_ok=1 at_ms=91689
+2026-12-14T13:58:51.580+00:00 | I (92893) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=92312
+2026-12-14T13:58:51.581+00:00 | I (92893) detect: EYE_DECISION obs=CLOSED p=0.97 pl=0.98 pr=0.97 face=1 d=33 at_ms=92289
+2026-12-14T13:58:51.760+00:00 | I (93073) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=92492
+2026-12-14T13:58:51.761+00:00 | I (93073) detect: EYE_DECISION obs=OPEN p=0.29 pl=0.56 pr=0.01 face=1 d=32 at_ms=92470
+2026-12-14T13:58:54.101+00:00 | I (95413) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=94833
+2026-12-14T13:58:54.102+00:00 | I (95413) detect: EYE_DECISION obs=CLOSED p=0.95 pl=0.90 pr=1.00 face=1 d=31 at_ms=94811
+2026-12-14T13:58:54.281+00:00 | I (95593) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=95013
+2026-12-14T13:58:54.282+00:00 | I (95593) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.62 pr=0.50 face=1 d=32 at_ms=94991
+2026-12-14T13:58:54.396+00:00 | I (95713) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=95127
+2026-12-14T13:58:55.980+00:00 | I (97293) bringup: FRAME_REPORT width=320 height=240 valid=89 invalid=0 elapsed_ms=5024 fps=17.71
+2026-12-14T13:58:55.981+00:00 | I (97293) detect: DETECT_REPORT frames=89 analyzed=89 face_pct=96.6 eye_ok_pct=96.6 broken=0 fps=17.45 ms_mean=33.2 ms_max=191.2 detect_ok=1 at_ms=96713
+2026-12-14T13:58:59.396+00:00 | I (100713) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=100127
+2026-12-14T13:59:00.405+00:00 | I (101713) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=101136
+2026-12-14T13:59:00.406+00:00 | I (101713) detect: EYE_DECISION obs=CLOSED p=0.92 pl=0.90 pr=0.94 face=1 d=28 at_ms=101114
+2026-12-14T13:59:00.449+00:00 | I (101763) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=101181
+2026-12-14T13:59:00.450+00:00 | I (101763) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.44 pr=0.68 face=1 d=26 at_ms=101159
+2026-12-14T13:59:00.539+00:00 | I (101853) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=101271
+2026-12-14T13:59:00.540+00:00 | I (101853) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.73 pr=0.97 face=1 d=26 at_ms=101249
+2026-12-14T13:59:00.585+00:00 | I (101893) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=101316
+2026-12-14T13:59:00.586+00:00 | I (101893) detect: EYE_DECISION obs=OPEN p=0.17 pl=0.27 pr=0.08 face=1 d=28 at_ms=101294
+2026-12-14T13:59:00.990+00:00 | I (102303) bringup: FRAME_REPORT width=320 height=240 valid=92 invalid=0 elapsed_ms=5010 fps=18.36
+2026-12-14T13:59:00.992+00:00 | I (102303) detect: DETECT_REPORT frames=92 analyzed=92 face_pct=94.4 eye_ok_pct=94.4 broken=2 fps=18.40 ms_mean=29.2 ms_max=190.0 detect_ok=1 at_ms=101723
+2026-12-14T13:59:03.106+00:00 | I (104423) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=103837
+2026-12-14T13:59:03.107+00:00 | I (104423) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.85 pr=0.85 face=1 d=31 at_ms=103815
+2026-12-14T13:59:03.241+00:00 | I (104553) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=103972
+2026-12-14T13:59:03.242+00:00 | I (104553) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.68 pr=0.68 face=1 d=32 at_ms=103950
+2026-12-14T13:59:04.396+00:00 | I (105713) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=105127
+2026-12-14T13:59:06.033+00:00 | I (107343) bringup: FRAME_REPORT width=320 height=240 valid=101 invalid=0 elapsed_ms=5043 fps=20.03
+2026-12-14T13:59:06.034+00:00 | I (107343) detect: DETECT_REPORT frames=101 analyzed=101 face_pct=99.0 eye_ok_pct=99.0 broken=0 fps=20.11 ms_mean=26.2 ms_max=190.1 detect_ok=1 at_ms=106766
+2026-12-14T13:59:08.058+00:00 | I (109373) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=108790
+2026-12-14T13:59:08.060+00:00 | I (109373) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.92 pr=0.73 face=1 d=16 at_ms=108768
+2026-12-14T13:59:08.103+00:00 | I (109413) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=108835
+2026-12-14T13:59:08.105+00:00 | I (109413) detect: EYE_DECISION obs=OPEN p=0.65 pl=0.73 pr=0.56 face=1 d=18 at_ms=108813
+2026-12-14T13:59:08.238+00:00 | I (109553) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=108970
+2026-12-14T13:59:08.240+00:00 | I (109553) detect: EYE_DECISION obs=CLOSED p=0.84 pl=0.95 pr=0.73 face=1 d=16 at_ms=108948
+2026-12-14T13:59:08.284+00:00 | I (109593) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=109015
+2026-12-14T13:59:08.285+00:00 | I (109593) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.98 pr=0.38 face=1 d=15 at_ms=108993
+2026-12-14T13:59:09.397+00:00 | I (110713) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=110127
+2026-12-14T13:59:09.410+00:00 | I (110723) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=110141
+2026-12-14T13:59:09.411+00:00 | I (110723) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.62 pr=0.99 face=1 d=20 at_ms=110118
+2026-12-14T13:59:09.454+00:00 | I (110763) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=110185
+2026-12-14T13:59:09.455+00:00 | I (110763) detect: EYE_DECISION obs=OPEN p=0.63 pl=0.27 pr=0.99 face=1 d=20 at_ms=110163
+2026-12-14T13:59:09.652+00:00 | I (110963) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=110384
+2026-12-14T13:59:09.653+00:00 | I (110963) detect: EYE_DECISION obs=CLOSED p=0.92 pl=0.98 pr=0.85 face=1 d=16 at_ms=110362
+2026-12-14T13:59:09.944+00:00 | I (111253) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=110675
+2026-12-14T13:59:09.945+00:00 | I (111253) detect: EYE_DECISION obs=OPEN p=0.54 pl=0.96 pr=0.12 face=1 d=18 at_ms=110478
+2026-12-14T13:59:10.265+00:00 | I (111573) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=110996
+2026-12-14T13:59:10.266+00:00 | I (111573) detect: EYE_DECISION obs=CLOSED p=0.89 pl=0.82 pr=0.96 face=1 d=15 at_ms=110974
+2026-12-14T13:59:11.017+00:00 | I (112333) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=111747 source=TIMER
+2026-12-14T13:59:11.018+00:00 | I (112333) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=111748
+2026-12-14T13:59:11.076+00:00 | I (112383) bringup: FRAME_REPORT width=320 height=240 valid=89 invalid=0 elapsed_ms=5042 fps=17.65
+2026-12-14T13:59:11.077+00:00 | I (112393) detect: DETECT_REPORT frames=89 analyzed=89 face_pct=92.1 eye_ok_pct=89.9 broken=0 fps=17.73 ms_mean=31.6 ms_max=196.4 detect_ok=1 at_ms=111808
+2026-12-14T13:59:11.117+00:00 | I (112433) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=111848
+2026-12-14T13:59:11.525+00:00 | I (112833) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=112256
+2026-12-14T13:59:11.526+00:00 | I (112843) detect: EYE_DECISION obs=OPEN p=0.68 pl=0.85 pr=0.50 face=1 d=24 at_ms=112234
+2026-12-14T13:59:11.527+00:00 | I (112843) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=112256 source=CAMERA
+2026-12-14T13:59:11.528+00:00 | I (112843) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=112257
+2026-12-14T13:59:11.742+00:00 | I (113053) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=112473
+2026-12-14T13:59:11.743+00:00 | I (113053) detect: EYE_DECISION obs=CLOSED p=0.98 pl=0.97 pr=1.00 face=1 d=28 at_ms=112414
+2026-12-14T13:59:11.886+00:00 | I (113193) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=112617
+2026-12-14T13:59:11.887+00:00 | I (113203) detect: EYE_DECISION obs=OPEN p=0.61 pl=0.78 pr=0.44 face=1 d=28 at_ms=112595
+2026-12-14T13:59:12.021+00:00 | I (113333) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=112752
+2026-12-14T13:59:12.022+00:00 | I (113333) detect: EYE_DECISION obs=CLOSED p=0.86 pl=0.94 pr=0.78 face=1 d=28 at_ms=112730
+2026-12-14T13:59:12.777+00:00 | I (114093) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=113507 source=TIMER
+2026-12-14T13:59:12.778+00:00 | I (114093) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=113508
+2026-12-14T13:59:12.877+00:00 | I (114193) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=113607
+2026-12-14T13:59:13.537+00:00 | I (114853) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=114267 source=TIMER
+2026-12-14T13:59:13.538+00:00 | I (114853) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=114268
+2026-12-14T13:59:13.737+00:00 | I (115053) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=114467
+2026-12-14T13:59:13.937+00:00 | I (115253) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=114667
+2026-12-14T13:59:14.137+00:00 | I (115453) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=114867
+2026-12-14T13:59:14.337+00:00 | I (115653) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=115067
+2026-12-14T13:59:14.397+00:00 | I (115713) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=115127
+2026-12-14T13:59:14.537+00:00 | I (115853) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=115267
+2026-12-14T13:59:14.732+00:00 | I (116043) alert: ALERT_OBS result=accepted kind=NO_FACE source=CAMERA at_ms=115462
+2026-12-14T13:59:14.733+00:00 | I (116043) detect: EYE_DECISION obs=NO_FACE p=0.00 pl=0.00 pr=0.00 face=0 d=0 at_ms=115292
+2026-12-14T13:59:14.733+00:00 | I (116043) alert: ALERT_STATE from=ALARM to=NO_FACE reason=face_lost at_ms=115462 source=CAMERA
+2026-12-14T13:59:14.734+00:00 | I (116043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=115463
+2026-12-14T13:59:14.937+00:00 | I (116253) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=115667
+2026-12-14T13:59:16.087+00:00 | I (117403) bringup: FRAME_REPORT width=320 height=240 valid=47 invalid=0 elapsed_ms=5011 fps=9.38
+2026-12-14T13:59:16.089+00:00 | I (117403) detect: DETECT_REPORT frames=47 analyzed=47 face_pct=55.3 eye_ok_pct=55.3 broken=0 fps=9.42 ms_mean=85.6 ms_max=189.8 detect_ok=1 at_ms=116819
+2026-12-14T13:59:16.737+00:00 | I (118053) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=117467
+2026-12-14T13:59:16.937+00:00 | I (118253) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=117667
+2026-12-14T13:59:18.023+00:00 | I (119333) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=118753
+2026-12-14T13:59:18.024+00:00 | I (119333) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.32 pr=0.73 face=1 d=25 at_ms=118732
+2026-12-14T13:59:18.025+00:00 | I (119333) alert: ALERT_STATE from=NO_FACE to=AWAKE reason=eye_open at_ms=118753 source=CAMERA
+2026-12-14T13:59:18.025+00:00 | I (119333) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=118754
+2026-12-14T13:59:18.585+00:00 | I (119893) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=119316
+2026-12-14T13:59:18.587+00:00 | I (119893) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.82 pr=0.88 face=1 d=26 at_ms=119258
+2026-12-14T13:59:18.904+00:00 | I (120213) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=119635
+2026-12-14T13:59:18.905+00:00 | I (120213) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.85 pr=0.27 face=1 d=27 at_ms=119438
+2026-12-14T13:59:18.933+00:00 | I (120243) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=119664
+2026-12-14T13:59:18.934+00:00 | I (120243) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.98 pr=0.68 face=1 d=27 at_ms=119642
+2026-12-14T13:59:19.407+00:00 | I (120723) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=120137
+2026-12-14T13:59:19.687+00:00 | I (121003) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=120417 source=TIMER
+2026-12-14T13:59:19.688+00:00 | I (121003) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=120418
+2026-12-14T13:59:19.787+00:00 | I (121103) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=120517
+2026-12-14T13:59:19.811+00:00 | I (121123) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=120541
+2026-12-14T13:59:19.811+00:00 | I (121123) detect: EYE_DECISION obs=OPEN p=0.25 pl=0.22 pr=0.27 face=1 d=27 at_ms=120519
+2026-12-14T13:59:19.812+00:00 | I (121123) alert: ALERT_STATE from=SUSPECT to=AWAKE reason=eye_open at_ms=120541 source=CAMERA
+2026-12-14T13:59:19.813+00:00 | I (121123) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=120541
+2026-12-14T13:59:21.116+00:00 | I (122423) bringup: FRAME_REPORT width=320 height=240 valid=61 invalid=0 elapsed_ms=5029 fps=12.13
+2026-12-14T13:59:21.118+00:00 | I (122433) detect: DETECT_REPORT frames=61 analyzed=61 face_pct=73.8 eye_ok_pct=73.8 broken=0 fps=11.92 ms_mean=62.1 ms_max=196.5 detect_ok=1 at_ms=121848
+2026-12-14T13:59:23.220+00:00 | I (124533) alert: ALERT_OBS result=accepted kind=CLOSED source=CAMERA at_ms=123950
+2026-12-14T13:59:23.221+00:00 | I (124533) detect: EYE_DECISION obs=CLOSED p=0.92 pl=0.92 pr=0.92 face=1 d=25 at_ms=123760
+2026-12-14T13:59:23.812+00:00 | I (125123) alert: ALERT_OBS result=accepted kind=OPEN source=CAMERA at_ms=124542
+2026-12-14T13:59:23.813+00:00 | I (125123) detect: EYE_DECISION obs=OPEN p=0.53 pl=0.38 pr=0.68 face=1 d=28 at_ms=124352

@@ -6,11 +6,35 @@ when nobody reads the serial port); "<t> BURST <n> <command>" sends a command n 
 Every sent command is written into the log as "SCENARIO_SENT t=<s> cmd=<text>" so the log alone shows
 what the board received. Text only: no image data (contracts/serial.md).
 
+Feature 004 (a person in front of the camera): "<t> SAY <label> <text>" sends nothing to the board; it
+prints the instruction in this window, plays a PC beep (label C: two short high beeps = close the eyes,
+O: one long low beep = open them; other labels silent) and logs "SCENARIO_CUE t=<s> label=<label>
+text=<text>" for tools/check_detect_log.py. Labels: O open, C closed, S short closure, D looking down
+with the eyes open, N face out of the frame, - information only.
+
 Usage: python serial_scenario.py --port COM4 --scenario tools/scenarios/us1.txt --seconds 70 --output x.log
 """
 
 import argparse
 import sys
+
+try:
+    import winsound  # Windows only: cue beeps for the person in front of the camera
+except ImportError:  # pragma: no cover
+    winsound = None
+
+
+def cue_beep(label: str) -> None:
+    if winsound is None:
+        return
+    try:
+        if label == "C":
+            winsound.Beep(1200, 120)
+            winsound.Beep(1200, 120)
+        elif label == "O":
+            winsound.Beep(600, 450)
+    except RuntimeError:
+        pass
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -106,6 +130,13 @@ def main() -> int:
                 while t0 is not None and idx < len(steps) and time.monotonic() - t0 >= steps[idx][0]:
                     at, cmd = steps[idx]
                     idx += 1
+                    if cmd.startswith("SAY "):
+                        _, label, text = (cmd + " ").split(" ", 2)
+                        text = text.strip()
+                        emit(f"SCENARIO_CUE t={at:.2f} label={label} text={text}")
+                        print(f"\n>>> [{at:5.1f} s] {text}\n", flush=True)
+                        cue_beep(label)
+                        continue
                     if cmd.startswith("PAUSE_READ "):
                         pause_until = time.monotonic() + float(cmd.split()[1])
                         emit(f"SCENARIO_PAUSE_READ t={at:.2f} seconds={cmd.split()[1]}")

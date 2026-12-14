@@ -20,6 +20,25 @@ typedef enum {
     BRINGUP_FRAME_REASON_INVALID_SIZE,
 } bringup_frame_reason_t;
 
+/* Feature 004: result of the frame analyzer (numbers only, no image data). */
+typedef struct {
+    bool analyzed;     /* the analyzer ran on this valid frame */
+    bool broken;       /* garbled-frame check failed */
+    bool face;
+    bool eye_ok;
+    uint8_t mode;      /* face_mode_t of components/face_eye */
+    float p_closed;
+    float p_left;
+    float p_right;
+    float eye_dist_px;
+    float ms;
+} bringup_frame_analysis_t;
+
+/* Runs in the camera worker on each valid frame, before the frame buffer is returned. worker_index
+ * changes when a new worker (camera restart) starts. */
+typedef void (*bringup_frame_analyzer_t)(const uint8_t *rgb565, unsigned width, unsigned height,
+                                         unsigned worker_index, bringup_frame_analysis_t *out);
+
 typedef struct {
     bringup_camera_event_kind_t kind;
     uint64_t at_ms;
@@ -29,10 +48,13 @@ typedef struct {
     unsigned bytes;
     bool valid;
     bringup_frame_reason_t reason;
+    bringup_frame_analysis_t analysis;
 } bringup_camera_event_t;
 
 /* The worker is the only caller of esp_camera_init/fb_get/fb_return/deinit. */
 QueueHandle_t bringup_camera_start(unsigned attempt, bool recovery_phase);
 void bringup_camera_request_stop(void);
+/* Set once before the first bringup_camera_start; NULL = no analysis. */
+void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer);
 
 #endif

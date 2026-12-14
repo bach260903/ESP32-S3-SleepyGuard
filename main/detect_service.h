@@ -1,0 +1,25 @@
+#ifndef DETECT_SERVICE_H
+#define DETECT_SERVICE_H
+
+/* Feature 004: glue between the camera worker (face_eye analysis on each valid frame), the pure eye
+ * decision and the feature 002 alert service. Serial lines: specs/004-face-eye-integration/contracts. */
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bringup_camera.h"
+
+/* Main task, after alert_service_start and before the camera starts: loads the models (DETECT_READY),
+ * registers the frame analyzer, and posts CAMERA_FAULT DETECTOR_INIT when a model is not usable. */
+bool detect_service_start(void);
+
+/* Supervisor, for each FRAME event while the camera is RUNNING. */
+void detect_service_on_frame(const bringup_camera_event_t *event);
+
+/* Supervisor, after it posted CAMERA_RECOVERED: start the eye decision afresh (and keep a model fault). */
+void detect_service_camera_recovered(uint64_t at_ms);
+
+/* Supervisor, with each FRAME_REPORT: one DETECT_REPORT line for the same window, then a new window. */
+void detect_service_report(uint64_t at_ms);
+
+#endif

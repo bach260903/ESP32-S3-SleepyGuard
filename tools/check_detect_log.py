@@ -1,0 +1,170 @@
+"""Check a feature 004 board log: a person followed SAY cues (tools/serial_scenario.py) in front of the
+real camera, or the labelled eval mode (CONFIG_BRINGUP_DETECT_EVAL) logged EVAL_FRAME lines.
+
+Cue runs (US1/US2): per cue segment the alert transitions on the board clock, then
+  - every C segment (eyes closed several seconds) must reach ALARM,
+  - O and '-' segments (eyes open, from 2 s after the cue) must have no ALARM (false alarm),
+  - D (looking down, eyes open), S (short closure) and N (face out of the frame) are reported.
+Eval runs (US3): per-frame accuracy by label (balanced accuracy at the firmware threshold and the best
+threshold), face rate and frame rate.
+DETECT_REPORT lines give the frame rate with a face in view (SC-001) and the face rate.
+Text only: the logs hold numbers, never image data (D-009).
+
+Usage: python check_detect_log.py <log> [--min-fps 10] [--threshold 0.80]
+"""
+
+import argparse
+import re
+import sys
+from datetime import datetime
+
+KV = re.compile(r"(\w+)=(\"[^\"]*\"|[^\s]+)")
+LINE = re.compile(r"^(\S+) \| (.*)$")
+
+
+def host_ms(ts: str) -> float:
+    return datetime.fromisoformat(ts).timestamp() * 1000.0
+
+
+def parse(path):
+    rows = []
+    for raw in open(path, encoding="utf-8", errors="replace"):
+        m = LINE.match(raw.rstrip("\n"))
+        if not m:
+            continue
+        try:
+            h = host_ms(m.group(1))
+        except ValueError:
+            continue
+        text = m.group(2)
+        tag = None
+        for t in ("SCENARIO_CUE", "ALERT_STATE", "ALERT_OBS", "ALERT_OUTPUT", "DETECT_REPORT", "DETECT_READY",
+                  "EYE_DECISION", "EVAL_FRAME", "EVAL_CUE", "EVAL_DONE", "ALERT_ALARM_TIMEOUT", "ALERT_FAULT"):
+            i = text.find(t + " ")
+            if i >= 0 or text.endswith(t):
+                tag = t
+                d = dict((k, v.strip('"')) for k, v in KV.findall(text[i:] if i >= 0 else ""))
+                if tag == "SCENARIO_CUE":
+                    d["text"] = text.split("text=", 1)[1] if "text=" in text else ""
+                break
+        if tag:
+            d["tag"] = tag
+            d["host"] = h
+            rows.append(d)
+    return rows
+
+
+def board_offset(rows):
+    """host ms - board ms, the smallest seen on alert lines (least latency)."""
+    offs = [r["host"] - int(r["at_ms"]) for r in rows if "at_ms" in r and r["tag"] in ("ALERT_STATE", "ALERT_OBS", "ALERT_OUTPUT")]
+    return min(offs) if offs else None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("log")
+    ap.add_argument("--min-fps", type=float, default=10.0, help="frame rate needed with a face in view (SC-001)")
+    ap.add_argument("--threshold", type=float, default=0.80)
+    ap.add_argument("--grace-ms", type=int, default=2000, help="ignored after each cue (reaction time)")
+    a = ap.parse_args()
+    rows = parse(a.log)
+    ok = True
+
+    def check(cond, text):
+        nonlocal ok
+        print(("PASS " if cond else "FAIL ") + text)
+        ok = ok and cond
+
+    ready = [r for r in rows if r["tag"] == "DETECT_READY"]
+    if ready:
+        r = ready[-1]
+        check(r.get("face_model") == "ok" and r.get("eye_model") == "ok" and r.get("selftest") == "PASS",
+              f"models ready: face={r.get('face_model')} eye={r.get('eye_model')} selftest={r.get('selftest')} "
+              f"load_ms={r.get('load_ms')}")
+
+    # ---------------- frame rate and face rate (DETECT_REPORT)
+    reps = [r for r in rows if r["tag"] == "DETECT_REPORT"]
+    if reps:
+        face_w = [r for r in reps if float(r["face_pct"]) >= 90.0]
+        an = sum(int(r["analyzed"]) for r in reps)
+        broken = sum(int(r["broken"]) for r in reps)
+        face_frames = sum(int(r["analyzed"]) * float(r["face_pct"]) / 100.0 for r in reps)
+        print(f"DETECT_REPORT windows={len(reps)} analyzed={an} broken={broken} face_rate={100.0 * face_frames / max(1, an):.1f}% "
+              f"ms_mean={sum(float(r['ms_mean']) for r in reps) / len(reps):.1f} ms_max={max(float(r['ms_max']) for r in reps):.1f}")
+        if face_w:
+            fps = [float(r["fps"]) for r in face_w]
+            check(min(fps) >= a.min_fps, f"frame rate with a face in view (>= 90% of frames): min {min(fps):.2f} "
+                                         f"mean {sum(fps) / len(fps):.2f} fps over {len(face_w)} windows (>= {a.min_fps})")
+        # single flagged frames (auto exposure at start, sudden movement) are dropped; a run of
+        # EYE_BROKEN_RUN_FAULT of them is a camera fault, counted below
+        check(broken <= 0.01 * max(1, an), f"garbled-frame check: {broken} of {an} frames flagged (<= 1%)")
+        garbled = [r for r in rows if r["tag"] == "EYE_DECISION" and r.get("obs") == "CAMERA_FAULT"]
+        print(f"INFO FRAME_GARBLED faults: {len(garbled)}")
+
+    # ---------------- cue runs
+    cues = [r for r in rows if r["tag"] == "SCENARIO_CUE"]
+    off = board_offset(rows)
+    if cues and off is not None:
+        end_host = rows[-1]["host"]
+        states = [r for r in rows if r["tag"] == "ALERT_STATE"]
+        obs = [r for r in rows if r["tag"] == "ALERT_OBS" and r.get("result") == "accepted"]
+        outs = [r for r in rows if r["tag"] == "ALERT_OUTPUT"]
+        caught = []
+        false_open = []
+        down_alarms = 0
+        print("segments (board ms; delays from the cue):")
+        for i, c in enumerate(cues):
+            b0 = c["host"] - off
+            b1 = (cues[i + 1]["host"] if i + 1 < len(cues) else end_host) - off
+            lab = c.get("label", "-")
+            seg_states = [s for s in states if b0 <= int(s["at_ms"]) < b1]
+            alarms = [int(s["at_ms"]) for s in seg_states if s["to"] == "ALARM"]
+            first_closed = next((int(o["at_ms"]) for o in obs if o.get("kind") == "CLOSED" and b0 <= int(o["at_ms"]) < b1), None)
+            late = [t for t in alarms if t >= b0 + a.grace_ms]
+            beeps = sum(1 for o in outs if b0 + a.grace_ms <= int(o["at_ms"]) < b1 and o.get("buzzer") == "1")
+            path = " > ".join(s["to"] for s in seg_states) or "-"
+            desc = (f"  [{lab}] {(b1 - b0) / 1000:5.1f} s  closed_obs={'%d ms' % (first_closed - b0) if first_closed else '-'}"
+                    f"  alarm={'%d ms' % (alarms[0] - b0) if alarms else '-'}  phases: {path}")
+            if lab in ("O", "-"):
+                desc += f"  buzzer_on_edges={beeps}"
+                if late:
+                    false_open.append((lab, late))
+            if lab == "D":
+                desc += f"  buzzer_on_edges={beeps}"
+                down_alarms += len(late)
+            if lab == "C":
+                caught.append(bool(alarms))
+            print(desc + f"  | {c.get('text', '')[:60]}")
+        if caught:
+            check(all(caught), f"every closure segment reached ALARM ({sum(caught)}/{len(caught)})")
+        check(not false_open, f"no ALARM with the eyes open (false alarms: {false_open})")
+        print(f"INFO looking down with the eyes open: {down_alarms} ALARM transitions")
+
+    # ---------------- eval runs (US3)
+    frames = [r for r in rows if r["tag"] == "EVAL_FRAME"]
+    if frames:
+        lab_frames = [f for f in frames if f.get("lab") in ("O", "C")]
+        face = sum(int(f["face"]) for f in lab_frames)
+        print(f"EVAL frames={len(frames)} labelled={len(lab_frames)} face_rate={100.0 * face / max(1, len(lab_frames)):.1f}%")
+        usable = [f for f in lab_frames if f.get("eye_ok") == "1" and f.get("broken") == "0"]
+
+        def bal_acc(thr):
+            o = [f for f in usable if f["lab"] == "O"]
+            c = [f for f in usable if f["lab"] == "C"]
+            if not o or not c:
+                return 0.0, 0, 0
+            tn = sum(float(f["p"]) < thr for f in o)
+            tp = sum(float(f["p"]) >= thr for f in c)
+            return 0.5 * (tn / len(o) + tp / len(c)), len(o), len(c)
+
+        acc, no, nc = bal_acc(a.threshold)
+        best = max((bal_acc(t / 100.0)[0], t / 100.0) for t in range(30, 96, 2))
+        check(acc >= 0.95, f"balanced accuracy at {a.threshold:.2f}: {100 * acc:.1f}% (open {no}, closed {nc} frames; "
+                           f"best {100 * best[0]:.1f}% at {best[1]:.2f})")
+        check(100.0 * face / max(1, len(lab_frames)) >= 98.0, "face found in >= 98% of the labelled frames")
+    print("DETECT_CHECK", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

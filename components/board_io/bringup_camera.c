@@ -20,6 +20,7 @@ static atomic_bool worker_active = ATOMIC_VAR_INIT(false);
 static unsigned worker_sequence;
 static unsigned active_worker_index;
 static bool active_worker_recovery_phase;
+static bringup_frame_analyzer_t frame_analyzer;
 
 static uint64_t now_ms(void)
 {
@@ -208,6 +209,10 @@ static void camera_worker(void *argument)
                           frame->len == BRINGUP_FRAME_BYTES;
             if (!event.valid) {
                 event.reason = BRINGUP_FRAME_REASON_INVALID_SIZE;
+            } else if (frame_analyzer != NULL && !atomic_load(&stop_requested)) {
+                /* feature 004: face/eye analysis while this worker still owns the frame buffer */
+                frame_analyzer(frame->buf, frame->width, frame->height, worker_index, &event.analysis);
+                event.analysis.analyzed = true;
             }
 #if CONFIG_BRINGUP_FAULT_INJECTION && CONFIG_BRINGUP_FAULT_SCENARIO_HOLD_FRAME
             if (fault_selected && event.valid && first_valid_seen && !delayed_once &&
@@ -283,6 +288,9 @@ static void camera_worker(void *argument)
             vTaskDelay(pdMS_TO_TICKS(BRINGUP_CAMERA_NULL_RETRY_MS));
         }
         send_event(&event);
+        if (event.analysis.analyzed) {
+            vTaskDelay(1); /* the analysis keeps this core busy: let the idle task run (task watchdog) */
+        }
     }
     worker_finish(BRINGUP_CAMERA_STOPPED, 0, true);
 }
@@ -311,6 +319,11 @@ QueueHandle_t bringup_camera_start(unsigned attempt, bool recovery_phase)
         return NULL;
     }
     return camera_events;
+}
+
+void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer)
+{
+    frame_analyzer = analyzer;
 }
 
 void bringup_camera_request_stop(void)
