@@ -1,0 +1,27 @@
+# capture port=COM4 baud=115200 seconds=165.0 started_utc=2026-11-22T15:56:18+00:00
+2026-11-22T15:56:35.346+00:00 | I (130) esp_image: segment 3: paddr=000479f0 vaddr=3fc955b4 sizeI (24799) fpsbench: RESULT name=baseline valid=297 bad=0 elapsed_us=20057662 fps=14.807 timestamp_fps=14.807 nonmonotonic=0 dt_min_us=67528 dt_max_us=67540 changed=296 sample_min=58 sample_max=255
+2026-11-22T15:56:35.839+00:00 | I (25299) s3 ll_cam: DMA Channel=0
+2026-11-22T15:56:35.839+00:00 | I (25299) cam_hal: cam init ok
+2026-11-22T15:56:35.840+00:00 | I (25299) sccb-ng: pin_sda 4 pin_scl 5
+2026-11-22T15:56:35.840+00:00 | I (25299) sccb-ng: sccb_i2c_port=1
+2026-11-22T15:56:35.851+00:00 | I (25309) ov3640: Mismatch PID=0x3660
+2026-11-22T15:56:35.857+00:00 | I (25309) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+2026-11-22T15:56:35.857+00:00 | I (25309) camera: Detected OV3660 camera
+2026-11-22T15:56:35.858+00:00 | I (25309) camera: Detected camera at address=0x3c
+2026-11-22T15:56:36.149+00:00 | I (25609) cam_hal: PSRAM DMA mode enabled
+2026-11-22T15:56:36.149+00:00 | I (25609) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 6
+2026-11-22T15:56:36.159+00:00 | I (25609) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer: 15360, lines_per_half_buffer: 24, dma_buffer_size: 153600
+2026-11-22T15:56:36.169+00:00 | I (25619) cam_hal: buffer_size: 153600, half_buffer_size: 15360, node_buffer_size: 3840, node_cnt: 40, total_cnt: 11
+2026-11-22T15:56:36.174+00:00 | I (25629) cam_hal: Allocating 168976 Byte frame buffer in PSRAM
+2026-11-22T15:56:36.180+00:00 | I (25629) cam_hal: Frame[0]: Offset: 16, Addr: 0x3C040EA0
+2026-11-22T15:56:36.185+00:00 | I (25639) cam_hal: Allocating 168976 Byte frame buffer in PSRAM
+2026-11-22T15:56:36.190+00:00 | I (25639) cam_hal: Frame[1]: Offset: 16, Addr: 0x3C06A2D0
+2026-11-22T15:56:36.193+00:00 | I (25649) cam_hal: cam config ok
+2026-11-22T15:56:36.206+00:00 | I (25659) ov3660: Calculated VCO: 192000000 Hz, PLLCLK: 96000000 Hz, SYSCLK: 24000000 Hz, PCLK: 12000000 Hz
+2026-11-22T15:56:36.223+00:00 | I (25679) ov3660: Calculated VCO: 213328000 Hz, PLLCLK: 213328000 Hz, SYSCLK: 53332000 Hz, PCLK: 13333000 Hz
+2026-11-22T15:56:36.230+00:00 | I (25679) fpsbench: PROFILE name=full_sys53_p13 rc=0 div=6 a=0 b=0 pll=0010/1120 hts=2300 vts=783 dma=1
+2026-11-22T15:56:40.228+00:00 | W (29689) cam_hal: Failed to get frame: timeout
+2026-11-22T15:56:44.228+00:00 | W (33689) cam_hal: Failed to get frame: timeout
+2026-11-22T15:56:48.228+00:00 | W (37689) cam_hal: Failed to get frame: timeout
+2026-11-22T15:56:52.228+00:00 | W (41689) cam_hal: Failed to get frame: timeout
+2026-11-22T15:56:56.228+00:00 | W (45689) cam_hal: Failed to get frame: timeout

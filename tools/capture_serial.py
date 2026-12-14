@@ -20,6 +20,9 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--seconds", required=True, type=positive_seconds)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--baud", type=int, default=115200)
+    parser.add_argument("--usb-jtag", action="store_true",
+                        help="Native ESP32 USB Serial/JTAG: longer reset and assert DTR for console")
+    parser.add_argument("--stop-on", help="Stop successfully after a complete line containing this marker")
     return parser.parse_args()
 
 
@@ -48,8 +51,16 @@ def main() -> int:
         with port_handle as port:
             port.dtr = False
             port.rts = True  # EN low
-            time.sleep(0.1)
+            if args.usb_jtag:
+                port.dtr = port.dtr  # usbser.sys needs DTR write to propagate RTS
+            time.sleep(0.2 if args.usb_jtag else 0.1)
             port.rts = False  # EN high, boot app with GPIO0 high
+            if args.usb_jtag:
+                port.dtr = port.dtr
+            if args.usb_jtag:
+                time.sleep(0.2)
+                port.dtr = True
+                port.rts = False
             with args.output.open("w", encoding="utf-8", newline="\n") as output:
                 output.write(
                     f"# capture port={args.port} baud={args.baud} "
@@ -65,6 +76,8 @@ def main() -> int:
                         line, _, remainder = pending.partition(b"\n")
                         write_line(output, line)
                         pending = bytearray(remainder)
+                        if args.stop_on and args.stop_on in line.decode('utf-8', errors='replace'):
+                            return 0
                 if pending:
                     write_line(output, pending)
     except (OSError, serial.SerialException) as error:
