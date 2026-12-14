@@ -24,7 +24,8 @@ OV3660 thật trước khi coi là xong.
 ### IV. Ngưỡng cấu hình ở một nơi (D-005, D-006)
 Thời gian nhắm mắt tối đa X (mặc định 1,5 giây) và các ngưỡng khác đặt ở một nơi
 cấu hình duy nhất, không hard-code rải rác. Báo động có hai mức: bíp nhẹ rồi còi
-lớn; còi tắt khi mắt mở lại hoặc khi bấm nút.
+lớn; còi tắt khi mắt mở lại hoặc khi bấm nút. Mỗi đợt nhắm, còi báo động kêu tối đa
+1 phút (cấu hình được, D-006), sau đó LED vẫn báo.
 
 ### V. Xử lý tại thiết bị, không lưu hình ảnh (D-002, D-009)
 Mọi xử lý diễn ra trên thiết bị. Không lưu ảnh hay video khuôn mặt, không gửi dữ liệu

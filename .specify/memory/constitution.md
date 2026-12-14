@@ -31,7 +31,8 @@ ESP32-S3 N16R8 với OV3660 thật trước khi được coi là hoàn thành.
 Ngưỡng nhắm mắt X và các ngưỡng khác MUST được đặt tại một nơi cấu hình duy nhất.
 Giá trị khởi đầu của X là 1,5 giây; giá trị cuối cùng MUST được chốt bằng thực nghiệm.
 Báo động MUST có mức bíp nhẹ khi nghi ngờ và còi lớn khi vượt X. Còi MUST tắt khi
-mắt mở lại hoặc khi bấm nút.
+mắt mở lại hoặc khi bấm nút. Mỗi đợt nhắm, còi báo động kêu tối đa một khoảng cấu hình
+được (mặc định 1 phút, D-006), sau đó LED vẫn báo; mắt mở thì tắt hết.
 
 ### V. Xử lý tại thiết bị, không lưu hình ảnh (D-002, D-009)
 
@@ -54,9 +55,11 @@ bring-up. Quyết định kiến trúc mới MUST được ghi trong nhật ký 
 ## Additional Constraints
 
 Nền tảng của phiên bản đầu là ESP32-S3 N16R8, flash 16 MB, PSRAM octal 8 MB và
-camera OV3660 (D-001). Còi dự kiến là module active buzzer có mạch đệm; GPIO
-MUST NOT cấp dòng trực tiếp cho còi không có mạch đệm (D-013). Chân còi còn phải
-được xác nhận trên board thật trước khi triển khai.
+camera OV3660 (D-001). Bản thử trên bàn dùng loa hai dây ở GPIO2 nối tiếp điện trở
+≥ 200 Ω, âm PWM, và LED ở GPIO3, đã xác nhận bằng phép thử có người quan sát (D-013).
+GPIO MUST NOT cấp dòng cho loa hay còi mà không có điện trở hạn dòng hoặc mạch đệm.
+Còi lớn cho bản dùng trong xe MUST có mạch đệm. Camera chạy XCLK 20 MHz và tắt PSRAM
+DMA (copy mode); mọi cấu hình camera MUST được kiểm tra khi AI đang chạy (D-017).
 
 ## Development Workflow
 
@@ -79,4 +82,9 @@ PATCH cho làm rõ câu chữ không đổi nghĩa. Khi rà soát mỗi feature,
 spec, plan, tasks và kết quả thực hiện có tuân thủ các nguyên tắc liên quan hay
 không; ngoại lệ cần một quyết định mới được chấp nhận.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-19
+**Version**: 2.1.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-14
+
+Thay đổi 2.1.0 (2026-12-14): Nguyên tắc IV thêm giới hạn thời gian kêu của còi (D-006).
+Phần Additional Constraints cập nhật theo phần cứng loa và LED đã kiểm chứng (D-013)
+và cấu hình camera khi có tải AI (D-017). Tác động: feature 002 đã tuân thủ; feature
+nhận diện (004) phải kiểm tra khung vỡ khi AI chạy.
