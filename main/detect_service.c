@@ -56,6 +56,11 @@ void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigne
     out->p_right = r.p_right;
     out->eye_dist_px = r.eye_dist_px;
     out->ms = r.ms;
+    out->eye_cx = r.eye_cx;
+    out->eye_cy = r.eye_cy;
+    out->pitch = r.pitch;
+    out->mouth = r.mouth;
+    out->yaw = r.yaw;
 }
 
 static void post_detector_fault(void)
@@ -181,9 +186,10 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         if (forward) {
             post_obs(out);
         }
-        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f forwarded=%d at_ms=%llu",
+        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f forwarded=%d at_ms=%llu",
                  eye_out_name(out), (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0,
-                 (double)a->eye_dist_px, forward ? 1 : 0, (unsigned long long)event->at_ms);
+                 (double)a->eye_dist_px, (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, forward ? 1 : 0,
+                 (unsigned long long)event->at_ms);
     }
 }
 

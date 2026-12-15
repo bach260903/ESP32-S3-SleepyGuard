@@ -32,6 +32,11 @@ typedef struct {
     float p_right;
     float eye_dist_px;
     float ms;
+    float eye_cx;      /* posture numbers, see face_eye_result_t */
+    float eye_cy;
+    float pitch;
+    float mouth;
+    float yaw;
 } bringup_frame_analysis_t;
 
 /* Runs in the camera worker on each valid frame, before the frame buffer is returned. worker_index

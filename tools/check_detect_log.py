@@ -11,6 +11,8 @@ at the calibrated threshold and, for comparison, at the fixed 0.80.
 DETECT_REPORT lines give the frame rate with a face in view (SC-001) and the face rate.
 Text only: the logs hold numbers, never image data (D-009).
 
+Posture runs (D-020 data, CONFIG_BRINGUP_DETECT_EVAL_POSTURE): per step, the face size, position and
+head pitch relative to the calibration, next to p(closed).
 Usage: python check_detect_log.py <log> [--min-fps 10] [--threshold <fixed threshold>]
 """
 
@@ -194,6 +196,43 @@ def main() -> int:
         if abs(a.threshold - 0.80) > 1e-6:
             print(f"INFO for comparison, fixed 0.80: {100 * bal_acc(0.80)[0]:.1f}%")
         check(100.0 * face / max(1, len(lab_frames)) >= 98.0, "face found in >= 98% of the labelled frames")
+    # ---------------- posture runs (D-020 data): head drop vs body movement, relative to the calibration
+    if frames and any(f.get("lab") not in ("O", "C", "B", "K") for f in frames):
+        ev = {}
+        for r in rows:
+            if r["tag"] == "CALIB_EVENT":
+                ev[r.get("ev")] = int(r["at_ms"])
+        base = [f for f in frames if f.get("lab") == "K" and f.get("face") == "1" and "CUE_OPEN" in ev and
+                "CUE_CLOSE" in ev and ev["CUE_OPEN"] + 1000 <= int(f["t"]) < ev["CUE_CLOSE"]]
+        if base and "pit" in base[0]:
+            med = lambda v: sorted(v)[len(v) // 2]
+            d0 = med([float(f["d"]) for f in base])
+            cx0 = med([float(f["cx"]) for f in base])
+            cy0 = med([float(f["cy"]) for f in base])
+            pit0 = med([float(f["pit"]) for f in base])
+            print(f"POSTURE baseline (calibration, eyes open): d={d0:.1f} px cx={cx0:.0f} cy={cy0:.0f} pit={pit0:.3f}")
+            print("  lab  frames face%  mean_p  p>=thr  scale  dx/d0  dy/d0  pit/pit0  yaw")
+            seg, cur = [], None
+            for r in rows:
+                if r["tag"] == "EVAL_CUE":
+                    cur = {"lab": r.get("label"), "text": r.get("text", ""), "f": []}
+                    seg.append(cur)
+                elif r["tag"] == "EVAL_FRAME" and cur is not None and r.get("lab") not in ("B", "K"):
+                    cur["f"].append(r)
+            for sg in seg:
+                fr = sg["f"]
+                if not fr:
+                    continue
+                fc = [f for f in fr if f.get("face") == "1"]
+                fe = [f for f in fc if f.get("eye_ok") == "1"]
+                if not fc:
+                    print(f"  {sg['lab']:>3}  {len(fr):6d}   0.0       -       -      -      -      -         -     -")
+                    continue
+                ps = [float(f["p"]) for f in fe] or [0.0]
+                print(f"  {sg['lab']:>3}  {len(fr):6d} {100.0 * len(fc) / len(fr):5.1f}  {sum(ps) / len(ps):6.2f}  "
+                      f"{sum(v >= a.threshold for v in ps) / len(ps):6.2f}  {med([float(f['d']) for f in fc]) / d0:5.2f}  "
+                      f"{(med([float(f['cx']) for f in fc]) - cx0) / d0:5.2f}  {(med([float(f['cy']) for f in fc]) - cy0) / d0:5.2f}  "
+                      f"{med([float(f['pit']) for f in fc]) / pit0 if pit0 else 0.0:8.2f}  {med([float(f['yaw']) for f in fc]):5.2f}")
     print("DETECT_CHECK", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

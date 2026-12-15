@@ -365,6 +365,14 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
         const float dx = (float)(o.kp[6] - o.kp[0]);
         const float dy = (float)(o.kp[7] - o.kp[1]);
         out->eye_dist_px = sqrtf(dx * dx + dy * dy);
+        // posture: keypoints are left_eye, left_mouth, nose, right_eye, right_mouth (x, y)
+        out->eye_cx = 0.5f * (float)(o.kp[0] + o.kp[6]);
+        out->eye_cy = 0.5f * (float)(o.kp[1] + o.kp[7]);
+        if (out->eye_dist_px > 1.0f) {
+            out->pitch = ((float)o.kp[5] - out->eye_cy) / out->eye_dist_px;
+            out->mouth = (0.5f * (float)(o.kp[3] + o.kp[9]) - out->eye_cy) / out->eye_dist_px;
+            out->yaw = ((float)o.kp[4] - out->eye_cx) / out->eye_dist_px;
+        }
         if (s_cnn.ok() && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
             const float side = FACE_EYE_CROP_K * out->eye_dist_px;
             const float angle = atan2f(dy, dx); // head roll: rotate the crops so the eyes are level

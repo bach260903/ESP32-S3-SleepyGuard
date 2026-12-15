@@ -38,6 +38,13 @@ typedef struct {
     float p_right;
     float eye_dist_px; /* distance between the eye keypoints, 0 without a face */
     float ms;          /* analysis time of this frame */
+    /* posture (with a face), for telling a head that drops (seatbelt holds the body) from a body
+     * that moves (leaning to a phone, faking): numbers only */
+    float eye_cx;      /* midpoint of the two eyes, pixels */
+    float eye_cy;
+    float pitch;       /* (nose y - eye line y) / eye distance: shrinks when the head tips forward */
+    float mouth;       /* (mouth corners y - eye line y) / eye distance */
+    float yaw;         /* (nose x - eye midpoint x) / eye distance: sign follows the turn */
 } face_eye_result_t;
 
 /* Loads the models and runs the self-tests (main task, before the camera starts). Returns true when

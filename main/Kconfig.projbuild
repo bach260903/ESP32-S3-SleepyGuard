@@ -151,4 +151,17 @@ config BRINGUP_DETECT_EVAL
         Bench only. Plays an open/closed cue schedule on the speaker and logs EVAL_FRAME
         lines (numbers only) for tools/check_detect_log.py. The alert service does not run.
 
+choice BRINGUP_DETECT_EVAL_SCHEDULE
+    prompt "Labelled run schedule"
+    depends on BRINGUP_DETECT_EVAL
+    default BRINGUP_DETECT_EVAL_EYES
+
+config BRINGUP_DETECT_EVAL_EYES
+    bool "Eyes: 6 x (8 s open, 5 s closed)"
+
+config BRINGUP_DETECT_EVAL_POSTURE
+    bool "Posture: closed upright, phone at chest, phone in lap, head drop asleep, lean forward, lean back"
+
+endchoice
+
 endmenu

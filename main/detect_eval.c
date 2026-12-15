@@ -33,6 +33,29 @@ typedef struct {
     const char *text; /* ASCII, also shown in the log */
 } cue_t;
 
+#if CONFIG_BRINGUP_DETECT_EVAL_POSTURE
+/* posture run (head drop vs body movement, D-020 data): each step starts with 1 beep, the person follows
+ * a numbered list. Labels: O open at the camera, C eyes closed sitting upright, H phone held at the chest,
+ * L phone in the lap leaning over it, N simulated sleep (back against the seat, head drops, eyes closed),
+ * F lean forward towards the camera with open eyes, R lean back with open eyes. About 83 s. */
+static const cue_t CUES[] = {
+    {'B', 3000, 0, "Hieu chinh xong, chuan bi buoc 1"},
+    {'O', 6000, 1, "1 Nhin camera, mat mo"},
+    {'C', 5000, 1, "2 Ngoi thang, nham mat"},
+    {'O', 6000, 1, "3 Nhin camera, mat mo"},
+    {'H', 8000, 1, "4 Cam dien thoai truoc nguc, nhin dien thoai"},
+    {'O', 6000, 1, "5 Nhin camera, mat mo"},
+    {'L', 8000, 1, "6 Dien thoai tren dui, cui nguoi xem"},
+    {'O', 6000, 1, "7 Nhin camera, mat mo"},
+    {'N', 6000, 1, "8 Gia ngu gat: lung tua ghe, dau guc xuong, nham mat"},
+    {'O', 6000, 1, "9 Nhin camera, mat mo"},
+    {'F', 6000, 1, "10 Chom nguoi toi gan camera, mat mo"},
+    {'O', 6000, 1, "11 Nhin camera, mat mo"},
+    {'R', 6000, 1, "12 Nga nguoi ra sau, mat mo, nhin camera"},
+    {'O', 5000, 1, "13 Nhin camera, mat mo"},
+};
+#define EVAL_SETTLE_MS 1500U /* moving into a posture takes longer than opening or closing the eyes */
+#else
 /* after the calibration: 3 s pause, then 6 x (8 s open, 5 s closed), then 6 s open: about 87 s */
 static const cue_t CUES[] = {
     {'B', 3000, 0, "Hieu chinh xong. Sap bat dau: 1 bip = MO mat, 2 bip = NHAM mat"},
@@ -45,6 +68,7 @@ static const cue_t CUES[] = {
     {'O', 6000, 1, "MO mat"},
 };
 #define EVAL_SETTLE_MS 1000U /* frames this soon after a cue are labelled B (reaction time) */
+#endif
 
 static atomic_char s_label = 'K'; /* K: calibration, not scored */
 static atomic_uint s_cue_ms; /* ms since boot, 32 bits are enough for a bench run */
@@ -183,9 +207,11 @@ void detect_eval_run(void)
         if (lab != 'K' && ev.at_ms < (uint64_t)atomic_load(&s_cue_ms) + EVAL_SETTLE_MS) {
             lab = 'B';
         }
-        ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.0f",
+        ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.1f "
+                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f",
                  (unsigned long long)ev.at_ms, lab, a->face ? 1 : 0, a->eye_ok ? 1 : 0, (double)a->p_closed,
-                 (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px);
+                 (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px,
+                 (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->mouth, (double)a->yaw);
     }
     ESP_LOGI(TAG, "EVAL_DONE");
     bringup_camera_request_stop();
