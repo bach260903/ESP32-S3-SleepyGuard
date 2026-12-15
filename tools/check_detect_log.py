@@ -66,6 +66,7 @@ def main() -> int:
     ap.add_argument("--min-fps", type=float, default=10.0, help="frame rate needed with a face in view (SC-001)")
     ap.add_argument("--threshold", type=float, default=0.80)
     ap.add_argument("--grace-ms", type=int, default=2000, help="ignored after each cue (reaction time)")
+    ap.add_argument("--from-ms", type=int, default=0, help="eval runs: score frames from this board time on")
     a = ap.parse_args()
     rows = parse(a.log)
     ok = True
@@ -143,7 +144,22 @@ def main() -> int:
     # ---------------- eval runs (US3)
     frames = [r for r in rows if r["tag"] == "EVAL_FRAME"]
     if frames:
-        lab_frames = [f for f in frames if f.get("lab") in ("O", "C")]
+        if a.from_ms:
+            print(f"EVAL scoring from board time {a.from_ms} ms (earlier frames reported per segment only)")
+        # per segment: mean p(closed) and the share at or above the threshold
+        seg, cur = [], None
+        for r in rows:
+            if r["tag"] == "EVAL_CUE":
+                cur = {"lab": r.get("label"), "t": int(r.get("t", 0)), "p": []}
+                seg.append(cur)
+            elif r["tag"] == "EVAL_FRAME" and cur is not None and r.get("lab") in ("O", "C") and r.get("eye_ok") == "1":
+                cur["p"].append(float(r["p"]))
+        for sgm in seg:
+            if sgm["p"]:
+                hi = sum(v >= a.threshold for v in sgm["p"]) / len(sgm["p"])
+                print(f"  segment {sgm['lab']} from {sgm['t']:6d} ms: frames={len(sgm['p']):3d} mean_p={sum(sgm['p']) / len(sgm['p']):.2f} "
+                      f"share>={a.threshold:.2f}: {hi:.2f}")
+        lab_frames = [f for f in frames if f.get("lab") in ("O", "C") and int(f.get("t", 0)) >= a.from_ms]
         face = sum(int(f["face"]) for f in lab_frames)
         print(f"EVAL frames={len(frames)} labelled={len(lab_frames)} face_rate={100.0 * face / max(1, len(lab_frames)):.1f}%")
         usable = [f for f in lab_frames if f.get("eye_ok") == "1" and f.get("broken") == "0"]
