@@ -11,6 +11,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "posture_gate.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -68,6 +70,9 @@ typedef struct {
     uint32_t n_closed;
     float median_open;      /* of the last finished attempt */
     float median_closed;
+    posture_t pose[EYE_CALIB_MAX_OPEN]; /* D-020: posture samples of the OPEN phase (after the settle time) */
+    uint32_t n_pose;
+    posture_baseline_t posture; /* of the last finished attempt with enough samples (D-020) */
     float threshold;        /* valid from CALIB_EV_CUE_DONE / CALIB_EV_DEFAULT on */
     bool used_default;
     const char *fail_reason; /* of the last failed attempt: open_frames, closed_frames, separation */
@@ -77,6 +82,9 @@ bool eye_calib_config_valid(const eye_calib_config_t *config);
 void eye_calib_init(eye_calib_t *c, const eye_calib_config_t *config, uint64_t now_ms);
 /* Start again from WAIT_FACE with a fresh attempt budget (bench command CALIBRATE). */
 void eye_calib_restart(eye_calib_t *c, uint64_t now_ms);
+/* D-020: the posture of a frame with a face; call it before eye_calib_frame for the same frame. Samples
+ * of the OPEN phase after its settle time make the posture baseline when the attempt finishes. */
+void eye_calib_posture(eye_calib_t *c, const posture_t *pose, uint64_t at_ms);
 /* One analysed frame: eye_ok and p (mean p(closed)) as from face_eye. Returns at most one event. */
 eye_calib_event_t eye_calib_frame(eye_calib_t *c, bool eye_ok, float p, uint64_t at_ms);
 bool eye_calib_done(const eye_calib_t *c);

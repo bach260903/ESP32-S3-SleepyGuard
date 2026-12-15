@@ -236,6 +236,57 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Hệ quả:** Thêm FR-014 và SC-008 vào spec 004, và các task T014–T018. Đây là độ chính xác theo khung trên dữ liệu
   hiện có của một người thử; chưa đủ để bảo đảm hiệu quả với nhiều người lái ngoài thực tế (D-012).
 
+## D-020 – Không tính "nhắm mắt" khi thân đã rời tư thế lái (cúi xem điện thoại)
+- **Trạng thái:** Accepted · 2026-12-16 (người dùng giao chọn phương án tốt nhất)
+- **Bối cảnh:** Nhìn xuống làm mắt trông như nhắm. Bước "nhìn xuống bàn phím" trong US1 đạt p(nhắm) 0,87–0,91 và
+  báo động ngay ở ngưỡng 0,80. Khi đeo kính, cúi xem điện thoại cho p 0,5–1,0, cao hơn cả mắt nhắm thật (0,4–0,55).
+  Vì vậy nâng ngưỡng không giải quyết được: ở 0,50 vẫn báo nhầm khi xem điện thoại mà đã bỏ sót phần lớn các lần
+  nhắm thật (log 2026-12-15). Ý của người dùng: đeo dây an toàn thì thân gần như đứng yên; ngủ gật thì đầu gục,
+  còn xem điện thoại hay giả vờ thì cả thân di chuyển. Lần thử tư thế 2 cho thấy:
+  - Xem điện thoại: mặt dịch xuống 0,9–1,5 lần khoảng cách hai mắt, giữ kích thước, độ cúi (mũi so với đường mắt)
+    tăng 1,1–1,3 lần.
+  - Giả gục đầu ngủ: độ cúi giảm xuống 0,6–0,8 lần, mặt nhỏ đi rồi mất; mắt khép dần ở tư thế bình thường
+    trước khi đầu gục.
+  - Khi cố ý nhìn xuống, mắt trông nhắm sớm hơn lúc thân rời tư thế 0,05–0,5 giây (6 lần trong 2 lượt thử),
+    và trong suốt lúc nhìn điện thoại (5,6–6,1 giây) mắt luôn trông như nhắm, không có khung nào đọc là mở.
+- **Quyết định:**
+  - Lúc hiệu chỉnh (D-019), lấy tư thế chuẩn từ các khung mở mắt: khoảng cách hai mắt, tâm hai mắt, độ cúi, độ nghiêng.
+  - Mỗi khung có mặt được xếp loại:
+    - **RỜI TƯ THẾ:** tâm mặt lệch dọc quá 0,40 hoặc lệch ngang quá 0,60 khoảng cách hai mắt chuẩn, hoặc mặt to hơn
+      1,30 lần hay nhỏ hơn 0,50 lần. Giới hạn nhỏ để thấp có chủ ý: đầu gục cũng làm mặt trông nhỏ đi
+      (0,52–0,66 lần trong lần thử tư thế).
+    - **GỤC ĐẦU:** độ cúi dưới 0,85 lần chuẩn, hoặc đầu nghiêng lệch quá 20°. Đây là dấu hiệu ngủ gật, nên được ưu
+      tiên và không bao giờ bị coi là rời tư thế.
+    - **BÌNH THƯỜNG:** các trường hợp còn lại.
+  - Khi RỜI TƯ THẾ, mắt trông nhắm được **giữ lại tối đa 5 giây** chưa tính là nhắm. Hết 5 giây mà mắt vẫn
+    trông nhắm thì tính là một lần nhắm và không bị huỷ nữa, nên cúi nhìn liên tục thì muộn nhất khoảng
+    6,5 giây là báo động. Nhìn xuống chỉ làm báo động đến muộn, không bao giờ chặn hẳn.
+  - Một lần nhắm còn non (dưới **0,7 giây**, trước tiếng bíp đầu ở 0,75 giây nên không kêu) bị huỷ khi thân
+    rời tư thế và nhập vào lần giữ, giữ nguyên thời điểm bắt đầu. Lần nhắm đã kéo dài từ 0,7 giây ở tư thế
+    bình thường (mắt nhắm trước rồi đầu mới gục, như khi ngủ) thì vẫn tính tiếp.
+  - Lần giữ chỉ kết thúc khi mắt đọc là mở (ở bất kỳ tư thế nào), khi mất mặt hoặc khi đổi ngưỡng. Khung lẻ
+    về tư thế bình thường không làm lần giữ bắt đầu lại. Mở mắt luôn được ghi nhận.
+  - Ngưỡng đặt ở `bringup_config.h`. Hiệu chỉnh không lấy được tư thế chuẩn thì bỏ qua bước này.
+- **Chạy lại trên log thật bằng chính mã C** (`tools/replay_eval_log.c`, báo cáo `11-replay-check.md`): lượt thử
+  tư thế 2 có báo động ở bước cầm điện thoại trước ngực và trên đùi giảm từ 1 + 1 xuống 0; bước nhắm mắt ngồi
+  thẳng và giả ngủ vẫn báo động. Giữ 4 giây thì hai lần báo động xem điện thoại quay lại.
+- **Sửa bản nháp đầu (cùng ngày):** bản nháp chặn không giới hạn khi rời tư thế và huỷ lần nhắm dưới 1,3 giây.
+  Như vậy một người gục đầu đúng lúc nhắm mắt có thể không bao giờ được báo, và lần nhắm bị huỷ có thể đã kêu
+  bíp. Đã thay bằng giới hạn giữ 5 giây và cửa sổ huỷ 0,7 giây.
+- **Rủi ro còn lại:**
+  - Chỉ liếc mắt xuống mà đầu và thân đứng yên quá 1,5 giây vẫn bị báo động, vì camera không phân biệt được với nhắm
+    mắt.
+  - Cúi nhìn điện thoại liên tục quá khoảng 6,5 giây sẽ báo động (cố ý, giới hạn an toàn). Đỗ xe xem điện
+    thoại lâu thì nên tắt thiết bị.
+  - Người gục đầu đúng lúc nhắm mắt (trong 0,7 giây) và đầu bị xếp RỜI TƯ THẾ sẽ được báo muộn tới 5 giây. Nếu
+    mặt ra khỏi khung hình trong lúc giữ thì chỉ có trạng thái mất mặt.
+  - Ngả hẳn người ra sau có thể bị xếp là GỤC ĐẦU (độ cúi cũng giảm).
+  - Người ngủ đổ thân mà đầu không gục và không nghiêng sẽ không được báo. Cần dữ liệu lái xe thật.
+  - Hiệu chỉnh phải làm ở đúng tư thế lái.
+- **Hệ quả:** Thêm FR-015 và SC-009 vào spec 004 và các task T019–T023. Bản thử có nhãn chạy ngầm đúng đường quyết
+  định của firmware thường (log `EVAL_EYE`, `EVAL_ALERT`) và có thêm bước nhìn điện thoại lâu 12 giây, phải báo
+  động. Đây là quy tắc từ một người thử, giả lập trên bàn; phải đo lại ban ngày và trên xe.
+
 ---
 
 ## Câu hỏi còn mở

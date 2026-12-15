@@ -54,10 +54,17 @@ $eyeExe = Join-Path $outputDir 'test_eye_decision.exe'
 if ($LASTEXITCODE -ne 0) { throw 'eye_decision test compilation failed' }
 & $eyeExe
 if ($LASTEXITCODE -ne 0) { throw 'eye_decision assertions failed' }
+$postureSource = Join-Path $testDir '../../components/posture_gate/posture_gate.c'
+$postureInclude = Join-Path $testDir '../../components/posture_gate/include'
+$postureExe = Join-Path $outputDir 'test_posture_gate.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I $postureInclude (Join-Path $testDir 'test_posture_gate.c') $postureSource -lm -o $postureExe
+if ($LASTEXITCODE -ne 0) { throw 'posture_gate test compilation failed' }
+& $postureExe
+if ($LASTEXITCODE -ne 0) { throw 'posture_gate assertions failed' }
 $calibSource = Join-Path $testDir '../../components/eye_calib/eye_calib.c'
 $calibInclude = Join-Path $testDir '../../components/eye_calib/include'
 $calibExe = Join-Path $outputDir 'test_eye_calib.exe'
-& $Compiler -std=c11 -Wall -Wextra -Werror -I $calibInclude (Join-Path $testDir 'test_eye_calib.c') $calibSource -lm -o $calibExe
+& $Compiler -std=c11 -Wall -Wextra -Werror -I $calibInclude -I $postureInclude (Join-Path $testDir 'test_eye_calib.c') $calibSource $postureSource -lm -o $calibExe
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib test compilation failed' }
 & $calibExe
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib assertions failed' }

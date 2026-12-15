@@ -167,6 +167,62 @@ static void test_give_up(void)
           "restart calibrates again");
 }
 
+static void test_posture_baseline(void)
+{
+    eye_calib_t c;
+    eye_calib_init(&c, &CFG, 0);
+    const posture_t far_away = {60.0f, 10.0f, 10.0f, 2.0f, 45.0f};
+    const posture_t sit = {27.0f, 177.0f, 67.0f, 0.46f, 1.0f};
+    eye_calib_posture(&c, &sit, 500);
+    CHECK(c.n_pose == 0U, "no posture samples while waiting for a face");
+    uint64_t at = 0;
+    feed(&c, 0, 3000, true, 0.02f, &at); /* OPEN cue at 1000 */
+    for (uint64_t t = at + FRAME_MS; t < at + 1000U; t += FRAME_MS) {
+        eye_calib_posture(&c, &far_away, t); /* reaction time: ignored */
+        eye_calib_frame(&c, true, 0.02f, t);
+    }
+    CHECK(c.n_pose == 0U, "posture samples in the settle time are ignored");
+    for (uint64_t t = at + 1000U; t < at + 5000U; t += FRAME_MS) {
+        posture_t p = sit;
+        p.cy += (float)((t / FRAME_MS) % 3U); /* small jitter */
+        eye_calib_posture(&c, &p, t);
+        eye_calib_frame(&c, true, 0.02f, t);
+    }
+    CHECK(c.n_pose >= 60U, "open-phase posture samples kept");
+    CHECK(eye_calib_frame(&c, true, 0.02f, at + 5000U) == CALIB_EV_CUE_CLOSE, "CLOSE cue");
+    const uint32_t kept = c.n_pose;
+    eye_calib_posture(&c, &far_away, at + 5100U);
+    CHECK(c.n_pose == kept, "no posture samples in the closed phase");
+    CHECK(!c.posture.valid, "no baseline before the attempt finishes");
+    CHECK(feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.95f, NULL) == CALIB_EV_CUE_DONE, "DONE");
+    CHECK(c.posture.valid && c.posture.base.d == 27.0f && c.posture.base.cx == 177.0f, "baseline medians d, cx");
+    CHECK(c.posture.base.cy >= 67.0f && c.posture.base.cy <= 69.0f && fabsf(c.posture.base.pitch - 0.46f) < 1e-6f,
+          "baseline medians cy, pitch");
+    /* the closed phase can fail and the open-phase posture still makes a baseline */
+    eye_calib_init(&c, &CFG, 0);
+    feed(&c, 0, 3000, true, 0.02f, &at);
+    for (uint64_t t = at + 1000U; t < at + 5000U; t += FRAME_MS) {
+        eye_calib_posture(&c, &sit, t);
+        eye_calib_frame(&c, true, 0.02f, t);
+    }
+    eye_calib_frame(&c, true, 0.02f, at + 5000U);
+    CHECK(feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.05f, NULL) == CALIB_EV_CUE_FAIL, "attempt fails");
+    CHECK(c.posture.valid && c.posture.base.d == 27.0f, "baseline from the open phase of a failed attempt");
+    /* too few posture samples: no baseline */
+    eye_calib_init(&c, &CFG, 0);
+    feed(&c, 0, 3000, true, 0.02f, &at);
+    for (uint64_t t = at + 1000U; t < at + 5000U; t += FRAME_MS) {
+        if (t < at + 1500U) eye_calib_posture(&c, &sit, t); /* about 9 samples */
+        eye_calib_frame(&c, true, 0.02f, t);
+    }
+    eye_calib_frame(&c, true, 0.02f, at + 5000U);
+    feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.95f, NULL);
+    CHECK(eye_calib_done(&c) || c.phase == CALIB_GRACE, "calibrated");
+    CHECK(!c.posture.valid, "under min_open_frames posture samples: no baseline");
+    eye_calib_restart(&c, at + 9500U);
+    CHECK(!c.posture.valid && c.n_pose == 0U, "restart clears the baseline");
+}
+
 static void test_face_and_time(void)
 {
     eye_calib_t c;
@@ -187,6 +243,7 @@ int main(void)
     test_failures();
     test_give_up();
     test_face_and_time();
+    test_posture_baseline();
     printf("EYE_CALIB_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;
 }

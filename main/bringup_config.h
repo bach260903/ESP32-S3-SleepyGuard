@@ -108,6 +108,22 @@
 #define CALIB_RETRY_PAUSE_MS 2000U
 #define CALIB_GRACE_MS 1000U         /* monitoring starts this long after the 3 beeps */
 
+/* Feature 004, D-020: posture against the calibrated driving posture (components/posture_gate).
+ * AWAY (body moved, e.g. looking down at a phone): eyes that look closed there are held back for a while
+ * (a glance at a phone reads as closed eyes). NOD (head tips forward or sideways): a dozing sign, never AWAY. */
+#define POSTURE_MAX_DY 0.40f          /* |eye midpoint y - base| / base eye distance above this: AWAY */
+#define POSTURE_MAX_DX 0.60f          /* the same sideways */
+#define POSTURE_MIN_SCALE 0.50f       /* eye distance / base below this: AWAY. Low on purpose: a dropping
+                                       * head also looks smaller (0.52-0.66 in the posture run of 2026-12-15) */
+#define POSTURE_MAX_SCALE 1.30f       /* above this (moved forward): AWAY */
+#define POSTURE_TIP_PITCH 0.85f       /* pitch / base pitch below this: NOD */
+#define POSTURE_TILT_ROLL_DEG 20.0f   /* eye line tilted more than this from the base: NOD */
+#define EYE_AWAY_CANCEL_MS 700U       /* closures younger than this are cancelled when AWAY (the eyes lower
+                                       * just before the body moves: 45-495 ms in the posture runs); below
+                                       * ALERT_SUSPECT_MS, so a cancelled closure never sounds */
+#define EYE_AWAY_HOLD_MS 5000U        /* closed-looking eyes while AWAY are held back at most this long, then
+                                       * they count: an alarm comes at the latest 5 + 1.5 s into a look down */
+
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES
 #define BRINGUP_FLASH_EXPECTED_BYTES (16U * 1024U * 1024U)

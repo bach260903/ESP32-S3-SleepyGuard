@@ -10,6 +10,7 @@
 #include "eye_calib.h"
 #include "eye_decision.h"
 #include "face_eye.h"
+#include "posture_gate.h"
 
 static const char *TAG = "detect";
 
@@ -23,12 +24,18 @@ static unsigned s_worker_seen; /* camera worker task only */
 /* report window (supervisor task only) */
 static struct {
     uint64_t start_ms;
-    unsigned frames, analyzed, face, eye_ok, broken;
+    unsigned frames, analyzed, face, eye_ok, broken, away, nod;
     float ms_sum, ms_max;
 } s_win;
 
 static const eye_decision_config_t EYE_CFG = {
     EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT, EYE_BROKEN_CLEAR_MS,
+    EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS,
+};
+_Static_assert(EYE_AWAY_CANCEL_MS < ALERT_SUSPECT_MS, "D-020: a cancelled closure must never reach SUSPECT");
+
+static const posture_gate_config_t POSTURE_CFG = {
+    POSTURE_MAX_DY, POSTURE_MAX_DX, POSTURE_MIN_SCALE, POSTURE_MAX_SCALE, POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG,
 };
 
 static const eye_calib_config_t CALIB_CFG = {
@@ -61,6 +68,7 @@ void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigne
     out->pitch = r.pitch;
     out->mouth = r.mouth;
     out->yaw = r.yaw;
+    out->roll_deg = r.roll_deg;
 }
 
 static void post_detector_fault(void)
@@ -86,6 +94,9 @@ bool detect_service_start(void)
     eye_decision_init(&s_decision, &EYE_CFG, 0);
     eye_calib_init(&s_calib, &CALIB_CFG, 0);
     s_monitoring = false;
+    if (!posture_gate_config_valid(&POSTURE_CFG)) {
+        ESP_LOGE(TAG, "POSTURE_CONFIG invalid: posture gate off");
+    }
     if (!eye_calib_config_valid(&CALIB_CFG)) {
         ESP_LOGE(TAG, "CALIB_CONFIG invalid: monitoring with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
         s_monitoring = true;
@@ -114,6 +125,22 @@ static void post_obs(eye_out_t out)
 const eye_calib_config_t *detect_service_calib_config(void)
 {
     return &CALIB_CFG;
+}
+
+const eye_decision_config_t *detect_service_eye_config(void)
+{
+    return &EYE_CFG;
+}
+
+const posture_gate_config_t *detect_service_posture_config(void)
+{
+    return &POSTURE_CFG;
+}
+
+posture_t detect_service_posture_of(const bringup_frame_analysis_t *a)
+{
+    const posture_t p = {a->eye_dist_px, a->eye_cx, a->eye_cy, a->pitch, a->roll_deg};
+    return p;
 }
 
 static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
@@ -146,6 +173,11 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
         }
         s_monitoring = true;
         ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f at_ms=%llu", (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
+        const posture_baseline_t *b = &c->posture;
+        ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f gate=%s at_ms=%llu",
+                 b->valid ? 1 : 0, (double)b->base.d, (double)b->base.cx, (double)b->base.cy, (double)b->base.pitch,
+                 (double)b->base.roll_deg, b->valid && posture_gate_config_valid(&POSTURE_CFG) ? "on" : "off",
+                 (unsigned long long)at_ms);
     }
 }
 
@@ -175,10 +207,23 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         s_monitoring = false;
         ESP_LOGI(TAG, "CALIB_START reason=command at_ms=%llu", (unsigned long long)event->at_ms);
     }
+    const posture_t pose = detect_service_posture_of(a);
     if (!s_monitoring) {
+        if (a->face && !a->broken) {
+            eye_calib_posture(&s_calib, &pose, event->at_ms);
+        }
         calib_event(eye_calib_frame(&s_calib, a->eye_ok && !a->broken, a->p_closed, event->at_ms), event->at_ms);
     }
-    const eye_frame_t f = {a->broken, a->face, a->eye_ok, a->p_closed};
+    /* D-020: posture against the calibration (NORMAL without a baseline or with the gate config invalid) */
+    posture_class_t pc = POSTURE_NORMAL;
+    if (s_monitoring && a->face && !a->broken && posture_gate_config_valid(&POSTURE_CFG)) {
+        pc = posture_classify(&POSTURE_CFG, &s_calib.posture, &pose);
+    }
+    s_win.away += pc == POSTURE_AWAY;
+    s_win.nod += pc == POSTURE_NOD;
+    const eye_frame_t f = {a->broken, a->face, a->eye_ok, a->p_closed, pc == POSTURE_AWAY};
+    const uint32_t cancels_before = s_decision.away_cancels;
+    const uint32_t expiries_before = s_decision.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_decision, &f, event->at_ms);
     if (out != EYE_OUT_NONE) {
         /* before the calibration ends only NO_FACE and camera faults reach the alert: no eye alarm yet */
@@ -186,9 +231,11 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         if (forward) {
             post_obs(out);
         }
-        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f forwarded=%d at_ms=%llu",
+        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f roll=%.0f pose=%s cancel=%d expired=%d forwarded=%d at_ms=%llu",
                  eye_out_name(out), (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0,
-                 (double)a->eye_dist_px, (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, forward ? 1 : 0,
+                 (double)a->eye_dist_px, (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->roll_deg,
+                 posture_class_name(pc), s_decision.away_cancels != cancels_before ? 1 : 0,
+                 s_decision.away_hold_expiries != expiries_before ? 1 : 0, forward ? 1 : 0,
                  (unsigned long long)event->at_ms);
     }
 }
@@ -214,13 +261,17 @@ void detect_service_report(uint64_t at_ms)
              elapsed ? 1000.0 * s_win.analyzed / (double)elapsed : 0.0,
              s_win.analyzed ? (double)(s_win.ms_sum / (float)s_win.analyzed) : 0.0, (double)s_win.ms_max,
              s_detect_ok ? 1 : 0, (unsigned long long)at_ms);
-    ESP_LOGI(TAG, "DETECT_STATE monitoring=%d calib=%s thr=%.3f at_ms=%llu", s_monitoring ? 1 : 0,
-             eye_calib_phase_name(s_calib.phase), (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
+    ESP_LOGI(TAG, "DETECT_STATE monitoring=%d calib=%s thr=%.3f away=%u nod=%u cancels=%u expired=%u at_ms=%llu",
+             s_monitoring ? 1 : 0, eye_calib_phase_name(s_calib.phase), (double)s_decision.config.closed_thr, s_win.away,
+             s_win.nod, (unsigned)s_decision.away_cancels, (unsigned)s_decision.away_hold_expiries,
+             (unsigned long long)at_ms);
     s_win.frames = 0U;
     s_win.analyzed = 0U;
     s_win.face = 0U;
     s_win.eye_ok = 0U;
     s_win.broken = 0U;
+    s_win.away = 0U;
+    s_win.nod = 0U;
     s_win.ms_sum = 0.0f;
     s_win.ms_max = 0.0f;
     s_win.start_ms = at_ms;

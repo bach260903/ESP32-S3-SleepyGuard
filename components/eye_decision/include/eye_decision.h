@@ -18,6 +18,12 @@ typedef struct {
     uint32_t face_lost_ms;     /* face missing this long -> NO_FACE (2000) */
     uint32_t broken_run_fault; /* consecutive garbled frames -> camera fault FRAME_GARBLED (5) */
     uint32_t broken_clear_ms;  /* clean frames this long after a garbled fault -> recovered (1000) */
+    uint32_t away_cancel_ms;   /* D-020: a closure younger than this is cancelled when the body moves
+                                * away from the driving posture (700, below the 750 ms SUSPECT, so a
+                                * cancelled closure never sounds); 0 = posture gate off */
+    uint32_t away_hold_ms;     /* D-020: eyes that look closed in the away posture are held back at most
+                                * this long, then they count as a closure (5000): looking down can delay
+                                * an alarm, never suppress it. Must be above away_cancel_ms when the gate is on */
 } eye_decision_config_t;
 
 typedef struct {
@@ -25,6 +31,7 @@ typedef struct {
     bool face;      /* a face with eye keypoints was found */
     bool eye_ok;    /* both eyes readable */
     float p_closed; /* mean p(closed) of both eyes, valid when eye_ok */
+    bool away;      /* D-020: posture AWAY from the calibrated driving posture (looking down at a phone) */
 } eye_frame_t;
 
 typedef enum {
@@ -41,6 +48,12 @@ typedef enum { EYE_STATE_UNKNOWN = 0, EYE_STATE_OPEN, EYE_STATE_CLOSED } eye_sta
 typedef struct {
     eye_decision_config_t config;
     eye_state_t eye;      /* last state sent */
+    uint64_t closed_since_ms; /* frame time of the last CLOSED sent */
+    bool closed_no_cancel;    /* D-020: this closure came from a hold that ran out: never cancelled */
+    bool holding;             /* D-020: the eyes look closed in the away posture and are held back */
+    uint64_t hold_since_ms;   /* D-020: since when (valid while holding); only an open reading ends it */
+    uint32_t away_cancels;    /* closures cancelled by D-020 */
+    uint32_t away_hold_expiries; /* holds that ran out and became closures */
     uint64_t last_ms;
     uint64_t face_seen_ms;
     bool no_face_sent;

@@ -22,6 +22,7 @@ static void begin_attempt(eye_calib_t *c)
     c->steady = false;
     c->n_open = 0U;
     c->n_closed = 0U;
+    c->n_pose = 0U;
 }
 
 void eye_calib_init(eye_calib_t *c, const eye_calib_config_t *config, uint64_t now_ms)
@@ -64,6 +65,13 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
     c->attempt++;
     c->median_open = c->n_open ? median(c->open_p, c->n_open) : 0.0f;
     c->median_closed = c->n_closed ? median(c->closed_p, c->n_closed) : 0.0f;
+    /* D-020: the posture baseline comes from the open phase, also when the closed phase failed */
+    if (c->n_pose >= k->min_open_frames) {
+        posture_baseline_t b;
+        if (posture_baseline_from(c->pose, c->n_pose, &b)) {
+            c->posture = b;
+        }
+    }
     const char *reason = NULL;
     if (c->n_open < k->min_open_frames) {
         reason = "open_frames";
@@ -90,6 +98,14 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
     }
     c->phase = CALIB_PAUSE;
     return CALIB_EV_CUE_FAIL;
+}
+
+void eye_calib_posture(eye_calib_t *c, const posture_t *pose, uint64_t at_ms)
+{
+    if (c == NULL || pose == NULL || c->phase != CALIB_OPEN || at_ms < c->phase_ms) return;
+    if (at_ms - c->phase_ms < c->config.open_settle_ms || at_ms - c->phase_ms >= c->config.open_ms) return;
+    if (pose->d <= 0.0f || c->n_pose >= EYE_CALIB_MAX_OPEN) return;
+    c->pose[c->n_pose++] = *pose;
 }
 
 eye_calib_event_t eye_calib_frame(eye_calib_t *c, bool eye_ok, float p, uint64_t at_ms)

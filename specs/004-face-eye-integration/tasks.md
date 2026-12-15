@@ -41,6 +41,14 @@
 - [x] T017 Chế độ thử có nhãn: hiệu chỉnh trước các vòng mở/nhắm; `check_detect_log.py` chấm theo ngưỡng hiệu chỉnh trong log. — Done: `eval build 0 warnings`.
 - [x] T018 Board: chế độ thử có nhãn có kính và không kính với hiệu chỉnh (SC-002, SC-008); lưu `08-calib-eval-*`. — Done: `08-calib-eval-check.md (two glasses runs, evening; no-glasses run still to do)`.
 
+## Phase 5c: D-020 — tư thế khi cúi xem điện thoại (thêm 2026-12-16)
+
+- [x] T019 Viết test đỏ `tests/host/test_posture_gate.c` (tư thế chuẩn = median; lệch dọc/ngang, to/nhỏ → RỜI TƯ THẾ; độ cúi < 0,85 hoặc nghiêng > 20° → GỤC ĐẦU, thắng RỜI TƯ THẾ; chưa có chuẩn → BÌNH THƯỜNG); cài `components/posture_gate`; test xanh.
+- [x] T020 `eye_calib` lấy tư thế chuẩn từ các khung mở mắt (test PC); `eye_decision` thêm cổng tư thế: giữ mắt trông nhắm khi RỜI TƯ THẾ tối đa 5 giây, huỷ lần nhắm dưới 0,7 giây vào lần giữ, giữ lần nhắm dài hơn, luôn nhận mở mắt (test PC, đỏ rồi xanh: `11-*-red/green.txt`; chạy lại log thật bằng mã C: `11-replay-check.md`).
+- [x] T021 `face_eye` tính độ nghiêng; `detect_service` và chế độ thử nối cổng tư thế, log `pose=` và `CALIB_POSTURE`; chế độ thử chạy ngầm đúng đường quyết định (`EVAL_EYE`, `EVAL_ALERT`); build 0 cảnh báo (`11-build-*`).
+- [ ] T022 Board: bài thử tư thế ban ngày (SC-009, có bước P nhìn điện thoại 12 giây phải báo động) và lượt 125 s mở mắt (SC-004); màn hình hướng dẫn đặt cạnh camera, ngang tầm mắt; lưu `12-*`.
+- [ ] T023 Cập nhật quickstart/README và báo cáo tổng.
+
 ## Phase 6: Polish
 
 - [ ] T012 Bài 125 s bản thường, mở mắt nhìn camera: 0 báo động, 0 khung lỗi, `ALERT_HEALTH` ≤ 60 ms, `DETECT_REPORT` ≥ 10 FPS; lưu `06-final-*` (SC-004). — Open: 2026-12-15 evening run: 14 false alarms after calibration (`09-final-check.md`); repeat in daylight.

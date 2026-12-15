@@ -1,0 +1,6 @@
+# T020 red: posture baseline tests against the D-019 eye_calib.c (gcc 13.3.0)
+FAIL open-phase posture samples kept (line 191)
+FAIL baseline medians d, cx (line 198)
+FAIL baseline medians cy, pitch (line 199)
+FAIL baseline from the open phase of a failed attempt (line 210)
+EYE_CALIB_TESTS FAIL failures=4

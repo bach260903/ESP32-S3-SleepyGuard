@@ -94,6 +94,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
   - 3 bíp, xong.
 
   Ngưỡng là trung bình của median p(nhắm) khi mở và khi nhắm, kẹp trong [0,20; 0,80]. Hiệu chỉnh hỏng MUST phát tín hiệu lỗi và làm lại, tối đa 3 lần, rồi dùng 0,80. Trong lúc hiệu chỉnh hệ thống MUST NOT phát báo động; giám sát bắt đầu 1 giây sau 3 bíp.
+- **FR-015**: Hệ thống MUST lấy tư thế chuẩn khi hiệu chỉnh và xếp mỗi khung có mặt thành BÌNH THƯỜNG, RỜI TƯ THẾ hoặc GỤC ĐẦU (D-020). Khi RỜI TƯ THẾ, mắt trông nhắm MUST được giữ lại tối đa 5 giây rồi tính là nhắm (không bao giờ chặn hẳn báo động), và một lần nhắm chưa tới 0,7 giây MUST bị huỷ vào lần giữ đó; lần nhắm đã kéo dài từ 0,7 giây vẫn tính tiếp; GỤC ĐẦU MUST NOT làm huỷ. Mở mắt luôn được ghi nhận.
 - **FR-012**: Phạm vi: ban ngày, nguồn USB, bàn thử (D-010, D-011, D-012). Cảnh báo sớm PERCLOS, phát hiện gật đầu và ngáp không thuộc feature này.
 
 ### Key Entities
@@ -114,6 +115,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **SC-005**: Rời khung hình: KHÔNG THẤY MẶT trong vòng 2,5 giây; quay lại: thấy mặt và trạng thái tỉnh trong vòng 1 giây.
 - **SC-007**: Nhắm mắt đến BÁO ĐỘNG rồi rời khỏi khung hình: còi tắt trong 100 ms sau quan sát KHÔNG THẤY MẶT; mẫu "mất mặt sau khi nhắm" bắt đầu 5 giây ± 0,1 giây sau đó và dừng trong 100 ms khi thấy lại mặt; rời khung khi mắt mở không gây mẫu này.
 - **SC-008**: Hiệu chỉnh trên board cho ngưỡng nằm giữa mức mở và mức nhắm đo được; với ngưỡng đó, chế độ thử có nhãn đạt SC-002 cả khi đeo kính và không đeo kính. Logic hiệu chỉnh có test PC cho các trường hợp thiếu khung, chênh lệch nhỏ, mất mặt giữa chừng và hết lượt thử.
+- **SC-009**: Trong bài thử tư thế: các bước liếc điện thoại trước ngực, trên đùi và chồm người không gây báo động; bước nhắm mắt ngồi thẳng, giả gục đầu ngủ và nhìn điện thoại liên tục 12 giây vẫn gây báo động. Logic tư thế có test PC cho từng tiêu chí, các ngoại lệ gục đầu, mốc huỷ 0,7 giây và giới hạn giữ 5 giây.
 - **SC-006**: Giả lập lỗi nạp mô hình và chuỗi khung vỡ: mẫu lỗi bắt đầu trong 100 ms sau khi chốt lỗi, có mã và nguyên nhân trong log.
 
 ## Assumptions

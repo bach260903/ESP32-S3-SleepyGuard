@@ -1,5 +1,6 @@
 /* Feature 004 T002: host tests for components/eye_decision. */
 #include <stdio.h>
+#include <string.h>
 
 #include "eye_decision.h"
 
@@ -12,30 +13,36 @@ static int s_fail = 0;
         }                                                                  \
     } while (0)
 
-static const eye_decision_config_t CFG = {0.80f, 0.10f, 2000U, 5U, 1000U};
+static const eye_decision_config_t CFG = {0.80f, 0.10f, 2000U, 5U, 1000U, 700U, 5000U}; /* bringup_config.h */
 
 static eye_out_t eyes(eye_decision_t *d, float p, uint64_t t)
 {
-    const eye_frame_t f = {false, true, true, p};
+    const eye_frame_t f = {false, true, true, p, false};
+    return eye_decision_frame(d, &f, t);
+}
+
+static eye_out_t away(eye_decision_t *d, float p, uint64_t t)
+{
+    const eye_frame_t f = {false, true, true, p, true};
     return eye_decision_frame(d, &f, t);
 }
 
 static eye_out_t noface(eye_decision_t *d, uint64_t t)
 {
-    const eye_frame_t f = {false, false, false, 0.0f};
+    const eye_frame_t f = {false, false, false, 0.0f, false};
     return eye_decision_frame(d, &f, t);
 }
 
 static eye_out_t broken(eye_decision_t *d, uint64_t t)
 {
-    const eye_frame_t f = {true, true, true, 0.99f};
+    const eye_frame_t f = {true, true, true, 0.99f, false};
     return eye_decision_frame(d, &f, t);
 }
 
 static void test_threshold(void)
 {
     CHECK(eye_decision_config_valid(&CFG), "default config valid");
-    const eye_decision_config_t bad = {0.80f, 0.90f, 2000U, 5U, 1000U};
+    const eye_decision_config_t bad = {0.80f, 0.90f, 2000U, 5U, 1000U, 700U, 5000U};
     CHECK(!eye_decision_config_valid(&bad), "hysteresis below the threshold");
     eye_decision_t d;
     eye_decision_init(&d, &CFG, 0);
@@ -55,7 +62,7 @@ static void test_unknown_start(void)
     eye_decision_init(&d, &CFG, 0);
     CHECK(eyes(&d, 0.75f, 100) == EYE_OUT_NONE, "ambiguous first frame: nothing sent");
     CHECK(eyes(&d, 0.90f, 200) == EYE_OUT_CLOSED, "then CLOSED");
-    const eye_frame_t unreadable = {false, true, false, 0.0f};
+    const eye_frame_t unreadable = {false, true, false, 0.0f, false};
     CHECK(eye_decision_frame(&d, &unreadable, 300) == EYE_OUT_NONE, "unreadable eyes: hold");
     CHECK(eyes(&d, 0.95f, 400) == EYE_OUT_NONE, "still CLOSED after the unreadable frame");
 }
@@ -124,6 +131,125 @@ static void test_set_threshold(void)
     CHECK(eyes(&d, 0.1f, 500) == EYE_OUT_NONE && eyes(&d, 0.1f, 1500) == EYE_OUT_RECOVERED, "recovery still reported");
 }
 
+static void test_posture_gate(void)
+{
+    eye_decision_t d;
+    memset(&d, 0xA5, sizeof(d)); /* init must set every D-020 field */
+    eye_decision_init(&d, &CFG, 42);
+    CHECK(d.away_cancels == 0U && d.away_hold_expiries == 0U && !d.holding && !d.closed_no_cancel &&
+              d.closed_since_ms == 42,
+          "init clears the gate state");
+    /* config: with the gate on, the hold must end, and only after the cancel window */
+    const eye_decision_config_t no_hold = {0.80f, 0.10f, 2000U, 5U, 1000U, 700U, 0U};
+    const eye_decision_config_t short_hold = {0.80f, 0.10f, 2000U, 5U, 1000U, 700U, 700U};
+    const eye_decision_config_t off = {0.80f, 0.10f, 2000U, 5U, 1000U, 0U, 0U};
+    CHECK(!eye_decision_config_valid(&no_hold), "gate on without a hold limit: invalid (no endless suppression)");
+    CHECK(!eye_decision_config_valid(&short_hold), "hold limit not above the cancel window: invalid");
+    CHECK(eye_decision_config_valid(&off), "gate off (cancel 0) needs no hold limit");
+
+    /* a phone glance: eyes that look closed in the away posture are held back, then open again */
+    eye_decision_init(&d, &CFG, 0);
+    CHECK(eyes(&d, 0.05f, 100) == EYE_OUT_OPEN, "open at the driving posture");
+    CHECK(away(&d, 0.95f, 200) == EYE_OUT_NONE && d.holding && d.hold_since_ms == 200, "away + p 0.95: held, no CLOSED");
+    CHECK(away(&d, 0.95f, 3000) == EYE_OUT_NONE && d.eye == EYE_STATE_OPEN, "state stays OPEN while held");
+    CHECK(away(&d, 0.05f, 3100) == EYE_OUT_NONE && !d.holding, "open reading while away: hold ends, nothing to send");
+    CHECK(eyes(&d, 0.95f, 3200) == EYE_OUT_CLOSED && d.closed_since_ms == 3200,
+          "back at the posture with the eyes closed: a closure starts now");
+
+    /* the hold is limited: after 5000 ms of closed-looking eyes the closure starts and stays */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    CHECK(away(&d, 0.95f, 5199) == EYE_OUT_NONE, "4999 ms held: no CLOSED yet");
+    CHECK(away(&d, 0.95f, 5200) == EYE_OUT_CLOSED && d.closed_since_ms == 5200 && d.away_hold_expiries == 1U,
+          "5000 ms held: the hold runs out, CLOSED");
+    CHECK(away(&d, 0.95f, 5300) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED, "that closure is not cancelled by the posture");
+    CHECK(away(&d, 0.75f, 5400) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED, "hysteresis band (0.70-0.80): still closed");
+    CHECK(away(&d, 0.05f, 5500) == EYE_OUT_OPEN && !d.closed_no_cancel, "eyes open while away: OPEN is always sent");
+
+    /* the eyes lower first, then the body moves: the young closure is cancelled into the hold */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    CHECK(eyes(&d, 0.95f, 1000) == EYE_OUT_CLOSED, "closure starts at the posture");
+    CHECK(away(&d, 0.95f, 1135) == EYE_OUT_OPEN && d.away_cancels == 1U && d.holding && d.hold_since_ms == 1000,
+          "body moves 135 ms later: cancelled (OPEN), the hold starts at the closure");
+    CHECK(away(&d, 0.95f, 5999) == EYE_OUT_NONE, "held until 5000 ms after the closure started");
+    CHECK(away(&d, 0.95f, 6000) == EYE_OUT_CLOSED, "then CLOSED");
+
+    /* the cancel window ends at 700 ms: eyes closed before the head moved keep counting */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    eyes(&d, 0.95f, 1000);
+    CHECK(away(&d, 0.95f, 1699) == EYE_OUT_OPEN, "699 ms: still cancelled");
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    eyes(&d, 0.95f, 1000);
+    CHECK(away(&d, 0.95f, 1700) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED, "700 ms: the closure keeps counting");
+    CHECK(away(&d, 0.95f, 9000) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED, "still counting later while away");
+    CHECK(away(&d, 0.05f, 9100) == EYE_OUT_OPEN, "eyes open: OPEN");
+
+    /* a frame at the posture in the middle of a look does not restart the hold */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    away(&d, 0.95f, 2000);
+    CHECK(eyes(&d, 0.95f, 2100) == EYE_OUT_CLOSED, "posture flicker with closed-looking eyes: a closure starts");
+    CHECK(away(&d, 0.95f, 2200) == EYE_OUT_OPEN && d.hold_since_ms == 200, "away again: cancelled, hold still from 200");
+    CHECK(away(&d, 0.95f, 5199) == EYE_OUT_NONE && away(&d, 0.95f, 5200) == EYE_OUT_CLOSED,
+          "the hold runs out 5000 ms after 200, not after 2100");
+
+    /* a young closure when the eyes have already looked closed for the whole hold: kept */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    away(&d, 0.95f, 5000);
+    CHECK(eyes(&d, 0.95f, 5100) == EYE_OUT_CLOSED, "flicker at 4900 ms held: closure starts");
+    CHECK(away(&d, 0.95f, 5250) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED && d.closed_no_cancel &&
+              d.away_hold_expiries == 1U,
+          "away 150 ms later, 5050 ms since the eyes last read open: not cancelled");
+
+    /* an open reading at the posture ends the hold too; the next look starts a fresh one */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    away(&d, 0.95f, 3000);
+    CHECK(eyes(&d, 0.05f, 3100) == EYE_OUT_NONE && !d.holding, "open at the posture: hold ends");
+    CHECK(away(&d, 0.95f, 3200) == EYE_OUT_NONE && d.hold_since_ms == 3200, "new look: fresh hold");
+    CHECK(away(&d, 0.95f, 8199) == EYE_OUT_NONE && away(&d, 0.95f, 8200) == EYE_OUT_CLOSED, "runs out 5000 ms after 3200");
+
+    /* losing the face ends the hold (NO_FACE starts the eye state afresh) */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    CHECK(noface(&d, 2199) == EYE_OUT_NONE && d.holding, "face missing 1999 ms: hold kept");
+    CHECK(noface(&d, 2200) == EYE_OUT_NO_FACE && !d.holding, "NO_FACE: hold ends");
+    CHECK(away(&d, 0.95f, 2400) == EYE_OUT_NONE && d.hold_since_ms == 2400, "face back, away, closed-looking: fresh hold");
+    CHECK(away(&d, 0.95f, 7399) == EYE_OUT_NONE && away(&d, 0.95f, 7400) == EYE_OUT_CLOSED, "runs out 5000 ms later");
+
+    /* a new threshold ends the hold */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    CHECK(eye_decision_set_threshold(&d, 0.30f) && !d.holding, "set_threshold: hold ends");
+
+    /* unknown state + away: open is reported, closed-looking is held */
+    eye_decision_init(&d, &CFG, 0);
+    CHECK(away(&d, 0.95f, 100) == EYE_OUT_NONE && d.eye == EYE_STATE_UNKNOWN && d.holding,
+          "unknown + away + closed-looking: held");
+    CHECK(away(&d, 0.05f, 200) == EYE_OUT_OPEN, "unknown + away + open: OPEN");
+
+    /* away frames still count as a face */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    for (uint64_t t = 200; t < 6000; t += 100) away(&d, 0.05f, t);
+    CHECK(d.face_seen_ms == 5900 && !d.no_face_sent, "a face away from the posture is still a face");
+
+    /* gate off */
+    eye_decision_init(&d, &off, 0);
+    eyes(&d, 0.05f, 100);
+    CHECK(away(&d, 0.95f, 200) == EYE_OUT_CLOSED, "away_cancel_ms 0: posture ignored");
+}
+
 static void test_time(void)
 {
     eye_decision_t d;
@@ -141,6 +267,7 @@ int main(void)
     test_garbled();
     test_time();
     test_set_threshold();
+    test_posture_gate();
     printf("EYE_DECISION_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;
 }

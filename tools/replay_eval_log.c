@@ -1,0 +1,150 @@
+/* Feature 004, D-020: replays a recorded eval run (EVAL_FRAME lines, numbers only) through the real C code
+ * of the firmware with the settings of main/bringup_config.h: eye_calib (threshold and posture baseline
+ * from the calibration frames), posture_gate, eye_decision (with the posture gate) and alert_logic.
+ * Prints the log again with pose= on each frame after the calibration and the EVAL_EYE / EVAL_ALERT lines
+ * that the eval build of today logs on the board, so tools/check_detect_log.py can score an older run as
+ * the firmware of today would have run it. Bench analysis only, not part of the firmware.
+ *
+ * Build and run from the repository root (any C11 host compiler):
+ *   gcc -std=c11 -O1 -Imain -Icomponents/alert_logic/include -Icomponents/eye_calib/include
+ *       -Icomponents/eye_decision/include -Icomponents/posture_gate/include tools/replay_eval_log.c
+ *       components/alert_logic/alert_logic.c components/eye_calib/eye_calib.c
+ *       components/eye_decision/eye_decision.c components/posture_gate/posture_gate.c -lm -o build/replay_eval_log
+ *   build/replay_eval_log 1 < reports/004-detect/10-posture-2.log > build/replay.log   (1 gate on, 0 off)
+ *   python tools/check_detect_log.py build/replay.log */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "alert_logic.h"
+#include "bringup_config.h"
+#include "eye_calib.h"
+#include "eye_decision.h"
+#include "posture_gate.h"
+
+static double num(const char *s, const char *key, double dflt)
+{
+    char k[32];
+    snprintf(k, sizeof k, " %s=", key);
+    const char *p = strstr(s, k);
+    return p ? atof(p + strlen(k)) : dflt;
+}
+
+static void alert_line(const char *pre, const alert_state_t *al, const alert_transition_t *tr, uint64_t t)
+{
+    if (tr->changed) {
+        printf("%s | I (0) eval: EVAL_ALERT from=%s to=%s reason=%s since=%llu t=%llu\n", pre,
+               alert_phase_name(tr->from), alert_phase_name(tr->to), tr->reason ? tr->reason : "-",
+               (unsigned long long)(al->closed ? al->closed_since_ms : 0U), (unsigned long long)t);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    const bool gate = argc < 2 || atoi(argv[1]) != 0;
+    const eye_calib_config_t ccfg = {CALIB_FACE_STEADY_MS, CALIB_OPEN_MS, CALIB_OPEN_SETTLE_MS, CALIB_CLOSED_MS,
+                                     CALIB_CLOSED_SETTLE_MS, CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES,
+                                     CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX, EYE_CLOSED_THRESHOLD,
+                                     CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS};
+    eye_decision_config_t ecfg = {EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT,
+                                  EYE_BROKEN_CLEAR_MS, EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS};
+    if (!gate) {
+        ecfg.away_cancel_ms = 0U;
+    }
+    const posture_gate_config_t pcfg = {POSTURE_MAX_DY, POSTURE_MAX_DX, POSTURE_MIN_SCALE, POSTURE_MAX_SCALE,
+                                        POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG};
+    const alert_config_t acfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
+                                 ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
+    if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !alert_config_valid(&acfg)) {
+        fprintf(stderr, "invalid settings in bringup_config.h\n");
+        return 2;
+    }
+    static eye_calib_t calib;
+    eye_decision_t dec;
+    alert_state_t al;
+    bool started = false, calibrated = false;
+    static char line[4096];
+    while (fgets(line, sizeof line, stdin)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        const char *f = strstr(line, "EVAL_FRAME ");
+        if (f == NULL) {
+            if (strstr(line, "EVAL_EYE ") == NULL && strstr(line, "EVAL_ALERT ") == NULL) {
+                puts(line); /* keep everything but decisions of the recorded build */
+            }
+            continue;
+        }
+        char pre[64] = "";
+        const char *bar = strstr(line, " | ");
+        if (bar != NULL && bar - line < (long)sizeof pre) {
+            memcpy(pre, line, (size_t)(bar - line));
+            pre[bar - line] = '\0';
+        }
+        f -= 1; /* keys are found as " key=" */
+        const uint64_t t = (uint64_t)num(f, "t", 0);
+        const bool face = num(f, "face", 0) != 0, eye_ok = num(f, "eye_ok", 0) != 0, broken = num(f, "broken", 0) != 0;
+        const float p = (float)num(f, "p", 0);
+        const posture_t pose = {(float)num(f, "d", 0), (float)num(f, "cx", 0), (float)num(f, "cy", 0),
+                                (float)num(f, "pit", 0), (float)num(f, "roll", 0)};
+        if (!started) {
+            eye_calib_init(&calib, &ccfg, t);
+            started = true;
+        }
+        if (!calibrated) {
+            printf("%s\n", line);
+            if (face && !broken) {
+                eye_calib_posture(&calib, &pose, t);
+            }
+            if (eye_calib_frame(&calib, eye_ok && !broken, p, t) == CALIB_EV_MONITOR) {
+                calibrated = true;
+                printf("%s | I (0) eval: REPLAY_CALIB thr=%.3f posture_valid=%d d=%.1f pit=%.3f gate=%d at_ms=%llu\n", pre,
+                       (double)calib.threshold, calib.posture.valid ? 1 : 0, (double)calib.posture.base.d,
+                       (double)calib.posture.base.pitch, gate ? 1 : 0, (unsigned long long)t);
+                eye_decision_init(&dec, &ecfg, t);
+                (void)eye_decision_set_threshold(&dec, calib.threshold);
+                alert_init(&al, &acfg, t);
+            }
+            continue;
+        }
+        posture_class_t pc = POSTURE_NORMAL;
+        char pose_c = '-';
+        if (face && !broken) {
+            pc = posture_classify(&pcfg, &calib.posture, &pose);
+            pose_c = pc == POSTURE_AWAY ? 'A' : (pc == POSTURE_NOD ? 'D' : 'N');
+        }
+        /* a recorded pose= (eval build with D-020) is replaced by the one of today's settings */
+        char *old = strstr(line, " pose=");
+        if (old != NULL) {
+            *old = '\0';
+        }
+        printf("%s pose=%c\n", line, pose_c);
+        const eye_frame_t ef = {broken, face, eye_ok, p, pc == POSTURE_AWAY};
+        const uint32_t cancels = dec.away_cancels, expiries = dec.away_hold_expiries;
+        const eye_out_t out = eye_decision_frame(&dec, &ef, t);
+        if (out != EYE_OUT_NONE) {
+            printf("%s | I (0) eval: EVAL_EYE obs=%s cancel=%d expired=%d t=%llu\n", pre, eye_out_name(out),
+                   dec.away_cancels != cancels ? 1 : 0, dec.away_hold_expiries != expiries ? 1 : 0,
+                   (unsigned long long)t);
+            alert_observation_t obs = {ALERT_OBS_OPEN, t, ALERT_SRC_CAMERA, NULL, NULL};
+            switch (out) {
+            case EYE_OUT_CLOSED: obs.kind = ALERT_OBS_CLOSED; break;
+            case EYE_OUT_NO_FACE: obs.kind = ALERT_OBS_NO_FACE; break;
+            case EYE_OUT_FAULT_GARBLED:
+                obs.kind = ALERT_OBS_CAMERA_FAULT;
+                obs.fault_code = "FRAME_GARBLED";
+                obs.cause = "garbled_frames";
+                break;
+            case EYE_OUT_RECOVERED: obs.kind = ALERT_OBS_CAMERA_RECOVERED; break;
+            default: break;
+            }
+            alert_transition_t tr = {0};
+            if (alert_observe(&al, &obs, &tr) == ALERT_ACCEPTED) {
+                alert_line(pre, &al, &tr, t);
+            }
+        }
+        const alert_transition_t d = alert_tick(&al, t);
+        alert_line(pre, &al, &d, t);
+    }
+    return calibrated ? 0 : 1;
+}

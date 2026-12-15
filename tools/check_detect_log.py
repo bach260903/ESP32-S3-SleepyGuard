@@ -43,7 +43,7 @@ def parse(path):
         tag = None
         for t in ("SCENARIO_CUE", "ALERT_STATE", "ALERT_OBS", "ALERT_OUTPUT", "DETECT_REPORT", "DETECT_READY",
                   "EYE_DECISION", "EVAL_FRAME", "EVAL_CUE", "EVAL_DONE", "ALERT_ALARM_TIMEOUT", "ALERT_FAULT",
-                  "CALIB_DONE", "CALIB_FAIL", "CALIB_MONITOR", "CALIB_EVENT"):
+                  "CALIB_DONE", "CALIB_FAIL", "CALIB_MONITOR", "CALIB_EVENT", "EVAL_ALERT", "EVAL_EYE", "REPLAY_CALIB"):
             i = text.find(t + " ")
             if i >= 0 or text.endswith(t):
                 tag = t
@@ -189,13 +189,17 @@ def main() -> int:
             tp = sum(float(f["p"]) >= thr for f in c)
             return 0.5 * (tn / len(o) + tp / len(c)), len(o), len(c)
 
+        # SC-002/SC-003 belong to the eyes run; in a posture run the few O/C steps only give a hint
+        posture_run = any(f.get("lab") not in ("O", "C", "B", "K") for f in frames)
+        judge = (lambda cond, text: print(f"INFO (eyes-run criterion) {'met' if cond else 'not met'}: {text}")) \
+            if posture_run else check
         acc, no, nc = bal_acc(a.threshold)
         best = max((bal_acc(t / 100.0)[0], t / 100.0) for t in range(10, 96, 2))
-        check(acc >= 0.95, f"balanced accuracy at {a.threshold:.3f}: {100 * acc:.1f}% (open {no}, closed {nc} frames; "
+        judge(acc >= 0.95, f"balanced accuracy at {a.threshold:.3f}: {100 * acc:.1f}% (open {no}, closed {nc} frames; "
                            f"best {100 * best[0]:.1f}% at {best[1]:.2f})")
         if abs(a.threshold - 0.80) > 1e-6:
             print(f"INFO for comparison, fixed 0.80: {100 * bal_acc(0.80)[0]:.1f}%")
-        check(100.0 * face / max(1, len(lab_frames)) >= 98.0, "face found in >= 98% of the labelled frames")
+        judge(100.0 * face / max(1, len(lab_frames)) >= 98.0, "face found in >= 98% of the labelled frames")
     # ---------------- posture runs (D-020 data): head drop vs body movement, relative to the calibration
     if frames and any(f.get("lab") not in ("O", "C", "B", "K") for f in frames):
         ev = {}
@@ -211,7 +215,7 @@ def main() -> int:
             cy0 = med([float(f["cy"]) for f in base])
             pit0 = med([float(f["pit"]) for f in base])
             print(f"POSTURE baseline (calibration, eyes open): d={d0:.1f} px cx={cx0:.0f} cy={cy0:.0f} pit={pit0:.3f}")
-            print("  lab  frames face%  mean_p  p>=thr  scale  dx/d0  dy/d0  pit/pit0  yaw")
+            print("  lab  frames face%  mean_p  p>=thr  scale  dx/d0  dy/d0  pit/pit0  yaw   away%  nod%")
             seg, cur = [], None
             for r in rows:
                 if r["tag"] == "EVAL_CUE":
@@ -232,7 +236,54 @@ def main() -> int:
                 print(f"  {sg['lab']:>3}  {len(fr):6d} {100.0 * len(fc) / len(fr):5.1f}  {sum(ps) / len(ps):6.2f}  "
                       f"{sum(v >= a.threshold for v in ps) / len(ps):6.2f}  {med([float(f['d']) for f in fc]) / d0:5.2f}  "
                       f"{(med([float(f['cx']) for f in fc]) - cx0) / d0:5.2f}  {(med([float(f['cy']) for f in fc]) - cy0) / d0:5.2f}  "
-                      f"{med([float(f['pit']) for f in fc]) / pit0 if pit0 else 0.0:8.2f}  {med([float(f['yaw']) for f in fc]):5.2f}")
+                      f"{med([float(f['pit']) for f in fc]) / pit0 if pit0 else 0.0:8.2f}  {med([float(f['yaw']) for f in fc]):5.2f}"
+                      f"  {100.0 * sum(f.get('pose') == 'A' for f in fc) / len(fc):5.1f}  {100.0 * sum(f.get('pose') == 'D' for f in fc) / len(fc):4.1f}")
+            lag = 2000  # people start an action about 2-3 s after its beep
+            cue_t = [(r.get("label"), int(r["t"])) for r in rows if r["tag"] == "EVAL_CUE"]
+            # for comparison: closures that would reach ALARM without the D-020 gate (threshold and hysteresis only)
+            if any("pose" in f for f in frames):
+                def replay_no_gate(hyst=0.10, alarm=1500):
+                    state, since, out = None, 0, []
+                    for f in frames:
+                        if f.get("face") != "1" or f.get("eye_ok") != "1" or f.get("broken") == "1":
+                            continue
+                        t, p = int(f["t"]), float(f["p"])
+                        new = "C" if p >= a.threshold else ("O" if p < a.threshold - hyst else state)
+                        if new != state:
+                            state = new
+                            if state == "C":
+                                since = t
+                        if state == "C" and t - since >= alarm and (not out or out[-1] != since):
+                            out.append(since)
+                    return out
+                al = replay_no_gate()
+                parts = []
+                for i, (lab, t0) in enumerate(cue_t):
+                    t1 = cue_t[i + 1][1] if i + 1 < len(cue_t) else 10 ** 12
+                    parts.append(f"{lab}:{sum(t0 + lag <= x < t1 + lag for x in al)}")
+                print(f"  ALARM by step (no gate, closure start, {lag} ms reaction): " + " ".join(parts))
+            # the board ran the normal eye decision (with the posture gate) and alert logic silently;
+            # tools/replay_eval_log.c writes the same lines for an older log (REPLAY_CALIB marks it)
+            if any(r["tag"] in ("EVAL_ALERT", "EVAL_EYE") for r in rows):
+                alarms = [int(r["since"]) for r in rows if r["tag"] == "EVAL_ALERT" and r.get("to") == "ALARM"]
+                cancels = sum(r["tag"] == "EVAL_EYE" and r.get("cancel") == "1" for r in rows)
+                by, parts = {}, []
+                for i, (lab, t0) in enumerate(cue_t):
+                    t1 = cue_t[i + 1][1] if i + 1 < len(cue_t) else 10 ** 12
+                    n = sum(t0 + lag <= x < t1 + lag for x in alarms)
+                    by.setdefault(lab, []).append(n)
+                    parts.append(f"{lab}:{n}")
+                src = "replay of today's C code" if any(r["tag"] == "REPLAY_CALIB" for r in rows) else "board"
+                expired = sum(r["tag"] == "EVAL_EYE" and r.get("expired") == "1" for r in rows)
+                print(f"  ALARM by step ({src}, normal decision path, closure start, {lag} ms reaction): "
+                      + " ".join(parts) + f"  (posture cancels: {cancels}, holds run out: {expired})")
+                check(all(n == 0 for lab in "HLF" for n in by.get(lab, [])),
+                      f"SC-009 phone at the chest, phone in the lap, lean forward: no ALARM ({src})")
+                check(all(by.get(lab) and all(n >= 1 for n in by[lab]) for lab in "CN"),
+                      f"SC-009 eyes closed sitting upright, simulated head drop: ALARM ({src})")
+                if "P" in by:
+                    check(all(n >= 1 for n in by["P"]),
+                          f"SC-009 long look at the phone: ALARM, the gate only delays it ({src})")
     print("DETECT_CHECK", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

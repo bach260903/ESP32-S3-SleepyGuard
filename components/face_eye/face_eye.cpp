@@ -373,6 +373,7 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
             out->mouth = (0.5f * (float)(o.kp[3] + o.kp[9]) - out->eye_cy) / out->eye_dist_px;
             out->yaw = ((float)o.kp[4] - out->eye_cx) / out->eye_dist_px;
         }
+        out->roll_deg = atan2f(dy, dx) * 57.29578f; // degrees
         if (s_cnn.ok() && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
             const float side = FACE_EYE_CROP_K * out->eye_dist_px;
             const float angle = atan2f(dy, dx); // head roll: rotate the crops so the eyes are level

@@ -9,6 +9,8 @@ bool eye_decision_config_valid(const eye_decision_config_t *config)
     if (!(config->closed_thr > 0.0f && config->closed_thr <= 1.0f)) return false;
     if (!(config->hyst >= 0.0f && config->hyst < config->closed_thr)) return false;
     if (config->face_lost_ms == 0U || config->broken_run_fault == 0U || config->broken_clear_ms == 0U) return false;
+    /* D-020: with the gate on, the hold must end, and only after the cancel window */
+    if (config->away_cancel_ms > 0U && config->away_hold_ms <= config->away_cancel_ms) return false;
     return true;
 }
 
@@ -16,6 +18,12 @@ void eye_decision_init(eye_decision_t *d, const eye_decision_config_t *config, u
 {
     d->config = *config;
     d->eye = EYE_STATE_UNKNOWN;
+    d->closed_since_ms = now_ms;
+    d->closed_no_cancel = false;
+    d->holding = false;
+    d->hold_since_ms = now_ms;
+    d->away_cancels = 0U;
+    d->away_hold_expiries = 0U;
     d->last_ms = now_ms;
     d->face_seen_ms = now_ms;
     d->no_face_sent = false;
@@ -50,12 +58,14 @@ static eye_out_t clean_during_fault(eye_decision_t *d, uint64_t at_ms)
     d->clean_counting = false;
     d->broken_run = 0U;
     d->eye = EYE_STATE_UNKNOWN;
+    d->holding = false;
+    d->closed_no_cancel = false;
     d->face_seen_ms = at_ms;
     d->no_face_sent = false;
     return EYE_OUT_RECOVERED;
 }
 
-static eye_out_t eye_change(eye_decision_t *d, float p)
+static eye_out_t eye_change(eye_decision_t *d, float p, uint64_t at_ms)
 {
     const float open_below = d->config.closed_thr - d->config.hyst;
     eye_state_t next = d->eye;
@@ -68,7 +78,63 @@ static eye_out_t eye_change(eye_decision_t *d, float p)
     }
     if (next == d->eye) return EYE_OUT_NONE;
     d->eye = next;
-    return next == EYE_STATE_CLOSED ? EYE_OUT_CLOSED : EYE_OUT_OPEN;
+    d->closed_no_cancel = false;
+    if (next == EYE_STATE_CLOSED) {
+        d->closed_since_ms = at_ms;
+        return EYE_OUT_CLOSED;
+    }
+    return EYE_OUT_OPEN;
+}
+
+/* D-020: the body has left the driving posture (looking down at a phone, leaning). Eyes that look closed
+ * there are held back instead of starting a closure, and a closure younger than away_cancel_ms (the eyes
+ * lowered just before the body moved) is cancelled into the hold, which keeps its start. The hold ends
+ * only with an open reading; after away_hold_ms it becomes a closure that is not cancelled. A closure
+ * that already lasted away_cancel_ms (eyes closed before the head moved) keeps counting, and open eyes
+ * are always reported. So looking down can delay an alarm by at most away_hold_ms, never suppress it. */
+static eye_out_t away_frame(eye_decision_t *d, float p, uint64_t at_ms)
+{
+    const float open_below = d->config.closed_thr - d->config.hyst;
+    if (d->eye == EYE_STATE_CLOSED) {
+        if (!d->closed_no_cancel && at_ms - d->closed_since_ms < d->config.away_cancel_ms) {
+            const uint64_t start =
+                d->holding && d->hold_since_ms < d->closed_since_ms ? d->hold_since_ms : d->closed_since_ms;
+            if (at_ms - start < d->config.away_hold_ms) {
+                d->eye = EYE_STATE_OPEN;
+                d->holding = true;
+                d->hold_since_ms = start;
+                if (d->away_cancels < UINT32_MAX) d->away_cancels++;
+                return EYE_OUT_OPEN;
+            }
+            d->closed_no_cancel = true; /* the eyes have looked closed for the whole hold: keep it */
+            d->holding = false;
+            if (d->away_hold_expiries < UINT32_MAX) d->away_hold_expiries++;
+        }
+        if (p < open_below) {
+            d->eye = EYE_STATE_OPEN;
+            d->closed_no_cancel = false;
+            return EYE_OUT_OPEN;
+        }
+        return EYE_OUT_NONE;
+    }
+    if (p >= d->config.closed_thr) {
+        if (!d->holding) {
+            d->holding = true;
+            d->hold_since_ms = at_ms;
+        }
+        if (at_ms - d->hold_since_ms < d->config.away_hold_ms) return EYE_OUT_NONE;
+        d->holding = false;
+        d->eye = EYE_STATE_CLOSED;
+        d->closed_since_ms = at_ms;
+        d->closed_no_cancel = true;
+        if (d->away_hold_expiries < UINT32_MAX) d->away_hold_expiries++;
+        return EYE_OUT_CLOSED;
+    }
+    if (p < open_below && d->eye != EYE_STATE_OPEN) {
+        d->eye = EYE_STATE_OPEN;
+        return EYE_OUT_OPEN;
+    }
+    return EYE_OUT_NONE;
 }
 
 eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64_t at_ms)
@@ -84,6 +150,8 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
         if (!d->no_face_sent && at_ms - d->face_seen_ms >= d->config.face_lost_ms) {
             d->no_face_sent = true;
             d->eye = EYE_STATE_UNKNOWN; /* the next face must send a fresh OPEN or CLOSED */
+            d->holding = false;         /* ...and starts a fresh hold */
+            d->closed_no_cancel = false;
             return EYE_OUT_NO_FACE;
         }
         return EYE_OUT_NONE;
@@ -92,7 +160,13 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
     d->face_seen_ms = at_ms;
     d->no_face_sent = false;
     if (!frame->eye_ok) return EYE_OUT_NONE; /* face but eyes unreadable: hold the last state */
-    return eye_change(d, frame->p_closed);
+    if (d->config.away_cancel_ms > 0U) {
+        if (frame->p_closed < d->config.closed_thr - d->config.hyst) {
+            d->holding = false; /* an open reading ends a hold, in any posture */
+        }
+        if (frame->away) return away_frame(d, frame->p_closed, at_ms);
+    }
+    return eye_change(d, frame->p_closed, at_ms);
 }
 
 bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)
@@ -103,6 +177,8 @@ bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)
     if (!eye_decision_config_valid(&k)) return false;
     d->config = k;
     d->eye = EYE_STATE_UNKNOWN; /* the next readable frame reports the eye state under the new threshold */
+    d->holding = false;
+    d->closed_no_cancel = false;
     return true;
 }
 

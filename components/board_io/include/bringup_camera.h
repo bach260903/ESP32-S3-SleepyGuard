@@ -37,6 +37,7 @@ typedef struct {
     float pitch;
     float mouth;
     float yaw;
+    float roll_deg;
 } bringup_frame_analysis_t;
 
 /* Runs in the camera worker on each valid frame, before the frame buffer is returned. worker_index

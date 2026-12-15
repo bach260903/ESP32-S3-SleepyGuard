@@ -45,6 +45,7 @@ typedef struct {
     float pitch;       /* (nose y - eye line y) / eye distance: shrinks when the head tips forward */
     float mouth;       /* (mouth corners y - eye line y) / eye distance */
     float yaw;         /* (nose x - eye midpoint x) / eye distance: sign follows the turn */
+    float roll_deg;    /* angle of the eye line: the head tilting sideways */
 } face_eye_result_t;
 
 /* Loads the models and runs the self-tests (main task, before the camera starts). Returns true when
