@@ -26,10 +26,33 @@ def arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
+# Feature 004 bench runs: the board's own cues are also shown in this window, so a person in front of
+# the camera can glance at the screen when a beep sounds (the log is unchanged).
+CUE_HINTS = {
+    "ev=CUE_OPEN": "HIEU CHINH: MO mat, nhin camera (khoang 5 giay)",
+    "ev=CUE_CLOSE": "HIEU CHINH: NHAM mat, giu nham den khi nghe 3 bip",
+    "CALIB_DONE": "HIEU CHINH XONG: mo mat",
+    "CALIB_FAIL": "HIEU CHINH HONG: mo mat nhin camera, board se lam lai",
+}
+
+
+def echo_cue(text: str) -> None:
+    if "EVAL_CUE" in text and 'text="' in text:
+        step = text.split('text="', 1)[1].rstrip('"')
+        print("\n>>> " + step + "\n", flush=True)
+        return
+    for key, hint in CUE_HINTS.items():
+        if key in text and ("CALIB_EVENT" in text or key.startswith("CALIB_")):
+            print(f"\n>>> {hint}\n", flush=True)
+            return
+
+
 def write_line(output, raw: bytes) -> None:
     timestamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
-    output.write(f"{timestamp} | {raw.decode('utf-8', errors='replace').rstrip()}\n")
+    text = raw.decode('utf-8', errors='replace').rstrip()
+    output.write(f"{timestamp} | {text}\n")
     output.flush()
+    echo_cue(text)
 
 
 def main() -> int:
