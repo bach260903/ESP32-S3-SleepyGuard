@@ -1,0 +1,192 @@
+/* Feature 004 T014 (D-019): host tests for components/eye_calib. */
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "eye_calib.h"
+
+static int s_fail = 0;
+#define CHECK(cond, msg)                                                   \
+    do {                                                                   \
+        if (!(cond)) {                                                     \
+            printf("FAIL %s (line %d)\n", msg, __LINE__);                  \
+            s_fail++;                                                      \
+        }                                                                  \
+    } while (0)
+
+static const eye_calib_config_t CFG = {
+    1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.80f, 3U, 2000U, 1000U,
+};
+
+#define FRAME_MS 60U /* about 17 fps */
+
+/* feeds frames from t0 (inclusive) to t1 (exclusive); returns the first event seen and its time */
+static eye_calib_event_t feed(eye_calib_t *c, uint64_t t0, uint64_t t1, bool eye_ok, float p, uint64_t *ev_ms)
+{
+    for (uint64_t t = t0; t < t1; t += FRAME_MS) {
+        const eye_calib_event_t ev = eye_calib_frame(c, eye_ok, p, t);
+        if (ev != CALIB_EV_NONE) {
+            if (ev_ms) *ev_ms = t;
+            return ev;
+        }
+    }
+    return CALIB_EV_NONE;
+}
+
+/* runs one attempt from a steady face; open frames p_open, closed frames p_closed (eye_ok_closed) */
+static eye_calib_event_t attempt(eye_calib_t *c, uint64_t *t, float p_open, float p_closed, bool closed_ok)
+{
+    uint64_t at = 0;
+    eye_calib_event_t ev = feed(c, *t, *t + 3000U, true, p_open, &at);
+    if (ev != CALIB_EV_CUE_OPEN) return ev;
+    ev = feed(c, at + FRAME_MS, at + 7000U, true, p_open, &at);
+    if (ev != CALIB_EV_CUE_CLOSE) return ev;
+    ev = feed(c, at + FRAME_MS, at + 4000U, closed_ok, p_closed, &at);
+    *t = at + FRAME_MS;
+    return ev;
+}
+
+static void test_config(void)
+{
+    eye_calib_t c;
+    CHECK(eye_calib_config_valid(&CFG), "default config valid");
+    eye_calib_config_t bad = CFG;
+    bad.thr_min = 0.9f;
+    CHECK(!eye_calib_config_valid(&bad), "thr_min above thr_max");
+    bad = CFG;
+    bad.open_settle_ms = 6000U;
+    CHECK(!eye_calib_config_valid(&bad), "settle longer than the phase");
+    bad = CFG;
+    bad.max_attempts = 0U;
+    CHECK(!eye_calib_config_valid(&bad), "no attempts");
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(c.phase == CALIB_WAIT_FACE && !eye_calib_done(&c), "starts waiting for a face");
+}
+
+static void test_happy_path(void)
+{
+    eye_calib_t c;
+    eye_calib_init(&c, &CFG, 0);
+    uint64_t at = 0;
+    CHECK(feed(&c, 0, 960, true, 0.02f, &at) == CALIB_EV_NONE, "face steady for under 1 s: no cue");
+    CHECK(eye_calib_frame(&c, true, 0.02f, 1000) == CALIB_EV_CUE_OPEN, "face steady 1 s: OPEN cue");
+    CHECK(c.phase == CALIB_OPEN && c.phase_ms == 1000, "OPEN phase from the cue");
+    /* the first second after the cue is ignored: a high p there must not count */
+    feed(&c, 1060, 2000, true, 0.95f, NULL);
+    CHECK(c.n_open == 0U, "frames inside the open settle time are ignored");
+    CHECK(feed(&c, 2000, 6000, true, 0.02f, &at) == CALIB_EV_NONE, "open phase runs 5 s");
+    CHECK(eye_calib_frame(&c, true, 0.02f, 6000) == CALIB_EV_CUE_CLOSE, "5 s after the OPEN cue: CLOSE cue");
+    CHECK(c.n_open >= 60U, "about 4 s of open frames collected");
+    feed(&c, 6060, 6900, true, 0.01f, NULL); /* reaction time, still open: ignored */
+    CHECK(c.n_closed == 0U, "frames inside the closed settle time are ignored");
+    CHECK(feed(&c, 6900, 8500, true, 0.42f, &at) == CALIB_EV_NONE, "closed phase runs 2.5 s");
+    CHECK(eye_calib_frame(&c, true, 0.42f, 8500) == CALIB_EV_CUE_DONE, "2.5 s after the CLOSE cue: DONE cue");
+    CHECK(fabsf(c.median_open - 0.02f) < 1e-6f && fabsf(c.median_closed - 0.42f) < 1e-6f, "medians");
+    CHECK(fabsf(c.threshold - 0.22f) < 1e-6f && !c.used_default, "threshold = (0.02 + 0.42) / 2");
+    CHECK(c.phase == CALIB_GRACE && !eye_calib_done(&c), "grace before monitoring");
+    CHECK(feed(&c, 8560, 9500, false, 0.9f, NULL) == CALIB_EV_NONE, "no monitoring during the grace");
+    CHECK(eye_calib_frame(&c, true, 0.0f, 9500) == CALIB_EV_MONITOR, "1 s after DONE: MONITOR");
+    CHECK(eye_calib_done(&c) && eye_calib_frame(&c, true, 0.9f, 9600) == CALIB_EV_NONE, "done: no more events");
+}
+
+static void test_medians_and_clamp(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
+          "no glasses: 0.50");
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    CHECK(attempt(&c, &t, 0.0f, 0.30f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.20f) < 1e-6f,
+          "low closed level: clamped up to 0.20");
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    CHECK(attempt(&c, &t, 0.70f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.80f) < 1e-6f,
+          "high open level: clamped down to 0.80");
+    /* median, not mean: a few blinks in the open phase do not move it */
+    eye_calib_init(&c, &CFG, 0);
+    uint64_t at = 0;
+    feed(&c, 0, 3000, true, 0.05f, &at); /* OPEN cue at 1000 */
+    for (uint64_t ts = at + 1000U; ts < at + 5000U; ts += FRAME_MS) {
+        eye_calib_frame(&c, true, ((ts / FRAME_MS) % 10U) == 0U ? 1.0f : 0.05f, ts);
+    }
+    CHECK(eye_calib_frame(&c, true, 0.05f, at + 5000U) == CALIB_EV_CUE_CLOSE, "CLOSE cue after the blinks");
+    CHECK(feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.95f, NULL) == CALIB_EV_CUE_DONE, "DONE");
+    CHECK(fabsf(c.median_open - 0.05f) < 1e-6f, "blinks do not move the open median");
+}
+
+static void test_failures(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    /* eyes not closed: separation too small */
+    CHECK(attempt(&c, &t, 0.05f, 0.10f, true) == CALIB_EV_CUE_FAIL, "closed not distinct: FAIL cue");
+    CHECK(strcmp(c.fail_reason, "separation") == 0 && c.attempt == 1U, "reason separation, attempt 1");
+    CHECK(c.phase == CALIB_PAUSE, "pause after a failure");
+    uint64_t at = 0;
+    CHECK(feed(&c, t, t + 1900U, true, 0.05f, &at) == CALIB_EV_NONE, "no cue during the pause");
+    /* after the pause a steady face is needed again (1 s), then OPEN */
+    CHECK(feed(&c, t + 1900U, t + 6000U, true, 0.05f, &at) == CALIB_EV_CUE_OPEN, "next attempt starts");
+    CHECK(at >= t + 2000U + 1000U - FRAME_MS, "after pause + steady face");
+    /* closed eyes unreadable (face turned away): too few closed frames */
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    CHECK(attempt(&c, &t, 0.05f, 0.95f, false) == CALIB_EV_CUE_FAIL && strcmp(c.fail_reason, "closed_frames") == 0,
+          "no readable closed frames: FAIL closed_frames");
+    /* open eyes unreadable */
+    eye_calib_init(&c, &CFG, 0);
+    feed(&c, 0, 3000, true, 0.05f, &at); /* OPEN cue */
+    feed(&c, at + FRAME_MS, at + 5000U, false, 0.05f, NULL);
+    CHECK(eye_calib_frame(&c, false, 0.05f, at + 5000U) == CALIB_EV_CUE_CLOSE, "CLOSE cue comes on time anyway");
+    feed(&c, at + 5000U + FRAME_MS, at + 7500U, true, 0.95f, NULL);
+    CHECK(eye_calib_frame(&c, true, 0.95f, at + 7500U) == CALIB_EV_CUE_FAIL && strcmp(c.fail_reason, "open_frames") == 0,
+          "no readable open frames: FAIL open_frames");
+}
+
+static void test_give_up(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(attempt(&c, &t, 0.05f, 0.08f, true) == CALIB_EV_CUE_FAIL, "attempt 1 fails");
+    t += 2100U;
+    CHECK(attempt(&c, &t, 0.05f, 0.08f, true) == CALIB_EV_CUE_FAIL, "attempt 2 fails");
+    t += 2100U;
+    CHECK(attempt(&c, &t, 0.05f, 0.08f, true) == CALIB_EV_DEFAULT, "attempt 3 fails: DEFAULT");
+    CHECK(c.used_default && fabsf(c.threshold - 0.80f) < 1e-6f && c.attempt == 3U, "default threshold 0.80");
+    uint64_t at = 0;
+    CHECK(feed(&c, t, t + 1500U, true, 0.05f, &at) == CALIB_EV_MONITOR, "monitoring after the grace");
+    CHECK(eye_calib_done(&c), "done with the default");
+    /* restart gives a fresh budget */
+    eye_calib_restart(&c, at + 100U);
+    CHECK(c.phase == CALIB_WAIT_FACE && c.attempt == 0U && !c.used_default && !eye_calib_done(&c), "restart");
+    t = at + 200U;
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
+          "restart calibrates again");
+}
+
+static void test_face_and_time(void)
+{
+    eye_calib_t c;
+    eye_calib_init(&c, &CFG, 0);
+    feed(&c, 0, 900, true, 0.05f, NULL);
+    CHECK(eye_calib_frame(&c, false, 0.0f, 900) == CALIB_EV_NONE, "face lost while waiting");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 1000) == CALIB_EV_NONE, "steady timer restarted at 1000");
+    CHECK(feed(&c, 1060, 1960, true, 0.05f, NULL) == CALIB_EV_NONE, "still under 1 s");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 2000) == CALIB_EV_CUE_OPEN, "steady 1 s from 1000: OPEN at 2000");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 1500) == CALIB_EV_NONE && c.last_ms == 2000, "frame from the past ignored");
+}
+
+int main(void)
+{
+    test_config();
+    test_happy_path();
+    test_medians_and_clamp();
+    test_failures();
+    test_give_up();
+    test_face_and_time();
+    printf("EYE_CALIB_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
+    return s_fail ? 1 : 0;
+}

@@ -497,8 +497,46 @@ static void test_d018_face_lost(void)
     end();
 }
 
+/* ---------------------------------------------------------------- D-019: calibration cues */
+static int cue_beeps(alert_cue_t cue, uint32_t *total_ms, uint32_t *longest_on)
+{
+    int beeps = 0;
+    bool prev = false, on = false;
+    uint32_t run = 0, edge = 0;
+    *longest_on = 0;
+    uint64_t t = 0;
+    for (; t < 5000U; t++) {
+        if (!alert_cue_level(cue, t, &on, &edge)) break;
+        if (on && !prev) beeps++;
+        run = on ? run + 1U : 0U;
+        if (run > *longest_on) *longest_on = run;
+        prev = on;
+    }
+    *total_ms = (uint32_t)t;
+    return beeps;
+}
+
+static void test_d019_cues(void)
+{
+    begin("d019_cues");
+    uint32_t total = 0, longest = 0;
+    CHECK(cue_beeps(ALERT_CUE_OPEN, &total, &longest) == 1 && longest == 600U && total == 600U, "OPEN: 1 beep of 600 ms");
+    CHECK(cue_beeps(ALERT_CUE_CLOSE, &total, &longest) == 2 && longest == 150U && total == 450U, "CLOSE: 2 beeps of 150 ms");
+    CHECK(cue_beeps(ALERT_CUE_DONE, &total, &longest) == 3 && longest == 150U && total == 750U, "DONE: 3 beeps of 150 ms");
+    CHECK(cue_beeps(ALERT_CUE_FAIL, &total, &longest) == 2 && longest == 400U && total == 1000U, "FAIL: 2 beeps of 400 ms");
+    bool on = true;
+    uint32_t edge = 0;
+    CHECK(!alert_cue_level(ALERT_CUE_NONE, 0, &on, &edge), "NONE plays nothing");
+    CHECK(!alert_cue_level((alert_cue_t)42, 0, &on, &edge), "unknown cue plays nothing");
+    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 100, &on, &edge) && on && edge == 50U, "edge: 50 ms to the end of beep 1");
+    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 200, &on, &edge) && !on && edge == 100U, "edge: 100 ms to beep 2");
+    CHECK(strcmp(alert_cue_name(ALERT_CUE_DONE), "DONE") == 0, "cue name");
+    end();
+}
+
 int main(void)
 {
+    test_d019_cues();
     test_d018_face_lost();
     test_alarm_max();
     test_us1_thresholds();

@@ -214,6 +214,28 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Hệ quả:** Mở rộng logic cảnh báo của feature 002 trong spec 004 (FR-013, SC-007). Chọn phương án này
   thay vì giữ báo động liên tục khi mất mặt, và thay vì tắt hẳn như feature 002.
 
+## D-019 – Ngưỡng mắt theo người lái: hiệu chỉnh hai trạng thái khi khởi động
+- **Trạng thái:** Accepted · 2026-12-15 (người dùng chọn sau T011 của spec 004)
+- **Bối cảnh:** Đo trên board (2026-12-15, đèn phòng buổi tối): không kính đạt 98,0% ở ngưỡng cố định 0,80,
+  nhưng có kính thì mắt nhắm sau tròng kính chỉ đạt p(nhắm) khoảng 0,42, nên ở 0,80 không bắt được lần nhắm
+  nào (50%). Spike ban ngày có kính (2026-12-14) lại cần ngưỡng cao vì mắt mở lên tới 0,44. Không có ngưỡng cố
+  định nào đạt ≥ 95% trong cả hai điều kiện (0,20: tối có kính 96%, ngày có kính khoảng 92%).
+- **Quyết định:** Khi khởi động, lúc xe đang đỗ và đã thấy mặt, thiết bị hiệu chỉnh:
+  - 1 bíp dài: mở mắt tự nhiên 5 giây.
+  - 2 bíp ngắn: nhắm mắt 2 giây.
+  - 3 bíp ngắn: xong, bắt đầu giám sát 1 giây sau.
+
+  Mỗi bước bỏ qua khoảng đầu để kịp phản xạ. Ngưỡng tính theo công thức
+  `(median_mở + median_nhắm) / 2`, kẹp trong [0,20; 0,80]; độ trễ 0,10 giữ nguyên. Hiệu chỉnh hỏng (thiếu khung,
+  hoặc mở và nhắm chênh nhau dưới 0,15) thì phát tín hiệu lỗi và làm lại; sau 3 lần hỏng thì dùng ngưỡng mặc định
+  0,80 và ghi log. Trong lúc hiệu chỉnh không phát báo động. Mốc 0,75 s / 1,5 s (D-005) giữ nguyên.
+  Đổi kính hoặc ánh sáng thay đổi nhiều thì hiệu chỉnh lại khi xe đã đỗ: khởi động lại thiết bị, hoặc gõ lệnh
+  `CALIBRATE` trên bàn thử.
+- **Mô phỏng trên log thật** (loại khung dùng để hiệu chỉnh): tối có kính, ngưỡng 0,218: 96,2%; tối không kính,
+  ngưỡng 0,500: 98,1%; ngày có kính (spike), ngưỡng 0,495: ngang ngưỡng 0,80.
+- **Hệ quả:** Thêm FR-014 và SC-008 vào spec 004, và các task T014–T018. Đây là độ chính xác theo khung trên dữ liệu
+  hiện có của một người thử; chưa đủ để bảo đảm hiệu quả với nhiều người lái ngoài thực tế (D-012).
+
 ---
 
 ## Câu hỏi còn mở

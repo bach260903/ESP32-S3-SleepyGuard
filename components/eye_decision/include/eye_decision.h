@@ -54,6 +54,10 @@ bool eye_decision_config_valid(const eye_decision_config_t *config);
 void eye_decision_init(eye_decision_t *d, const eye_decision_config_t *config, uint64_t now_ms);
 /* One frame at at_ms. Returns the observation to send, or EYE_OUT_NONE (send only on change). */
 eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64_t at_ms);
+/* D-019: new closed threshold from the calibration (hysteresis unchanged). The eye state starts afresh
+ * so the next readable frame sends OPEN or CLOSED; face and garbled-frame tracking are kept. Returns
+ * false (nothing changed) when the threshold would make the config invalid. */
+bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr);
 const char *eye_out_name(eye_out_t out);
 
 #ifdef __cplusplus

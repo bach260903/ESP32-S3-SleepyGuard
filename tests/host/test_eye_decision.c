@@ -105,6 +105,25 @@ static void test_garbled(void)
     CHECK(eyes(&d, 0.1f, 2250) == EYE_OUT_RECOVERED, "recovered 1 s after the clean run restarted");
 }
 
+static void test_set_threshold(void)
+{
+    eye_decision_t d;
+    eye_decision_init(&d, &CFG, 0);
+    CHECK(eyes(&d, 0.75f, 100) == EYE_OUT_NONE, "0.75 with 0.80: inside the band, no state yet");
+    CHECK(eyes(&d, 0.05f, 150) == EYE_OUT_OPEN, "OPEN before calibration");
+    CHECK(eye_decision_set_threshold(&d, 0.22f), "calibrated threshold 0.22 accepted");
+    CHECK(d.config.closed_thr == 0.22f && d.config.hyst == 0.10f, "only the threshold changes");
+    CHECK(eyes(&d, 0.05f, 200) == EYE_OUT_OPEN, "fresh state: the next open frame sends OPEN again");
+    CHECK(eyes(&d, 0.30f, 250) == EYE_OUT_CLOSED, "0.30 >= 0.22: CLOSED");
+    CHECK(eyes(&d, 0.15f, 300) == EYE_OUT_NONE, "0.15 inside the band (0.12..0.22): stays CLOSED");
+    CHECK(eyes(&d, 0.11f, 350) == EYE_OUT_OPEN, "0.11 < 0.12: OPEN");
+    CHECK(!eye_decision_set_threshold(&d, 0.05f) && d.config.closed_thr == 0.22f, "below the hysteresis: refused");
+    /* a garbled-frame fault survives the threshold change */
+    for (int i = 0; i < 5; i++) broken(&d, 400 + i * 10);
+    CHECK(d.garbled_fault && eye_decision_set_threshold(&d, 0.5f) && d.garbled_fault, "fault kept");
+    CHECK(eyes(&d, 0.1f, 500) == EYE_OUT_NONE && eyes(&d, 0.1f, 1500) == EYE_OUT_RECOVERED, "recovery still reported");
+}
+
 static void test_time(void)
 {
     eye_decision_t d;
@@ -121,6 +140,7 @@ int main(void)
     test_face_lost();
     test_garbled();
     test_time();
+    test_set_threshold();
     printf("EYE_DECISION_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;
 }

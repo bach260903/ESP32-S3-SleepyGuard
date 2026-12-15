@@ -95,6 +95,17 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
     return eye_change(d, frame->p_closed);
 }
 
+bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)
+{
+    if (d == NULL) return false;
+    eye_decision_config_t k = d->config;
+    k.closed_thr = closed_thr;
+    if (!eye_decision_config_valid(&k)) return false;
+    d->config = k;
+    d->eye = EYE_STATE_UNKNOWN; /* the next readable frame reports the eye state under the new threshold */
+    return true;
+}
+
 const char *eye_out_name(eye_out_t out)
 {
     switch (out) {

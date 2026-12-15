@@ -88,6 +88,12 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **FR-010**: Mô hình mặt và mắt MUST được ghim phiên bản và nhúng trong firmware; mô hình mắt chỉ được huấn luyện từ dữ liệu công khai, không dùng ảnh người dùng.
 - **FR-011**: Đầu vào giả lập của feature 002 MUST vẫn dùng được ở chế độ bàn thử và MUST NOT ghi đè lỗi camera thật.
 - **FR-013**: Khi mặt mất trong lúc một đợt nhắm đang ở NGHI NGỜ hoặc BÁO ĐỘNG, hệ thống MUST chuyển KHÔNG THẤY MẶT và tắt còi ngay. Nếu mặt vẫn mất sau một khoảng cấu hình (mặc định 5 giây), hệ thống MUST phát một mẫu còi và LED riêng, khác mọi mẫu khác, tối đa 1 phút, và dừng ngay khi thấy lại mặt. Mất mặt khi mắt đang mở không gây mẫu này (D-018).
+- **FR-014**: Khi khởi động (và khi có lệnh hiệu chỉnh trên bàn thử), sau khi thấy mặt, hệ thống MUST hiệu chỉnh ngưỡng mắt theo người lái (D-019):
+  - 1 bíp dài, mở mắt 5 giây.
+  - 2 bíp, nhắm mắt 2 giây.
+  - 3 bíp, xong.
+
+  Ngưỡng là trung bình của median p(nhắm) khi mở và khi nhắm, kẹp trong [0,20; 0,80]. Hiệu chỉnh hỏng MUST phát tín hiệu lỗi và làm lại, tối đa 3 lần, rồi dùng 0,80. Trong lúc hiệu chỉnh hệ thống MUST NOT phát báo động; giám sát bắt đầu 1 giây sau 3 bíp.
 - **FR-012**: Phạm vi: ban ngày, nguồn USB, bàn thử (D-010, D-011, D-012). Cảnh báo sớm PERCLOS, phát hiện gật đầu và ngáp không thuộc feature này.
 
 ### Key Entities
@@ -107,6 +113,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **SC-004**: Chạy 125 giây mở mắt nhìn camera: 0 báo động, báo cáo camera không có khung lỗi, bộ cảnh báo không bị trễ quá 60 ms.
 - **SC-005**: Rời khung hình: KHÔNG THẤY MẶT trong vòng 2,5 giây; quay lại: thấy mặt và trạng thái tỉnh trong vòng 1 giây.
 - **SC-007**: Nhắm mắt đến BÁO ĐỘNG rồi rời khỏi khung hình: còi tắt trong 100 ms sau quan sát KHÔNG THẤY MẶT; mẫu "mất mặt sau khi nhắm" bắt đầu 5 giây ± 0,1 giây sau đó và dừng trong 100 ms khi thấy lại mặt; rời khung khi mắt mở không gây mẫu này.
+- **SC-008**: Hiệu chỉnh trên board cho ngưỡng nằm giữa mức mở và mức nhắm đo được; với ngưỡng đó, chế độ thử có nhãn đạt SC-002 cả khi đeo kính và không đeo kính. Logic hiệu chỉnh có test PC cho các trường hợp thiếu khung, chênh lệch nhỏ, mất mặt giữa chừng và hết lượt thử.
 - **SC-006**: Giả lập lỗi nạp mô hình và chuỗi khung vỡ: mẫu lỗi bắt đầu trong 100 ms sau khi chốt lỗi, có mã và nguyên nhân trong log.
 
 ## Assumptions

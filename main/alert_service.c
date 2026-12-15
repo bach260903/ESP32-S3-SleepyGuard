@@ -1,4 +1,5 @@
 /* Feature 002 alert service: alert task (state machine + outputs), logger task, bench input task.
+ * Feature 004 adds the D-019 calibration cues and the CALIBRATE bench command.
  * Serial contract: specs/002-buzzer-state-controller/contracts/serial.md. */
 #include "alert_service.h"
 
@@ -25,6 +26,7 @@ typedef struct {
     alert_source_t source;
     const char *code;
     const char *cause;
+    alert_cue_t cue; /* not NONE: a calibration cue request (D-019), not an observation */
 } alert_item_t;
 
 typedef struct {
@@ -36,6 +38,7 @@ static QueueHandle_t s_log_q;
 static atomic_uint s_valid_frames;
 static atomic_uint s_dropped_obs;
 static atomic_uint s_dropped_logs;
+static atomic_bool s_calibrate_req;
 
 static uint64_t now_ms(void)
 {
@@ -98,6 +101,8 @@ static void alert_task(void *arg)
     bool fault_log_now = false;
     bool timeout_logged = false;
     unsigned frames_at_fault = 0;
+    alert_cue_t cue = ALERT_CUE_NONE; /* D-019 calibration cue being played */
+    uint64_t cue_start = 0;
     for (;;) {
         uint64_t now = now_ms();
         /* health: the loop must keep running even when the console is not read (FR-011) */
@@ -113,14 +118,31 @@ static void alert_task(void *arg)
             max_gap = 0;
             health_last = now;
         }
-        const alert_pattern_t p = alert_pattern(&st, now);
+        alert_pattern_t p = alert_pattern(&st, now);
+        if (cue != ALERT_CUE_NONE) {
+            /* a calibration cue only plays while nothing else needs the speaker */
+            bool cue_on = false;
+            uint32_t cue_edge = 0;
+            if ((st.phase == ALERT_PHASE_AWAKE || st.phase == ALERT_PHASE_NO_FACE) &&
+                alert_cue_level(cue, now - cue_start, &cue_on, &cue_edge)) {
+                p.buzzer_on = cue_on;
+                p.led_on = cue_on;
+                const uint64_t due = now + (cue_edge ? cue_edge : 1U);
+                if (due < p.next_due_ms) {
+                    p.next_due_ms = due;
+                }
+            } else {
+                cue = ALERT_CUE_NONE;
+            }
+        }
         if (!out_known || p.buzzer_on != out_buzzer || p.led_on != out_led) {
             alert_output_set(p.buzzer_on, p.led_on);
             out_buzzer = p.buzzer_on;
             out_led = p.led_on;
             out_known = true;
-            alog("ALERT_OUTPUT phase=%s buzzer=%d led=%d muted=%d at_ms=%llu", alert_phase_name(st.phase),
-                 p.buzzer_on ? 1 : 0, p.led_on ? 1 : 0, st.muted_episode ? 1 : 0, (unsigned long long)now);
+            alog("ALERT_OUTPUT phase=%s buzzer=%d led=%d muted=%d at_ms=%llu cue=%s", alert_phase_name(st.phase),
+                 p.buzzer_on ? 1 : 0, p.led_on ? 1 : 0, st.muted_episode ? 1 : 0, (unsigned long long)now,
+                 alert_cue_name(cue));
         }
         if (st.phase == ALERT_PHASE_CAMERA_FAULT && (fault_log_now || now - last_fault_log >= cfg.fault_repeat_ms)) {
             fault_log_now = false;
@@ -131,7 +153,18 @@ static void alert_task(void *arg)
         const uint64_t wait = p.next_due_ms > now ? p.next_due_ms - now : 1U;
         alert_item_t item;
         const TickType_t wait_ticks = pdMS_TO_TICKS(wait) > 0 ? pdMS_TO_TICKS(wait) : 1;
-        if (xQueueReceive(s_obs_q, &item, wait_ticks) == pdTRUE) {
+        const bool got = xQueueReceive(s_obs_q, &item, wait_ticks) == pdTRUE;
+        if (got && item.cue != ALERT_CUE_NONE) {
+            /* D-019 calibration cue: played only while nothing else needs the speaker */
+            now = now_ms();
+            const bool can_play = st.phase == ALERT_PHASE_AWAKE || st.phase == ALERT_PHASE_NO_FACE;
+            if (can_play) {
+                cue = item.cue;
+                cue_start = now;
+            }
+            alog("ALERT_CUE cue=%s result=%s phase=%s at_ms=%llu", alert_cue_name(item.cue),
+                 can_play ? "playing" : "skipped", alert_phase_name(st.phase), (unsigned long long)now);
+        } else if (got) {
             now = now_ms();
             const alert_observation_t obs = {item.kind, now, item.source, item.code, item.cause};
             alert_transition_t t = {false, st.phase, st.phase, "none"};
@@ -196,6 +229,12 @@ static void handle_command(const char *cmd)
         {"FACE LOST", ALERT_OBS_NO_FACE},       {"ALERT ACK", ALERT_OBS_ACK},
         {"CAMERA FAULT", ALERT_OBS_CAMERA_FAULT}, {"CAMERA RECOVERED", ALERT_OBS_CAMERA_RECOVERED},
     };
+    if (strcmp(cmd, "CALIBRATE") == 0) {
+        /* D-019 bench command: the detect service restarts the eye calibration */
+        atomic_store(&s_calibrate_req, true);
+        alog("MOCK_INPUT result=accepted kind=CALIBRATE at_ms=%llu", (unsigned long long)now_ms());
+        return;
+    }
     for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
         if (strcmp(cmd, table[i].text) == 0) {
             if (table[i].kind == ALERT_OBS_CAMERA_FAULT) {
@@ -249,10 +288,26 @@ static void input_task(void *arg)
 /* ---------------------------------------------------------------- public */
 void alert_service_post(alert_obs_kind_t kind, alert_source_t source, const char *code, const char *cause)
 {
-    const alert_item_t item = {kind, source, code, cause};
+    const alert_item_t item = {kind, source, code, cause, ALERT_CUE_NONE};
     if (s_obs_q == NULL || xQueueSend(s_obs_q, &item, 0) != pdTRUE) {
         atomic_fetch_add(&s_dropped_obs, 1U);
     }
+}
+
+void alert_service_cue(alert_cue_t cue)
+{
+    if (cue == ALERT_CUE_NONE) {
+        return;
+    }
+    const alert_item_t item = {ALERT_OBS_OPEN, ALERT_SRC_CAMERA, NULL, NULL, cue};
+    if (s_obs_q == NULL || xQueueSend(s_obs_q, &item, 0) != pdTRUE) {
+        atomic_fetch_add(&s_dropped_obs, 1U);
+    }
+}
+
+bool alert_service_take_calibrate_request(void)
+{
+    return atomic_exchange(&s_calibrate_req, false);
 }
 
 void alert_service_note_valid_frame(void)

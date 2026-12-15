@@ -115,7 +115,7 @@ def main() -> int:
             if new == 0 and buzzer == 1 and pending_off is not None:
                 off_lat.append(at - pending_off)
                 pending_off = None
-            if new == 1 and muted_since is not None:
+            if new == 1 and muted_since is not None and e.get("cue", "NONE") == "NONE":
                 beeps_after_ack += 1
             if new == 1 and fault_start is not None and e.get("phase") == "CAMERA_FAULT":
                 fault_on_lat.append(at - fault_start)
@@ -168,8 +168,8 @@ def main() -> int:
                 lost_at = None
             elif e.get("from") == "NO_FACE":
                 lost_at = None
-        elif e["tag"] == "ALERT_OUTPUT" and e.get("phase") == "NO_FACE":
-            loud_no_face += int(e["buzzer"]) == 1
+        elif e["tag"] == "ALERT_OUTPUT" and e.get("phase") == "NO_FACE" and e.get("cue", "NONE") == "NONE":
+            loud_no_face += int(e["buzzer"]) == 1  # D-019 calibration cues may play in NO_FACE
     check(loud_no_face == 0, f"NO_FACE is silent (buzzer=1 edges seen {loud_no_face})")
     if lost_delays:
         check(all(5000 <= d <= 5000 + tol for d in lost_delays), f"face-lost pattern after ms={lost_delays} "

@@ -284,6 +284,49 @@ alert_pattern_t alert_pattern(const alert_state_t *state, uint64_t now_ms)
     return p;
 }
 
+/* ---- D-019 calibration cues: n beeps of on_ms with off_ms between them ---- */
+static bool cue_shape(alert_cue_t cue, uint32_t *n, uint32_t *on_ms, uint32_t *off_ms)
+{
+    switch (cue) {
+    case ALERT_CUE_OPEN: *n = 1U; *on_ms = 600U; *off_ms = 0U; return true;
+    case ALERT_CUE_CLOSE: *n = 2U; *on_ms = 150U; *off_ms = 150U; return true;
+    case ALERT_CUE_DONE: *n = 3U; *on_ms = 150U; *off_ms = 150U; return true;
+    case ALERT_CUE_FAIL: *n = 2U; *on_ms = 400U; *off_ms = 200U; return true;
+    default: return false;
+    }
+}
+
+bool alert_cue_level(alert_cue_t cue, uint64_t since_ms, bool *on, uint32_t *next_edge_in_ms)
+{
+    uint32_t n = 0U, on_ms = 0U, off_ms = 0U;
+    *on = false;
+    *next_edge_in_ms = 0U;
+    if (!cue_shape(cue, &n, &on_ms, &off_ms)) {
+        return false;
+    }
+    const uint64_t period = (uint64_t)on_ms + off_ms;
+    const uint64_t total = period * n - off_ms; /* no gap after the last beep */
+    if (since_ms >= total) {
+        return false;
+    }
+    const uint64_t ph = since_ms % period;
+    *on = ph < on_ms;
+    *next_edge_in_ms = (uint32_t)(*on ? on_ms - ph : period - ph);
+    return true;
+}
+
+const char *alert_cue_name(alert_cue_t cue)
+{
+    switch (cue) {
+    case ALERT_CUE_NONE: return "NONE";
+    case ALERT_CUE_OPEN: return "OPEN";
+    case ALERT_CUE_CLOSE: return "CLOSE";
+    case ALERT_CUE_DONE: return "DONE";
+    case ALERT_CUE_FAIL: return "FAIL";
+    default: return "UNKNOWN";
+    }
+}
+
 const char *alert_phase_name(alert_phase_t phase)
 {
     switch (phase) {

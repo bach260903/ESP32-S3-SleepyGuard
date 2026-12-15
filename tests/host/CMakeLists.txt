@@ -26,3 +26,8 @@ target_include_directories(eye_decision PUBLIC ../../components/eye_decision/inc
 add_executable(test_eye_decision test_eye_decision.c)
 target_link_libraries(test_eye_decision PRIVATE eye_decision)
 add_test(NAME eye_decision COMMAND test_eye_decision)
+add_library(eye_calib STATIC ../../components/eye_calib/eye_calib.c)
+target_include_directories(eye_calib PUBLIC ../../components/eye_calib/include)
+add_executable(test_eye_calib test_eye_calib.c)
+target_link_libraries(test_eye_calib PRIVATE eye_calib m)
+add_test(NAME eye_calib COMMAND test_eye_calib)

@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "bringup_camera.h"
+#include "eye_calib.h"
 
 /* Main task, after alert_service_start and before the camera starts: loads the models (DETECT_READY),
  * registers the frame analyzer, and posts CAMERA_FAULT DETECTOR_INIT when a model is not usable. */
@@ -16,6 +17,9 @@ bool detect_service_start(void);
 /* The frame analyzer registered with the camera worker (face_eye on each valid frame). */
 void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigned height, unsigned worker_index,
                                   bringup_frame_analysis_t *out);
+
+/* D-019 calibration settings from bringup_config.h (shared with the eval mode). */
+const eye_calib_config_t *detect_service_calib_config(void);
 
 /* Supervisor, for each FRAME event while the camera is RUNNING. */
 void detect_service_on_frame(const bringup_camera_event_t *event);

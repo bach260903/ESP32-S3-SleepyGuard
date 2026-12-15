@@ -91,6 +91,20 @@ typedef struct {
     uint64_t next_due_ms; /* next output edge, never more than tick_ms ahead */
 } alert_pattern_t;
 
+/* Feature 004, D-019: one-off calibration cues, played by the alert task while AWAKE or NO_FACE. */
+typedef enum {
+    ALERT_CUE_NONE = 0,
+    ALERT_CUE_OPEN,  /* 1 long beep: open the eyes */
+    ALERT_CUE_CLOSE, /* 2 short beeps: close the eyes */
+    ALERT_CUE_DONE,  /* 3 short beeps: calibrated */
+    ALERT_CUE_FAIL,  /* 2 long beeps: this attempt failed */
+} alert_cue_t;
+
+/* Level of a cue since_ms after it started (buzzer and LED together). Returns false once the cue is
+ * over (and for unknown cues); *next_edge_in_ms is the time to the next level change. */
+bool alert_cue_level(alert_cue_t cue, uint64_t since_ms, bool *on, uint32_t *next_edge_in_ms);
+const char *alert_cue_name(alert_cue_t cue);
+
 bool alert_config_valid(const alert_config_t *config);
 void alert_init(alert_state_t *state, const alert_config_t *config, uint64_t now_ms);
 

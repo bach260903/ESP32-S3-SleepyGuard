@@ -1,0 +1,2 @@
+# T014 green: components/eye_calib/eye_calib.c (gcc 13.3.0, -Wall -Wextra -Werror -Wshadow -Wconversion -Wdouble-promotion; also ASan/UBSan: PASS)
+EYE_CALIB_TESTS PASS failures=0

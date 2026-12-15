@@ -6,11 +6,12 @@ Cue runs (US1/US2): per cue segment the alert transitions on the board clock, th
   - O and '-' segments (eyes open, from 2 s after the cue) must have no ALARM (false alarm),
   - D (looking down, eyes open), S (short closure) and N (face out of the frame) are reported.
 Eval runs (US3): per-frame accuracy by label (balanced accuracy at the firmware threshold and the best
-threshold), face rate and frame rate.
+threshold), face rate and frame rate. With a D-019 calibration in the log (CALIB_DONE), the eval is scored
+at the calibrated threshold and, for comparison, at the fixed 0.80.
 DETECT_REPORT lines give the frame rate with a face in view (SC-001) and the face rate.
 Text only: the logs hold numbers, never image data (D-009).
 
-Usage: python check_detect_log.py <log> [--min-fps 10] [--threshold 0.80]
+Usage: python check_detect_log.py <log> [--min-fps 10] [--threshold <fixed threshold>]
 """
 
 import argparse
@@ -39,7 +40,8 @@ def parse(path):
         text = m.group(2)
         tag = None
         for t in ("SCENARIO_CUE", "ALERT_STATE", "ALERT_OBS", "ALERT_OUTPUT", "DETECT_REPORT", "DETECT_READY",
-                  "EYE_DECISION", "EVAL_FRAME", "EVAL_CUE", "EVAL_DONE", "ALERT_ALARM_TIMEOUT", "ALERT_FAULT"):
+                  "EYE_DECISION", "EVAL_FRAME", "EVAL_CUE", "EVAL_DONE", "ALERT_ALARM_TIMEOUT", "ALERT_FAULT",
+                  "CALIB_DONE", "CALIB_FAIL", "CALIB_MONITOR", "CALIB_EVENT"):
             i = text.find(t + " ")
             if i >= 0 or text.endswith(t):
                 tag = t
@@ -64,12 +66,24 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("log")
     ap.add_argument("--min-fps", type=float, default=10.0, help="frame rate needed with a face in view (SC-001)")
-    ap.add_argument("--threshold", type=float, default=0.80)
+    ap.add_argument("--threshold", type=float, default=None,
+                    help="fixed threshold; default: the calibrated one from CALIB_DONE, else 0.80")
     ap.add_argument("--grace-ms", type=int, default=2000, help="ignored after each cue (reaction time)")
     ap.add_argument("--from-ms", type=int, default=0, help="eval runs: score frames from this board time on")
     a = ap.parse_args()
     rows = parse(a.log)
     ok = True
+    calib = [r for r in rows if r["tag"] == "CALIB_DONE"]
+    fails = [r for r in rows if r["tag"] == "CALIB_FAIL"]
+    for f in fails:
+        print(f"INFO calibration attempt {f.get('attempt')} failed: reason={f.get('reason')} "
+              f"med_open={f.get('med_open')} med_closed={f.get('med_closed')}")
+    if calib:
+        cd = calib[-1]
+        print(f"CALIB thr={cd.get('thr')} med_open={cd.get('med_open')} med_closed={cd.get('med_closed')} "
+              f"n_open={cd.get('n_open')} n_closed={cd.get('n_closed')} attempts={cd.get('attempts')} default={cd.get('default')}")
+    if a.threshold is None:
+        a.threshold = float(calib[-1]["thr"]) if calib else 0.80
 
     def check(cond, text):
         nonlocal ok
@@ -174,9 +188,11 @@ def main() -> int:
             return 0.5 * (tn / len(o) + tp / len(c)), len(o), len(c)
 
         acc, no, nc = bal_acc(a.threshold)
-        best = max((bal_acc(t / 100.0)[0], t / 100.0) for t in range(30, 96, 2))
-        check(acc >= 0.95, f"balanced accuracy at {a.threshold:.2f}: {100 * acc:.1f}% (open {no}, closed {nc} frames; "
+        best = max((bal_acc(t / 100.0)[0], t / 100.0) for t in range(10, 96, 2))
+        check(acc >= 0.95, f"balanced accuracy at {a.threshold:.3f}: {100 * acc:.1f}% (open {no}, closed {nc} frames; "
                            f"best {100 * best[0]:.1f}% at {best[1]:.2f})")
+        if abs(a.threshold - 0.80) > 1e-6:
+            print(f"INFO for comparison, fixed 0.80: {100 * bal_acc(0.80)[0]:.1f}%")
         check(100.0 * face / max(1, len(lab_frames)) >= 98.0, "face found in >= 98% of the labelled frames")
     print("DETECT_CHECK", "PASS" if ok else "FAIL")
     return 0 if ok else 1

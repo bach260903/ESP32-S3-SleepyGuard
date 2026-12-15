@@ -93,6 +93,21 @@
 #define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */
 #define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
 
+/* Feature 004, D-019: two-state eye calibration at start-up (components/eye_calib) */
+#define CALIB_FACE_STEADY_MS 1000U   /* eyes readable this long before the first cue */
+#define CALIB_OPEN_MS 5000U          /* 1 long beep: eyes open */
+#define CALIB_OPEN_SETTLE_MS 1000U   /* not used for the median: reaction time */
+#define CALIB_CLOSED_MS 2500U        /* 2 beeps: eyes closed (about 2 s after reacting), then 3 beeps */
+#define CALIB_CLOSED_SETTLE_MS 900U
+#define CALIB_MIN_OPEN_FRAMES 20U
+#define CALIB_MIN_CLOSED_FRAMES 8U
+#define CALIB_MIN_SEPARATION 0.15f   /* median closed - median open needed */
+#define CALIB_THR_MIN 0.20f
+#define CALIB_THR_MAX 0.80f
+#define CALIB_MAX_ATTEMPTS 3U        /* then EYE_CLOSED_THRESHOLD is used */
+#define CALIB_RETRY_PAUSE_MS 2000U
+#define CALIB_GRACE_MS 1000U         /* monitoring starts this long after the 3 beeps */
+
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES
 #define BRINGUP_FLASH_EXPECTED_BYTES (16U * 1024U * 1024U)

@@ -1,0 +1,19 @@
+# T015 red: group d019_cues against a stub alert_cue_level (gcc 13.3.0)
+FAIL [d019_cues] OPEN: 1 beep of 600 ms (line 523)
+FAIL [d019_cues] CLOSE: 2 beeps of 150 ms (line 524)
+FAIL [d019_cues] DONE: 3 beeps of 150 ms (line 525)
+FAIL [d019_cues] FAIL: 2 beeps of 400 ms (line 526)
+FAIL [d019_cues] edge: 50 ms to the end of beep 1 (line 531)
+FAIL [d019_cues] edge: 100 ms to beep 2 (line 532)
+FAIL [d019_cues] cue name (line 533)
+GROUP_FAIL d019_cues
+GROUP_PASS d018_face_lost
+GROUP_PASS alarm_max_1min
+GROUP_PASS us1_thresholds
+GROUP_PASS us1_episode_open
+GROUP_PASS us1_ack
+GROUP_PASS us1_time
+GROUP_PASS us1_patterns
+GROUP_PASS us2_fault
+GROUP_PASS us3_no_face
+ALERT_LOGIC_TESTS FAIL failures=7

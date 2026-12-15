@@ -33,6 +33,14 @@
 - [ ] T010 [US3] `main/detect_eval.c` (Kconfig `BRINGUP_DETECT_EVAL`): lịch mở/nhắm có tín hiệu loa, log `EVAL_CUE` / `EVAL_FRAME` / `EVAL_DONE`, không khởi động `alert_service`; `tools/check_detect_log.py` tính FPS, tỉ lệ thấy mặt, độ chính xác cân bằng và ngưỡng tốt nhất.
 - [ ] T011 [US3] Board: người thử đeo kính và không đeo kính chạy chế độ có nhãn; lưu `05-us3-eval-*` (SC-002); kiểm tra log không có byte ảnh.
 
+## Phase 5b: D-019 — hiệu chỉnh ngưỡng theo người lái (thêm 2026-12-15 sau T011)
+
+- [ ] T014 Viết test đỏ `tests/host/test_eye_calib.c` (đủ khung → ngưỡng = (median mở + median nhắm)/2 kẹp [0,20; 0,80]; bỏ khoảng phản xạ; thiếu khung / chênh < 0,15 → hỏng và làm lại; 3 lần hỏng → 0,80; mất mặt lúc chờ; thời gian lùi); cài `components/eye_calib`; test xanh; lưu `reports/004-detect/07-calib-red.txt`, `07-calib-green.txt`.
+- [ ] T015 Tín hiệu bíp hiệu chỉnh trong bộ cảnh báo: mẫu thuần trong `alert_logic` (1 bíp dài, 2 bíp, 3 bíp, lỗi) có test PC; `alert_service_cue()` chỉ phát khi TỈNH hoặc KHÔNG THẤY MẶT.
+- [ ] T016 `detect_service`: hiệu chỉnh khi khởi động và theo lệnh `CALIBRATE`; không gửi MỞ/NHẮM cho bộ cảnh báo trước khi xong; log `CALIB_*`; dùng ngưỡng hiệu chỉnh cho `eye_decision`.
+- [ ] T017 Chế độ thử có nhãn: hiệu chỉnh trước các vòng mở/nhắm; `check_detect_log.py` chấm theo ngưỡng hiệu chỉnh trong log.
+- [ ] T018 Board: chế độ thử có nhãn có kính và không kính với hiệu chỉnh (SC-002, SC-008); lưu `08-calib-eval-*`.
+
 ## Phase 6: Polish
 
 - [ ] T012 Bài 125 s bản thường, mở mắt nhìn camera: 0 báo động, 0 khung lỗi, `ALERT_HEALTH` ≤ 60 ms, `DETECT_REPORT` ≥ 10 FPS; lưu `06-final-*` (SC-004).

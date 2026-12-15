@@ -7,6 +7,7 @@
 #include "bringup_config.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "eye_calib.h"
 #include "eye_decision.h"
 #include "face_eye.h"
 
@@ -15,6 +16,8 @@ static const char *TAG = "detect";
 static bool s_detect_ok;
 static const char *s_init_cause = "not_started";
 static eye_decision_t s_decision;
+static eye_calib_t s_calib;       /* D-019 */
+static bool s_monitoring;         /* calibration finished: OPEN/CLOSED go to the alert service */
 static unsigned s_worker_seen; /* camera worker task only */
 
 /* report window (supervisor task only) */
@@ -26,6 +29,12 @@ static struct {
 
 static const eye_decision_config_t EYE_CFG = {
     EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT, EYE_BROKEN_CLEAR_MS,
+};
+
+static const eye_calib_config_t CALIB_CFG = {
+    CALIB_FACE_STEADY_MS, CALIB_OPEN_MS, CALIB_OPEN_SETTLE_MS, CALIB_CLOSED_MS, CALIB_CLOSED_SETTLE_MS,
+    CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES, CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX,
+    EYE_CLOSED_THRESHOLD, CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS,
 };
 
 /* camera worker context: runs before esp_camera_fb_return */
@@ -70,6 +79,12 @@ bool detect_service_start(void)
         s_init_cause = "eye_config";
     }
     eye_decision_init(&s_decision, &EYE_CFG, 0);
+    eye_calib_init(&s_calib, &CALIB_CFG, 0);
+    s_monitoring = false;
+    if (!eye_calib_config_valid(&CALIB_CFG)) {
+        ESP_LOGE(TAG, "CALIB_CONFIG invalid: monitoring with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
+        s_monitoring = true;
+    }
     bringup_camera_set_analyzer(detect_service_analyze_frame);
     if (!s_detect_ok) {
         post_detector_fault(); /* fault pattern at once; the camera keeps running for diagnostics */
@@ -88,6 +103,44 @@ static void post_obs(eye_out_t out)
         break;
     case EYE_OUT_RECOVERED: alert_service_post(ALERT_OBS_CAMERA_RECOVERED, ALERT_SRC_CAMERA, NULL, NULL); break;
     default: break;
+    }
+}
+
+const eye_calib_config_t *detect_service_calib_config(void)
+{
+    return &CALIB_CFG;
+}
+
+static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
+{
+    const eye_calib_t *c = &s_calib;
+    switch (ev) {
+    case CALIB_EV_CUE_OPEN: alert_service_cue(ALERT_CUE_OPEN); break;
+    case CALIB_EV_CUE_CLOSE: alert_service_cue(ALERT_CUE_CLOSE); break;
+    case CALIB_EV_CUE_DONE: alert_service_cue(ALERT_CUE_DONE); break;
+    case CALIB_EV_CUE_FAIL:
+    case CALIB_EV_DEFAULT: alert_service_cue(ALERT_CUE_FAIL); break;
+    default: break;
+    }
+    if (ev == CALIB_EV_CUE_OPEN || ev == CALIB_EV_CUE_CLOSE) {
+        ESP_LOGI(TAG, "CALIB_EVENT ev=%s attempt=%u at_ms=%llu", eye_calib_event_name(ev), (unsigned)c->attempt + 1U,
+                 (unsigned long long)at_ms);
+    } else if (ev == CALIB_EV_CUE_FAIL) {
+        ESP_LOGW(TAG, "CALIB_FAIL reason=%s med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempt=%u at_ms=%llu",
+                 c->fail_reason, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
+                 (unsigned)c->n_closed, (unsigned)c->attempt, (unsigned long long)at_ms);
+    } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
+        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d reason=%s at_ms=%llu",
+                 (double)c->threshold, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
+                 (unsigned)c->n_closed, (unsigned)c->attempt, c->used_default ? 1 : 0,
+                 c->used_default ? c->fail_reason : "ok", (unsigned long long)at_ms);
+    } else if (ev == CALIB_EV_MONITOR) {
+        if (!eye_decision_set_threshold(&s_decision, c->threshold)) {
+            ESP_LOGE(TAG, "CALIB_THRESHOLD refused thr=%.3f, keeping %.3f", (double)c->threshold,
+                     (double)s_decision.config.closed_thr);
+        }
+        s_monitoring = true;
+        ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f at_ms=%llu", (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
     }
 }
 
@@ -112,20 +165,34 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
     if (!s_detect_ok) {
         return; /* DETECTOR_INIT stays active: no eye decisions from an unusable model */
     }
+    if (alert_service_take_calibrate_request()) {
+        eye_calib_restart(&s_calib, event->at_ms); /* D-019 bench command: calibrate again (parked) */
+        s_monitoring = false;
+        ESP_LOGI(TAG, "CALIB_START reason=command at_ms=%llu", (unsigned long long)event->at_ms);
+    }
+    if (!s_monitoring) {
+        calib_event(eye_calib_frame(&s_calib, a->eye_ok && !a->broken, a->p_closed, event->at_ms), event->at_ms);
+    }
     const eye_frame_t f = {a->broken, a->face, a->eye_ok, a->p_closed};
     const eye_out_t out = eye_decision_frame(&s_decision, &f, event->at_ms);
     if (out != EYE_OUT_NONE) {
-        post_obs(out);
-        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f at_ms=%llu", eye_out_name(out),
-                 (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0, (double)a->eye_dist_px,
-                 (unsigned long long)event->at_ms);
+        /* before the calibration ends only NO_FACE and camera faults reach the alert: no eye alarm yet */
+        const bool forward = s_monitoring || (out != EYE_OUT_OPEN && out != EYE_OUT_CLOSED);
+        if (forward) {
+            post_obs(out);
+        }
+        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f forwarded=%d at_ms=%llu",
+                 eye_out_name(out), (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0,
+                 (double)a->eye_dist_px, forward ? 1 : 0, (unsigned long long)event->at_ms);
     }
 }
 
 void detect_service_camera_recovered(uint64_t at_ms)
 {
-    /* the camera was restarted: forget the old eye state and any garbled-frame run */
+    /* the camera was restarted: forget the old eye state and any garbled-frame run, keep the threshold */
+    const float thr = s_decision.config.closed_thr;
     eye_decision_init(&s_decision, &EYE_CFG, at_ms);
+    (void)eye_decision_set_threshold(&s_decision, thr);
     if (!s_detect_ok) {
         post_detector_fault(); /* a camera recovery does not repair the models */
     }
@@ -141,6 +208,8 @@ void detect_service_report(uint64_t at_ms)
              elapsed ? 1000.0 * s_win.analyzed / (double)elapsed : 0.0,
              s_win.analyzed ? (double)(s_win.ms_sum / (float)s_win.analyzed) : 0.0, (double)s_win.ms_max,
              s_detect_ok ? 1 : 0, (unsigned long long)at_ms);
+    ESP_LOGI(TAG, "DETECT_STATE monitoring=%d calib=%s thr=%.3f at_ms=%llu", s_monitoring ? 1 : 0,
+             eye_calib_phase_name(s_calib.phase), (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
     s_win.frames = 0U;
     s_win.analyzed = 0U;
     s_win.face = 0U;

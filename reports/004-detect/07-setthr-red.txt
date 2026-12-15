@@ -1,0 +1,9 @@
+# T016 red: eye_decision_set_threshold test against a stub (gcc 13.3.0)
+FAIL calibrated threshold 0.22 accepted (line 114)
+FAIL only the threshold changes (line 115)
+FAIL fresh state: the next open frame sends OPEN again (line 116)
+FAIL 0.30 >= 0.22: CLOSED (line 117)
+FAIL 0.11 < 0.12: OPEN (line 119)
+FAIL below the hysteresis: refused (line 120)
+FAIL fault kept (line 123)
+EYE_DECISION_TESTS FAIL failures=7
