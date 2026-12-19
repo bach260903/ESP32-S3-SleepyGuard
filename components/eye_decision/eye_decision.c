@@ -1,6 +1,8 @@
 /* Feature 004: per-frame face/eye results -> alert observations. See include/eye_decision.h. */
 #include "eye_decision.h"
 
+#define EYE_HOLD_FORGET_MS 60000U /* D-020: a hold is forgotten after the face has been gone this long */
+
 #include <stddef.h>
 
 bool eye_decision_config_valid(const eye_decision_config_t *config)
@@ -96,6 +98,12 @@ static eye_out_t away_frame(eye_decision_t *d, float p, uint64_t at_ms)
 {
     const float open_below = d->config.closed_thr - d->config.hyst;
     if (d->eye == EYE_STATE_CLOSED) {
+        if (p < open_below) {
+            /* the eyes opened: a plain OPEN, not a cancel (a blink that ends on an away frame) */
+            d->eye = EYE_STATE_OPEN;
+            d->closed_no_cancel = false;
+            return EYE_OUT_OPEN;
+        }
         if (!d->closed_no_cancel && at_ms - d->closed_since_ms < d->config.away_cancel_ms) {
             const uint64_t start =
                 d->holding && d->hold_since_ms < d->closed_since_ms ? d->hold_since_ms : d->closed_since_ms;
@@ -109,11 +117,6 @@ static eye_out_t away_frame(eye_decision_t *d, float p, uint64_t at_ms)
             d->closed_no_cancel = true; /* the eyes have looked closed for the whole hold: keep it */
             d->holding = false;
             if (d->away_hold_expiries < UINT32_MAX) d->away_hold_expiries++;
-        }
-        if (p < open_below) {
-            d->eye = EYE_STATE_OPEN;
-            d->closed_no_cancel = false;
-            return EYE_OUT_OPEN;
         }
         return EYE_OUT_NONE;
     }
@@ -137,6 +140,24 @@ static eye_out_t away_frame(eye_decision_t *d, float p, uint64_t at_ms)
     return EYE_OUT_NONE;
 }
 
+/* D-020: a hold that has run out becomes a closure on any frame: eyes unreadable, a reading in the
+ * hysteresis band, a posture flicker or a short face gap cannot stretch it, only an open reading ends it */
+static bool hold_expired(const eye_decision_t *d, uint64_t at_ms)
+{
+    return d->config.away_cancel_ms > 0U && d->holding && d->eye != EYE_STATE_CLOSED &&
+           at_ms - d->hold_since_ms >= d->config.away_hold_ms;
+}
+
+static eye_out_t hold_to_closed(eye_decision_t *d, uint64_t at_ms)
+{
+    d->holding = false;
+    d->eye = EYE_STATE_CLOSED;
+    d->closed_since_ms = at_ms;
+    d->closed_no_cancel = true;
+    if (d->away_hold_expiries < UINT32_MAX) d->away_hold_expiries++;
+    return EYE_OUT_CLOSED;
+}
+
 eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64_t at_ms)
 {
     if (d == NULL || frame == NULL || at_ms < d->last_ms) return EYE_OUT_NONE;
@@ -150,19 +171,27 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
         if (!d->no_face_sent && at_ms - d->face_seen_ms >= d->config.face_lost_ms) {
             d->no_face_sent = true;
             d->eye = EYE_STATE_UNKNOWN; /* the next face must send a fresh OPEN or CLOSED */
-            d->holding = false;         /* ...and starts a fresh hold */
             d->closed_no_cancel = false;
-            return EYE_OUT_NO_FACE;
+            return EYE_OUT_NO_FACE;     /* a hold is kept: the face may come back with the eyes still closed */
+        }
+        if (!d->no_face_sent && hold_expired(d, at_ms)) return hold_to_closed(d, at_ms);
+        if (d->no_face_sent && d->holding && at_ms - d->face_seen_ms >= EYE_HOLD_FORGET_MS) {
+            d->holding = false; /* gone a long time: a returning driver starts a fresh hold */
         }
         return EYE_OUT_NONE;
     }
 
     d->face_seen_ms = at_ms;
     d->no_face_sent = false;
-    if (!frame->eye_ok) return EYE_OUT_NONE; /* face but eyes unreadable: hold the last state */
+    if (!frame->eye_ok) {
+        if (hold_expired(d, at_ms)) return hold_to_closed(d, at_ms);
+        return EYE_OUT_NONE; /* face but eyes unreadable: hold the last state */
+    }
     if (d->config.away_cancel_ms > 0U) {
         if (frame->p_closed < d->config.closed_thr - d->config.hyst) {
             d->holding = false; /* an open reading ends a hold, in any posture */
+        } else if (hold_expired(d, at_ms)) {
+            return hold_to_closed(d, at_ms);
         }
         if (frame->away) return away_frame(d, frame->p_closed, at_ms);
     }

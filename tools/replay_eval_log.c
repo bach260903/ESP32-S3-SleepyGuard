@@ -1,15 +1,17 @@
 /* Feature 004, D-020: replays a recorded eval run (EVAL_FRAME lines, numbers only) through the real C code
  * of the firmware with the settings of main/bringup_config.h: eye_calib (threshold and posture baseline
- * from the calibration frames), posture_gate, eye_decision (with the posture gate) and alert_logic.
+ * from the calibration frames), posture_gate, eye_decision (with the posture gate), alert_logic and the
+ * feature 005 drowsiness monitor (EVAL_DROWSY lines).
  * Prints the log again with pose= on each frame after the calibration and the EVAL_EYE / EVAL_ALERT lines
  * that the eval build of today logs on the board, so tools/check_detect_log.py can score an older run as
  * the firmware of today would have run it. Bench analysis only, not part of the firmware.
  *
  * Build and run from the repository root (any C11 host compiler):
  *   gcc -std=c11 -O1 -Imain -Icomponents/alert_logic/include -Icomponents/eye_calib/include
- *       -Icomponents/eye_decision/include -Icomponents/posture_gate/include tools/replay_eval_log.c
- *       components/alert_logic/alert_logic.c components/eye_calib/eye_calib.c
- *       components/eye_decision/eye_decision.c components/posture_gate/posture_gate.c -lm -o build/replay_eval_log
+ *       -Icomponents/eye_decision/include -Icomponents/posture_gate/include -Icomponents/drowsy_monitor/include
+ *       tools/replay_eval_log.c components/alert_logic/alert_logic.c components/eye_calib/eye_calib.c
+ *       components/eye_decision/eye_decision.c components/posture_gate/posture_gate.c
+ *       components/drowsy_monitor/drowsy_monitor.c -lm -o build/replay_eval_log
  *   build/replay_eval_log 1 < reports/004-detect/10-posture-2.log > build/replay.log   (1 gate on, 0 off)
  *   python tools/check_detect_log.py build/replay.log */
 #include <stdbool.h>
@@ -20,6 +22,7 @@
 
 #include "alert_logic.h"
 #include "bringup_config.h"
+#include "drowsy_monitor.h"
 #include "eye_calib.h"
 #include "eye_decision.h"
 #include "posture_gate.h"
@@ -57,13 +60,21 @@ int main(int argc, char **argv)
                                         POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG};
     const alert_config_t acfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
                                  ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
-    if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !alert_config_valid(&acfg)) {
+    const drowsy_config_t dcfg = {DROWSY_PERCLOS_WINDOW_S, DROWSY_MIN_COVERAGE, DROWSY_PERCLOS_L1, DROWSY_PERCLOS_L1_DELTA,
+                                  DROWSY_PERCLOS_L2, DROWSY_PERCLOS_L2_DELTA, DROWSY_PERCLOS_MAX_BASE,
+                                  DROWSY_LONG_CLOSURE_MS, DROWSY_LONG_WINDOW_MS, DROWSY_LONG_L1_COUNT, ALERT_ALARM_MS,
+                                  DROWSY_MICRO_WINDOW_MS, DROWSY_MICRO_L2_COUNT, DROWSY_DRIVE_BREAK_MS, DROWSY_REST_MS,
+                                  DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS};
+    if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !alert_config_valid(&acfg) ||
+        !drowsy_config_valid(&dcfg)) {
         fprintf(stderr, "invalid settings in bringup_config.h\n");
         return 2;
     }
     static eye_calib_t calib;
     eye_decision_t dec;
     alert_state_t al;
+    static drowsy_monitor_t dm;
+    int dm_level = 0;
     bool started = false, calibrated = false;
     static char line[4096];
     while (fgets(line, sizeof line, stdin)) {
@@ -104,6 +115,7 @@ int main(int argc, char **argv)
                 eye_decision_init(&dec, &ecfg, t);
                 (void)eye_decision_set_threshold(&dec, calib.threshold);
                 alert_init(&al, &acfg, t);
+                drowsy_init(&dm, &dcfg, t);
             }
             continue;
         }
@@ -145,6 +157,22 @@ int main(int argc, char **argv)
         }
         const alert_transition_t d = alert_tick(&al, t);
         alert_line(pre, &al, &d, t);
+        if (out == EYE_OUT_CLOSED) {
+            drowsy_eye_closed(&dm, t, dec.away_hold_expiries == expiries);
+        } else if (out == EYE_OUT_OPEN || out == EYE_OUT_NO_FACE || out == EYE_OUT_FAULT_GARBLED) {
+            drowsy_eye_opened(&dm, t, dec.away_cancels != cancels);
+        } else if (dec.away_hold_expiries != expiries) {
+            drowsy_eye_uncount(&dm);
+        }
+        drowsy_frame(&dm, t, face, face && eye_ok && !broken && pc != POSTURE_AWAY, dec.eye == EYE_STATE_CLOSED);
+        const drowsy_advice_t adv = drowsy_update(&dm, t, dec.eye != EYE_STATE_CLOSED);
+        if (adv.cue != DROWSY_CUE_NONE || adv.level != dm_level) {
+            printf("%s | I (0) eval: EVAL_DROWSY level=%d reasons=0x%02x cue=%s perclos=%.3f base=%.3f coverage=%.2f long=%u micro=%u t=%llu\n",
+                   pre, adv.level, (unsigned)adv.reasons, drowsy_cue_name(adv.cue), (double)adv.perclos,
+                   (double)dm.base_perclos, (double)adv.coverage, (unsigned)adv.long_count, (unsigned)adv.micro_count,
+                   (unsigned long long)t);
+            dm_level = adv.level;
+        }
     }
     return calibrated ? 0 : 1;
 }

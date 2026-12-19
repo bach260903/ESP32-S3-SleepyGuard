@@ -124,6 +124,27 @@
 #define EYE_AWAY_HOLD_MS 5000U        /* closed-looking eyes while AWAY are held back at most this long, then
                                        * they count: an alarm comes at the latest 5 + 1.5 s into a look down */
 
+/* Feature 005, D-021: drowsiness over minutes (components/drowsy_monitor). Starting values from the
+ * literature (PERCLOS 12 % over 3 min: AAA 2018 and the CMU/FMCSA system; a break every 2 h; Euro NCAP:
+ * microsleep 1-2 s), relative to the driver's own first 3 minutes after calibration so that camera misreads
+ * are not taken for drowsiness. Not yet tuned on real driving data. */
+#define DROWSY_PERCLOS_WINDOW_S 180U  /* PERCLOS window */
+#define DROWSY_MIN_COVERAGE 0.5f      /* at least half of its seconds need usable frames */
+#define DROWSY_PERCLOS_L1 0.12f       /* level 1 at max(12 %, start + 6 points) */
+#define DROWSY_PERCLOS_L1_DELTA 0.06f
+#define DROWSY_PERCLOS_L2 0.20f       /* level 2 at max(20 %, start + 12 points) */
+#define DROWSY_PERCLOS_L2_DELTA 0.12f
+#define DROWSY_PERCLOS_MAX_BASE 0.25f /* start above 25 %: the camera cannot judge PERCLOS for this driver */
+#define DROWSY_LONG_CLOSURE_MS 500U   /* closures from 0.5 s up to a microsleep are long blinks */
+#define DROWSY_LONG_WINDOW_MS 300000U /* 3 long blinks in 5 min: level 1 */
+#define DROWSY_LONG_L1_COUNT 3U
+#define DROWSY_MICRO_WINDOW_MS 900000U /* 1 microsleep (alarmed closure) in 15 min: level 1, 2: level 2 */
+#define DROWSY_MICRO_L2_COUNT 2U
+#define DROWSY_DRIVE_BREAK_MS 7200000U /* 2 h without a rest: level 1 (break every 2 h) */
+#define DROWSY_REST_MS 900000U        /* no face for 15 min = a rest: the trip starts again */
+#define DROWSY_L1_REPEAT_MS 300000U   /* level-1 advice again every 5 min */
+#define DROWSY_L2_REPEAT_MS 120000U   /* level-2 advice again every 2 min */
+
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES
 #define BRINGUP_FLASH_EXPECTED_BYTES (16U * 1024U * 1024U)

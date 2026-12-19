@@ -217,14 +217,56 @@ static void test_posture_gate(void)
     CHECK(away(&d, 0.95f, 3200) == EYE_OUT_NONE && d.hold_since_ms == 3200, "new look: fresh hold");
     CHECK(away(&d, 0.95f, 8199) == EYE_OUT_NONE && away(&d, 0.95f, 8200) == EYE_OUT_CLOSED, "runs out 5000 ms after 3200");
 
-    /* losing the face ends the hold (NO_FACE starts the eye state afresh) */
+    /* NO_FACE keeps the hold: a face that comes back with the eyes still closed is not a fresh start */
     eye_decision_init(&d, &CFG, 0);
     eyes(&d, 0.05f, 100);
     away(&d, 0.95f, 200);
     CHECK(noface(&d, 2199) == EYE_OUT_NONE && d.holding, "face missing 1999 ms: hold kept");
-    CHECK(noface(&d, 2200) == EYE_OUT_NO_FACE && !d.holding, "NO_FACE: hold ends");
-    CHECK(away(&d, 0.95f, 2400) == EYE_OUT_NONE && d.hold_since_ms == 2400, "face back, away, closed-looking: fresh hold");
-    CHECK(away(&d, 0.95f, 7399) == EYE_OUT_NONE && away(&d, 0.95f, 7400) == EYE_OUT_CLOSED, "runs out 5000 ms later");
+    CHECK(noface(&d, 2200) == EYE_OUT_NO_FACE && d.holding, "NO_FACE: hold still kept");
+    CHECK(noface(&d, 6000) == EYE_OUT_NONE, "no CLOSED while there is no face");
+    CHECK(away(&d, 0.95f, 6100) == EYE_OUT_CLOSED && d.closed_no_cancel, "face back closed-looking: hold from 200 has run out");
+    /* review case: 4.9 s closed-looking away, 2.1 s without a face, again and again: the hold runs out */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 0);
+    for (uint64_t t = 100; t < 4900; t += 66) away(&d, 0.95f, t);
+    eye_out_t o = EYE_OUT_NONE;
+    for (uint64_t t = 4900; t < 7000 && o != EYE_OUT_CLOSED; t += 66) o = noface(&d, t);
+    CHECK(o == EYE_OUT_CLOSED, "short face gap after 4.8 s held: the hold runs out during the gap");
+    /* a long absence forgets the hold */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 100);
+    away(&d, 0.95f, 200);
+    noface(&d, 1000);
+    noface(&d, 2200);
+    CHECK(noface(&d, 200 + 60000) == EYE_OUT_NONE && !d.holding, "face gone 60 s: hold forgotten");
+    CHECK(away(&d, 0.95f, 61000) == EYE_OUT_NONE && d.holding && d.hold_since_ms == 61000, "returning driver: fresh hold");
+    /* review case: a cancelled closure followed by readings in the hysteresis band still runs out */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 0);
+    CHECK(eyes(&d, 0.90f, 100) == EYE_OUT_CLOSED && away(&d, 0.75f, 166) == EYE_OUT_OPEN, "closure cancelled by the posture");
+    o = EYE_OUT_NONE;
+    uint64_t when = 0;
+    for (uint64_t t = 232; t < 120000 && o != EYE_OUT_CLOSED; t += 66) { o = away(&d, 0.75f, t); when = t; }
+    CHECK(o == EYE_OUT_CLOSED && when >= 5100 && when < 5166, "band readings while away: CLOSED when the hold runs out");
+    /* review case: eyes unreadable while away still run the hold out */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 0);
+    away(&d, 0.92f, 100);
+    const eye_frame_t unread = {false, true, false, 0.0f, true};
+    o = EYE_OUT_NONE;
+    for (uint64_t t = 166; t < 120000 && o != EYE_OUT_CLOSED; t += 66) { o = eye_decision_frame(&d, &unread, t); when = t; }
+    CHECK(o == EYE_OUT_CLOSED && when >= 5100 && when < 5166, "eyes unreadable while held: CLOSED when the hold runs out");
+    /* posture back to normal with the eyes still not open after the hold: a closure that is not cancelled */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 0);
+    away(&d, 0.95f, 100);
+    CHECK(eyes(&d, 0.75f, 5200) == EYE_OUT_CLOSED && d.closed_no_cancel, "band reading at the posture after the hold: CLOSED");
+    CHECK(away(&d, 0.95f, 5300) == EYE_OUT_NONE && d.eye == EYE_STATE_CLOSED, "and away again does not cancel it");
+    /* review case: a blink that ends with an open reading on an away frame is a plain OPEN, not a cancel */
+    eye_decision_init(&d, &CFG, 0);
+    eyes(&d, 0.05f, 0);
+    eyes(&d, 0.95f, 1000);
+    CHECK(away(&d, 0.05f, 1660) == EYE_OUT_OPEN && d.away_cancels == 0U && !d.holding, "open on an away frame: OPEN, no cancel, no hold");
 
     /* a new threshold ends the hold */
     eye_decision_init(&d, &CFG, 0);

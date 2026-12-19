@@ -80,6 +80,8 @@ static const cue_t CUES[] = {
 /* silent copy of the normal decision path (eval task only) */
 static eye_decision_t s_dec;
 static alert_state_t s_alert;
+static drowsy_monitor_t s_drowsy; /* D-021 */
+static int s_drowsy_level;
 
 static atomic_char s_label = 'K'; /* K: calibration, not scored */
 static atomic_uint s_cue_ms; /* ms since boot, 32 bits are enough for a bench run */
@@ -184,6 +186,8 @@ static void shadow_start(float thr, uint64_t at_ms)
     const alert_config_t cfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
                                 ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     alert_init(&s_alert, &cfg, at_ms);
+    drowsy_init(&s_drowsy, detect_service_drowsy_config(), at_ms);
+    s_drowsy_level = 0;
 }
 
 static void shadow_log(const alert_transition_t *t, uint64_t at_ms)
@@ -225,6 +229,24 @@ static void shadow_frame(const bringup_frame_analysis_t *a, posture_class_t pc, 
     }
     const alert_transition_t d = alert_tick(&s_alert, at_ms);
     shadow_log(&d, at_ms);
+    /* D-021: drowsiness over minutes, as the normal firmware would judge it (no sound here) */
+    if (out == EYE_OUT_CLOSED) {
+        drowsy_eye_closed(&s_drowsy, at_ms, s_dec.away_hold_expiries == expiries_before);
+    } else if (out == EYE_OUT_OPEN || out == EYE_OUT_NO_FACE || out == EYE_OUT_FAULT_GARBLED) {
+        drowsy_eye_opened(&s_drowsy, at_ms, s_dec.away_cancels != cancels_before);
+    } else if (s_dec.away_hold_expiries != expiries_before) {
+        drowsy_eye_uncount(&s_drowsy);
+    }
+    drowsy_frame(&s_drowsy, at_ms, a->face, a->face && a->eye_ok && !a->broken && pc != POSTURE_AWAY,
+                 s_dec.eye == EYE_STATE_CLOSED);
+    const drowsy_advice_t adv = drowsy_update(&s_drowsy, at_ms, s_dec.eye != EYE_STATE_CLOSED);
+    if (adv.cue != DROWSY_CUE_NONE || adv.level != s_drowsy_level) {
+        ESP_LOGI(TAG, "EVAL_DROWSY level=%d reasons=0x%02x cue=%s perclos=%.3f base=%.3f coverage=%.2f long=%u micro=%u t=%llu",
+                 adv.level, (unsigned)adv.reasons, drowsy_cue_name(adv.cue), (double)adv.perclos,
+                 (double)s_drowsy.base_perclos, (double)adv.coverage, (unsigned)adv.long_count,
+                 (unsigned)adv.micro_count, (unsigned long long)at_ms);
+        s_drowsy_level = adv.level;
+    }
 }
 
 void detect_eval_run(void)

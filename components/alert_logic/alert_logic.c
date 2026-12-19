@@ -8,6 +8,9 @@
 #define SUSPECT_PERIOD_MS 1000U /* buzzer and LED: 100 ms on every 1000 ms */
 #define SUSPECT_ON_MS 100U
 #define ALARM_HALF_MS 200U       /* 200 ms on / 200 ms off */
+#define ALARM_ESCALATE_MS 3000U  /* D-021: after 3 s of ALARM the pattern gets denser: 400 ms on / 100 ms off */
+#define ALARM_HARD_ON_MS 400U
+#define ALARM_HARD_PERIOD_MS 500U
 #define FAULT_PULSE_MS 100U      /* three 100 ms pulses, 100 ms apart, every fault_repeat_ms */
 #define FAULT_PULSES 3U
 #define NO_FACE_PERIOD_MS 2000U  /* LED: slow single flash */
@@ -240,11 +243,19 @@ alert_pattern_t alert_pattern(const alert_state_t *state, uint64_t now_ms)
         break;
     }
     case ALERT_PHASE_ALARM: {
-        const uint64_t ph = since % (2U * ALARM_HALF_MS);
-        const bool on = ph < ALARM_HALF_MS;
+        bool on;
+        if (since < ALARM_ESCALATE_MS) {
+            const uint64_t ph = since % (2U * ALARM_HALF_MS);
+            on = ph < ALARM_HALF_MS;
+            edge = now_ms + (on ? ALARM_HALF_MS - ph : 2U * ALARM_HALF_MS - ph);
+        } else {
+            /* a driver who did not open the eyes in 3 s gets a harder, almost continuous sound */
+            const uint64_t ph = (since - ALARM_ESCALATE_MS) % ALARM_HARD_PERIOD_MS;
+            on = ph < ALARM_HARD_ON_MS;
+            edge = now_ms + (on ? ALARM_HARD_ON_MS - ph : ALARM_HARD_PERIOD_MS - ph);
+        }
         p.buzzer_on = on && !state->muted_episode && !state->alarm_timed_out;
         p.led_on = on;
-        edge = now_ms + (on ? ALARM_HALF_MS - ph : 2U * ALARM_HALF_MS - ph);
         break;
     }
     case ALERT_PHASE_CAMERA_FAULT: {
@@ -292,6 +303,8 @@ static bool cue_shape(alert_cue_t cue, uint32_t *n, uint32_t *on_ms, uint32_t *o
     case ALERT_CUE_CLOSE: *n = 2U; *on_ms = 150U; *off_ms = 150U; return true;
     case ALERT_CUE_DONE: *n = 3U; *on_ms = 150U; *off_ms = 150U; return true;
     case ALERT_CUE_FAIL: *n = 2U; *on_ms = 400U; *off_ms = 200U; return true;
+    case ALERT_CUE_REST1: *n = 5U; *on_ms = 100U; *off_ms = 100U; return true;
+    case ALERT_CUE_REST2: *n = 4U; *on_ms = 500U; *off_ms = 250U; return true;
     default: return false;
     }
 }
@@ -323,6 +336,8 @@ const char *alert_cue_name(alert_cue_t cue)
     case ALERT_CUE_CLOSE: return "CLOSE";
     case ALERT_CUE_DONE: return "DONE";
     case ALERT_CUE_FAIL: return "FAIL";
+    case ALERT_CUE_REST1: return "REST1";
+    case ALERT_CUE_REST2: return "REST2";
     default: return "UNKNOWN";
     }
 }

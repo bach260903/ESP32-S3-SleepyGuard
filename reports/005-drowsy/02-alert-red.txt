@@ -1,0 +1,20 @@
+# T004 red: tests/host/test_alert_logic.c against the feature 004 alert_logic.c (gcc 13.3.0)
+FAIL [d021_rest_cues_and_escalation] REST1: 5 quick beeps (line 542)
+FAIL [d021_rest_cues_and_escalation] REST2: 4 long beeps (line 543)
+FAIL [d021_rest_cues_and_escalation] rest cue names (line 544)
+FAIL [d021_rest_cues_and_escalation] after 3 s: on 0-399 (line 554)
+FAIL [d021_rest_cues_and_escalation] on again at 500 (line 556)
+FAIL [d021_rest_cues_and_escalation] hard pattern: 80% on (line 563)
+FAIL [d021_rest_cues_and_escalation] ACK still mutes it (line 566)
+GROUP_FAIL d021_rest_cues_and_escalation
+GROUP_PASS d019_cues
+GROUP_PASS d018_face_lost
+GROUP_PASS alarm_max_1min
+GROUP_PASS us1_thresholds
+GROUP_PASS us1_episode_open
+GROUP_PASS us1_ack
+GROUP_PASS us1_time
+GROUP_PASS us1_patterns
+GROUP_PASS us2_fault
+GROUP_PASS us3_no_face
+ALERT_LOGIC_TESTS FAIL failures=7

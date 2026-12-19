@@ -5,6 +5,7 @@
 
 #include "alert_service.h"
 #include "bringup_config.h"
+#include "drowsy_monitor.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "eye_calib.h"
@@ -19,6 +20,9 @@ static const char *s_init_cause = "not_started";
 static eye_decision_t s_decision;
 static eye_calib_t s_calib;       /* D-019 */
 static bool s_monitoring;         /* calibration finished: OPEN/CLOSED go to the alert service */
+static drowsy_monitor_t s_drowsy; /* D-021, supervisor task only */
+static bool s_drowsy_on;
+static drowsy_advice_t s_drowsy_last;
 static unsigned s_worker_seen; /* camera worker task only */
 
 /* report window (supervisor task only) */
@@ -37,6 +41,18 @@ _Static_assert(EYE_AWAY_CANCEL_MS < ALERT_SUSPECT_MS, "D-020: a cancelled closur
 static const posture_gate_config_t POSTURE_CFG = {
     POSTURE_MAX_DY, POSTURE_MAX_DX, POSTURE_MIN_SCALE, POSTURE_MAX_SCALE, POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG,
 };
+
+static const drowsy_config_t DROWSY_CFG = {
+    DROWSY_PERCLOS_WINDOW_S, DROWSY_MIN_COVERAGE, DROWSY_PERCLOS_L1, DROWSY_PERCLOS_L1_DELTA, DROWSY_PERCLOS_L2,
+    DROWSY_PERCLOS_L2_DELTA, DROWSY_PERCLOS_MAX_BASE, DROWSY_LONG_CLOSURE_MS, DROWSY_LONG_WINDOW_MS,
+    DROWSY_LONG_L1_COUNT, ALERT_ALARM_MS, DROWSY_MICRO_WINDOW_MS, DROWSY_MICRO_L2_COUNT, DROWSY_DRIVE_BREAK_MS,
+    DROWSY_REST_MS, DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS,
+};
+
+const drowsy_config_t *detect_service_drowsy_config(void)
+{
+    return &DROWSY_CFG;
+}
 
 static const eye_calib_config_t CALIB_CFG = {
     CALIB_FACE_STEADY_MS, CALIB_OPEN_MS, CALIB_OPEN_SETTLE_MS, CALIB_CLOSED_MS, CALIB_CLOSED_SETTLE_MS,
@@ -100,6 +116,8 @@ bool detect_service_start(void)
     if (!eye_calib_config_valid(&CALIB_CFG)) {
         ESP_LOGE(TAG, "CALIB_CONFIG invalid: monitoring with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
         s_monitoring = true;
+        drowsy_init(&s_drowsy, &DROWSY_CFG, 0); /* D-021 runs from the start (no personal PERCLOS baseline later) */
+        s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
     }
     bringup_camera_set_analyzer(detect_service_analyze_frame);
     if (!s_detect_ok) {
@@ -172,13 +190,46 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
                      (double)s_decision.config.closed_thr);
         }
         s_monitoring = true;
-        ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f at_ms=%llu", (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
+        drowsy_init(&s_drowsy, &DROWSY_CFG, at_ms); /* D-021: the trip starts now */
+        s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
+        ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f drowsy=%s at_ms=%llu", (double)s_decision.config.closed_thr,
+                 s_drowsy_on ? "on" : "off", (unsigned long long)at_ms);
         const posture_baseline_t *b = &c->posture;
         ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f gate=%s at_ms=%llu",
                  b->valid ? 1 : 0, (double)b->base.d, (double)b->base.cx, (double)b->base.cy, (double)b->base.pitch,
                  (double)b->base.roll_deg, b->valid && posture_gate_config_valid(&POSTURE_CFG) ? "on" : "off",
                  (unsigned long long)at_ms);
     }
+}
+
+/* D-021: feed the drowsiness monitor and play its break advice (supervisor task) */
+static void drowsy_step(const bringup_frame_analysis_t *a, posture_class_t pc, eye_out_t out, bool cancelled,
+                        bool from_hold, uint64_t at_ms)
+{
+    if (out == EYE_OUT_CLOSED) {
+        drowsy_eye_closed(&s_drowsy, at_ms, !from_hold);
+    } else if (out == EYE_OUT_OPEN || out == EYE_OUT_NO_FACE || out == EYE_OUT_FAULT_GARBLED) {
+        drowsy_eye_opened(&s_drowsy, at_ms, cancelled);
+    } else if (from_hold) {
+        drowsy_eye_uncount(&s_drowsy); /* a running closure was kept only because the look down lasted the hold */
+    }
+    const bool usable = a->face && a->eye_ok && !a->broken && pc != POSTURE_AWAY;
+    const bool closed = s_decision.eye == EYE_STATE_CLOSED;
+    drowsy_frame(&s_drowsy, at_ms, a->face, usable, closed);
+    /* advice waits while a closure (and so maybe SUSPECT or ALARM) runs: the alert would skip it */
+    const drowsy_advice_t adv = drowsy_update(&s_drowsy, at_ms, !closed);
+    if (adv.cue != DROWSY_CUE_NONE || adv.level != s_drowsy_last.level) {
+        ESP_LOGI(TAG, "DROWSY_ADVICE level=%d reasons=0x%02x cue=%s perclos=%.3f base=%.3f coverage=%.2f long=%u micro=%u drive_s=%llu at_ms=%llu",
+                 adv.level, (unsigned)adv.reasons, drowsy_cue_name(adv.cue), (double)adv.perclos,
+                 (double)s_drowsy.base_perclos, (double)adv.coverage, (unsigned)adv.long_count,
+                 (unsigned)adv.micro_count, (unsigned long long)(adv.drive_ms / 1000U), (unsigned long long)at_ms);
+    }
+    if (adv.cue == DROWSY_CUE_L1) {
+        alert_service_cue(ALERT_CUE_REST1);
+    } else if (adv.cue == DROWSY_CUE_L2) {
+        alert_service_cue(ALERT_CUE_REST2);
+    }
+    s_drowsy_last = adv;
 }
 
 void detect_service_on_frame(const bringup_camera_event_t *event)
@@ -205,6 +256,7 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
     if (alert_service_take_calibrate_request()) {
         eye_calib_restart(&s_calib, event->at_ms); /* D-019 bench command: calibrate again (parked) */
         s_monitoring = false;
+        s_drowsy_on = false;
         ESP_LOGI(TAG, "CALIB_START reason=command at_ms=%llu", (unsigned long long)event->at_ms);
     }
     const posture_t pose = detect_service_posture_of(a);
@@ -238,6 +290,10 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
                  s_decision.away_hold_expiries != expiries_before ? 1 : 0, forward ? 1 : 0,
                  (unsigned long long)event->at_ms);
     }
+    if (s_monitoring && s_drowsy_on) {
+        drowsy_step(a, pc, out, s_decision.away_cancels != cancels_before,
+                    s_decision.away_hold_expiries != expiries_before, event->at_ms);
+    }
 }
 
 void detect_service_camera_recovered(uint64_t at_ms)
@@ -246,6 +302,9 @@ void detect_service_camera_recovered(uint64_t at_ms)
     const float thr = s_decision.config.closed_thr;
     eye_decision_init(&s_decision, &EYE_CFG, at_ms);
     (void)eye_decision_set_threshold(&s_decision, thr);
+    if (s_drowsy_on) {
+        drowsy_eye_opened(&s_drowsy, at_ms, true); /* a closure cut by the restart is not a measurement */
+    }
     if (!s_detect_ok) {
         post_detector_fault(); /* a camera recovery does not repair the models */
     }
@@ -265,6 +324,13 @@ void detect_service_report(uint64_t at_ms)
              s_monitoring ? 1 : 0, eye_calib_phase_name(s_calib.phase), (double)s_decision.config.closed_thr, s_win.away,
              s_win.nod, (unsigned)s_decision.away_cancels, (unsigned)s_decision.away_hold_expiries,
              (unsigned long long)at_ms);
+    if (s_drowsy_on) {
+        const drowsy_advice_t *d = &s_drowsy_last;
+        ESP_LOGI(TAG, "DROWSY_STATE level=%d reasons=0x%02x perclos=%.3f base=%.3f perclos_off=%d coverage=%.2f long=%u micro=%u drive_s=%llu rests=%u at_ms=%llu",
+                 d->level, (unsigned)d->reasons, (double)d->perclos, (double)s_drowsy.base_perclos,
+                 s_drowsy.perclos_off ? 1 : 0, (double)d->coverage, (unsigned)d->long_count, (unsigned)d->micro_count,
+                 (unsigned long long)(d->drive_ms / 1000U), (unsigned)s_drowsy.rests, (unsigned long long)at_ms);
+    }
     s_win.frames = 0U;
     s_win.analyzed = 0U;
     s_win.face = 0U;

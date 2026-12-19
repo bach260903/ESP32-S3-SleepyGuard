@@ -534,8 +534,42 @@ static void test_d019_cues(void)
     end();
 }
 
+/* ---------------------------------------------------------------- D-021: break advice cues, harder alarm */
+static void test_d021(void)
+{
+    begin("d021_rest_cues_and_escalation");
+    uint32_t total = 0, longest = 0;
+    CHECK(cue_beeps(ALERT_CUE_REST1, &total, &longest) == 5 && longest == 100U && total == 900U, "REST1: 5 quick beeps");
+    CHECK(cue_beeps(ALERT_CUE_REST2, &total, &longest) == 4 && longest == 500U && total == 2750U, "REST2: 4 long beeps");
+    CHECK(strcmp(alert_cue_name(ALERT_CUE_REST1), "REST1") == 0 && strcmp(alert_cue_name(ALERT_CUE_REST2), "REST2") == 0,
+          "rest cue names");
+    /* ALARM: 200/200 for 3 s, then 400 on / 100 off */
+    alert_state_t s;
+    alert_init(&s, &CFG, 0);
+    obs(&s, ALERT_OBS_CLOSED, 0, ALERT_SRC_MOCK_SERIAL, NULL);
+    alert_tick(&s, 1500); /* ALARM entered at 1500 */
+    CHECK(alert_pattern(&s, 1500 + 2400).buzzer_on && !alert_pattern(&s, 1500 + 2700).buzzer_on &&
+              alert_pattern(&s, 1500 + 2999).buzzer_on,
+          "first 3 s: still 200/200 (on 2400-2599, off 2600-2799, on 2800-2999)");
+    CHECK(alert_pattern(&s, 1500 + 3000).buzzer_on && alert_pattern(&s, 1500 + 3399).buzzer_on, "after 3 s: on 0-399");
+    CHECK(!alert_pattern(&s, 1500 + 3400).buzzer_on && !alert_pattern(&s, 1500 + 3499).buzzer_on, "then off 400-499");
+    CHECK(alert_pattern(&s, 1500 + 3500).buzzer_on, "on again at 500");
+    const alert_pattern_t p = alert_pattern(&s, 1500 + 2900);
+    CHECK(p.next_due_ms <= 1500 + 3000, "the switch at 3 s is an output edge");
+    const alert_pattern_t q = alert_pattern(&s, 1500 + 3450);
+    CHECK(q.next_due_ms == 1500 + 3500, "next edge in the hard pattern");
+    int on_ms = 0;
+    for (uint64_t t = 1500 + 3000; t < 1500 + 8000; t++) on_ms += alert_pattern(&s, t).buzzer_on ? 1 : 0;
+    CHECK(on_ms == 4000, "hard pattern: 80% on");
+    alert_tick(&s, 1500 + 9000);
+    obs(&s, ALERT_OBS_ACK, 1500 + 9000, ALERT_SRC_BUTTON, NULL);
+    CHECK(!alert_pattern(&s, 1500 + 9100).buzzer_on && alert_pattern(&s, 1500 + 9100).led_on, "ACK still mutes it");
+    end();
+}
+
 int main(void)
 {
+    test_d021();
     test_d019_cues();
     test_d018_face_lost();
     test_alarm_max();

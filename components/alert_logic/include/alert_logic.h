@@ -91,13 +91,16 @@ typedef struct {
     uint64_t next_due_ms; /* next output edge, never more than tick_ms ahead */
 } alert_pattern_t;
 
-/* Feature 004, D-019: one-off calibration cues, played by the alert task while AWAKE or NO_FACE. */
+/* Feature 004, D-019: one-off calibration cues, played by the alert task while AWAKE or NO_FACE
+ * (feature 005 adds the D-021 break advice cues, played the same way, never over an alarm). */
 typedef enum {
     ALERT_CUE_NONE = 0,
     ALERT_CUE_OPEN,  /* 1 long beep: open the eyes */
     ALERT_CUE_CLOSE, /* 2 short beeps: close the eyes */
     ALERT_CUE_DONE,  /* 3 short beeps: calibrated */
     ALERT_CUE_FAIL,  /* 2 long beeps: this attempt failed */
+    ALERT_CUE_REST1, /* feature 005, D-021: 5 quick beeps: signs of drowsiness, consider a break */
+    ALERT_CUE_REST2, /* feature 005, D-021: 4 long beeps: not fit to drive, pull over and rest */
 } alert_cue_t;
 
 /* Level of a cue since_ms after it started (buzzer and LED together). Returns false once the cue is

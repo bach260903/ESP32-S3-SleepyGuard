@@ -264,8 +264,12 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   - Một lần nhắm còn non (dưới **0,7 giây**, trước tiếng bíp đầu ở 0,75 giây nên không kêu) bị huỷ khi thân
     rời tư thế và nhập vào lần giữ, giữ nguyên thời điểm bắt đầu. Lần nhắm đã kéo dài từ 0,7 giây ở tư thế
     bình thường (mắt nhắm trước rồi đầu mới gục, như khi ngủ) thì vẫn tính tiếp.
-  - Lần giữ chỉ kết thúc khi mắt đọc là mở (ở bất kỳ tư thế nào), khi mất mặt hoặc khi đổi ngưỡng. Khung lẻ
-    về tư thế bình thường không làm lần giữ bắt đầu lại. Mở mắt luôn được ghi nhận.
+  - Lần giữ chỉ kết thúc khi mắt đọc là mở (ở bất kỳ tư thế nào) hoặc khi đổi ngưỡng. Khung lẻ về tư thế bình
+    thường không làm lần giữ bắt đầu lại. Mở mắt luôn được ghi nhận.
+  - **Sửa sau review độc lập (2026-12-19):** lần giữ hết hạn trên mọi khung (cả khi không đọc được mắt, khi số đọc
+    nằm trong vùng trễ, khi mất mặt dưới 2 giây); mất mặt không xoá lần giữ (chỉ quên sau 60 giây không thấy mặt);
+    mắt mở trên khung rời tư thế là mở bình thường, không phải huỷ. Thử ngẫu nhiên 200 000 lần: báo động muộn nhất
+    6,5 giây sau khung nhắm đọc được đầu tiên, không lần nào bị chặn hẳn (`reports/005-drowsy/01-check.md`).
   - Ngưỡng đặt ở `bringup_config.h`. Hiệu chỉnh không lấy được tư thế chuẩn thì bỏ qua bước này.
 - **Chạy lại trên log thật bằng chính mã C** (`tools/replay_eval_log.c`, báo cáo `11-replay-check.md`): lượt thử
   tư thế 2 có báo động ở bước cầm điện thoại trước ngực và trên đùi giảm từ 1 + 1 xuống 0; bước nhắm mắt ngồi
@@ -286,6 +290,35 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Hệ quả:** Thêm FR-015 và SC-009 vào spec 004 và các task T019–T023. Bản thử có nhãn chạy ngầm đúng đường quyết
   định của firmware thường (log `EVAL_EYE`, `EVAL_ALERT`) và có thêm bước nhìn điện thoại lâu 12 giây, phải báo
   động. Đây là quy tắc từ một người thử, giả lập trên bàn; phải đo lại ban ngày và trên xe.
+
+## D-021 – Đánh giá buồn ngủ theo thống kê trong nhiều phút, khuyên nghỉ theo bậc
+- **Trạng thái:** Accepted · 2026-12-19 (người dùng giao "làm mọi thứ, áp dụng góp ý của người đi trước")
+- **Bối cảnh:** Một người đi trước góp ý: sản phẩm trên thị trường hay báo nhầm hoặc báo không cần thiết, còn lúc
+  cần thì người lái không tỉnh dậy; nên dựa vào quy luật sinh học và hành vi lái, rút ra quy tắc thống kê và nói
+  "bạn có dấu hiệu thiếu ngủ, không đủ tỉnh táo, hãy tấp vào nghỉ". Bản tổng hợp nghiên cứu
+  (`specs/005-drowsiness-advisory/research.md`): PERCLOS trên vài phút là chỉ số đã kiểm chứng tốt nhất (ngưỡng
+  phổ biến 12 % trong 3 phút); chớp mắt dài và ngủ vi mô tăng trước khi gục; gục đầu là dấu hiệu muộn; nghỉ 15 phút
+  mỗi 2 giờ; cảnh báo theo bậc hiệu quả hơn; tiếng cảnh báo chỉ làm tỉnh 3–5 phút; báo nhầm làm mất tin tưởng.
+- **Quyết định:** thêm `components/drowsy_monitor` chạy sau khi hiệu chỉnh, bên cạnh báo động ngủ vi mô có sẵn:
+  - Chỉ tính khung thấy mặt, đọc được mắt, không vỡ và ở tư thế lái (khung cúi xem điện thoại không tính).
+  - PERCLOS 180 giây so với **mức riêng của người lái** đo trong 180 giây đầu, để lỗi đọc của camera (ví dụ 14 %
+    khi đeo kính) không bị coi là buồn ngủ. Mức riêng trên 25 % thì bỏ quy tắc PERCLOS cho chuyến đó.
+  - Bậc 1 "có dấu hiệu buồn ngủ, nên nghỉ": PERCLOS ≥ max(12 %, riêng + 6 điểm), hoặc 3 lần nhắm 0,5–1,5 giây trong
+    5 phút, hoặc 1 lần ngủ vi mô trong 15 phút, hoặc lái 2 giờ không nghỉ. Tiếng REST1 (5 bíp nhanh), nhắc lại mỗi
+    5 phút.
+  - Bậc 2 "không đủ tỉnh táo, tấp vào nghỉ": PERCLOS ≥ max(20 %, riêng + 12 điểm) hoặc 2 lần ngủ vi mô trong
+    15 phút. Tiếng REST2 (4 bíp dài) ngay, nhắc lại mỗi 2 phút. Đã lên bậc 2 thì giữ ít nhất bậc 1 tới khi nghỉ.
+  - Nghỉ = không thấy mặt 15 phút; thống kê bắt đầu lại.
+  - Tiếng khuyên nghỉ không đè lên báo động hay lỗi camera.
+  - Báo động ngủ vi mô dày lên sau 3 giây (400 ms kêu / 100 ms nghỉ), để người không mở mắt khó bỏ qua hơn.
+- **Đã kiểm tra:** quy tắc "cả hai mắt cùng nhắm" (thay cho trung bình hai mắt) không tốt hơn trên 4 log có nhãn
+  (85–88 % so với 89–95 % ở ngưỡng hiệu chỉnh), nên giữ trung bình.
+- **Rủi ro còn lại:**
+  - Ngưỡng lấy từ tài liệu, chưa chỉnh trên dữ liệu lái thật của thiết bị này (T009).
+  - Báo nhầm ngủ vi mô (ánh sáng, kính) cũng được tính và có thể đưa lên bậc 2.
+  - Không có tốc độ xe hay giờ trong ngày: đỗ xe vẫn có thể nghe khuyên nghỉ; chưa tính khung giờ 2–6 h và 14–16 h.
+  - Loa hiện tại nhỏ (D-013); muốn đánh thức chắc chắn cần mạch đệm và còi to.
+- **Hệ quả:** spec, research và tasks ở `specs/005-drowsiness-advisory/`; nhánh `feature/005-drowsiness-advisory`.
 
 ---
 

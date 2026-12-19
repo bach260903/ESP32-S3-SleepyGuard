@@ -1,0 +1,257 @@
+# capture port=COM4 baud=115200 seconds=60.0 started_utc=2026-12-19T12:02:27+00:00
+2026-12-19T12:02:27.014+00:00 | I (184) esp_image: segment 1: paddr=000e6f30 vaddr=3fc96200 sizeESP-ROM:esp32s3-20210327
+2026-12-19T12:02:27.014+00:00 | Build:Mar 27 2021
+2026-12-19T12:02:27.014+00:00 | rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+2026-12-19T12:02:27.014+00:00 | Saved PC:0x40056f66
+2026-12-19T12:02:27.014+00:00 | SPIWP:0xee
+2026-12-19T12:02:27.014+00:00 | mode:DIO, clock div:1
+2026-12-19T12:02:27.014+00:00 | load:0x3fce2820,len:0x15c8
+2026-12-19T12:02:27.014+00:00 | load:0x403c8700,len:0xce4
+2026-12-19T12:02:27.014+00:00 | load:0x403cb700,len:0x2f40
+2026-12-19T12:02:27.014+00:00 | entry 0x403c8920
+2026-12-19T12:02:27.015+00:00 | I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader
+2026-12-19T12:02:27.015+00:00 | I (24) boot: compile time Dec 14 2026 20:50:29
+2026-12-19T12:02:27.015+00:00 | I (25) boot: Multicore bootloader
+2026-12-19T12:02:27.015+00:00 | I (25) boot: chip revision: v0.2
+2026-12-19T12:02:27.015+00:00 | I (25) boot: efuse block revision: v1.4
+2026-12-19T12:02:27.015+00:00 | I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+2026-12-19T12:02:27.015+00:00 | I (26) boot.esp32s3: SPI Mode       : DIO
+2026-12-19T12:02:27.015+00:00 | I (26) boot.esp32s3: SPI Flash Size : 16MB
+2026-12-19T12:02:27.015+00:00 | I (26) boot: Enabling RNG early entropy source...
+2026-12-19T12:02:27.015+00:00 | I (26) boot: Partition Table:
+2026-12-19T12:02:27.015+00:00 | I (26) boot: ## Label            Usage          Type ST Offset   Length
+2026-12-19T12:02:27.015+00:00 | I (27) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+2026-12-19T12:02:27.015+00:00 | I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+2026-12-19T12:02:27.015+00:00 | I (27) boot:  2 factory          factory app      00 00 00010000 00600000
+2026-12-19T12:02:27.015+00:00 | I (28) boot: End of partition table
+2026-12-19T12:02:27.015+00:00 | I (28) esp_image: segment 0: paddr=00010020 vaddr=3c180020 size=d6f08h (880392) map
+2026-12-19T12:02:27.015+00:00 | I (184) esp_image: segment 1: paddr=000e6f30 vaddr=3fc96200 size=05884h ( 22660) load
+2026-12-19T12:02:27.015+00:00 | I (189) esp_image: segment 2: paddr=000ec7bc vaddr=40374000 size=0385ch ( 14428) load
+2026-12-19T12:02:27.015+00:00 | I (192) esp_image: segment 3: paddr=000f0020 vaddr=42000020 size=17c50ch (1557772) map
+2026-12-19T12:02:27.078+00:00 | I (467) esp_image: segment 4: paddr=0026c534 vaddr=4037785c size=0e91ch ( 59676) load
+2026-12-19T12:02:27.092+00:00 | I (480) esp_image: segment 5: paddr=0027ae58 vaddr=50000000 size=00020h (    32) load
+2026-12-19T12:02:27.099+00:00 | I (488) boot: Loaded app from partition at offset 0x10000
+2026-12-19T12:02:27.100+00:00 | I (488) boot: Disabling RNG early entropy source...
+2026-12-19T12:02:27.101+00:00 | I (489) octal_psram: vendor id    : 0x0d (AP)
+2026-12-19T12:02:27.101+00:00 | I (489) octal_psram: dev id       : 0x02 (generation 3)
+2026-12-19T12:02:27.101+00:00 | I (490) octal_psram: density      : 0x03 (64 Mbit)
+2026-12-19T12:02:27.101+00:00 | I (490) octal_psram: good-die     : 0x01 (Pass)
+2026-12-19T12:02:27.101+00:00 | I (490) octal_psram: Latency      : 0x01 (Fixed)
+2026-12-19T12:02:27.102+00:00 | I (490) octal_psram: VCC          : 0x01 (3V)
+2026-12-19T12:02:27.102+00:00 | I (491) octal_psram: SRF          : 0x01 (Fast Refresh)
+2026-12-19T12:02:27.102+00:00 | I (491) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+2026-12-19T12:02:27.102+00:00 | I (491) octal_psram: BurstLen     : 0x01 (32 Byte)
+2026-12-19T12:02:27.103+00:00 | I (491) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+2026-12-19T12:02:27.103+00:00 | I (491) octal_psram: DriveStrength: 0x00 (1/1)
+2026-12-19T12:02:27.103+00:00 | I (492) MSPI Timing: Enter psram timing tuning
+2026-12-19T12:02:27.104+00:00 | I (492) esp_psram: Found 8MB PSRAM device
+2026-12-19T12:02:27.104+00:00 | I (493) esp_psram: Speed: 80MHz
+2026-12-19T12:02:27.180+00:00 | I (569) mmu_psram: Read only data copied and mapped to SPIRAM
+2026-12-19T12:02:27.180+00:00 | I (569) cpu_start: Multicore app
+2026-12-19T12:02:27.189+00:00 | I (578) cpu_start: Pro cpu start user code
+2026-12-19T12:02:27.189+00:00 | I (578) cpu_start: cpu freq: 240000000 Hz
+2026-12-19T12:02:27.190+00:00 | I (578) app_init: Application information:
+2026-12-19T12:02:27.190+00:00 | I (578) app_init: Project name:     ov3660_bringup
+2026-12-19T12:02:27.190+00:00 | I (579) app_init: App version:      feature-001-complete-20-ged2f48
+2026-12-19T12:02:27.190+00:00 | I (579) app_init: Compile time:     Dec 19 2026 19:01:25
+2026-12-19T12:02:27.190+00:00 | I (579) app_init: ELF file SHA256:  5339191ac...
+2026-12-19T12:02:27.190+00:00 | I (579) app_init: ESP-IDF:          v5.5.2
+2026-12-19T12:02:27.191+00:00 | I (579) efuse_init: Min chip rev:     v0.0
+2026-12-19T12:02:27.191+00:00 | I (579) efuse_init: Max chip rev:     v0.99
+2026-12-19T12:02:27.191+00:00 | I (579) efuse_init: Chip rev:         v0.2
+2026-12-19T12:02:27.191+00:00 | I (580) heap_init: Initializing. RAM available for dynamic allocation:
+2026-12-19T12:02:27.191+00:00 | I (580) heap_init: At 3FCA4650 len 000450C0 (276 KiB): RAM
+2026-12-19T12:02:27.191+00:00 | I (580) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+2026-12-19T12:02:27.192+00:00 | I (580) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+2026-12-19T12:02:27.192+00:00 | I (580) esp_psram: Adding pool of 7296K of PSRAM memory to heap allocator
+2026-12-19T12:02:27.193+00:00 | I (581) esp_psram: Adding pool of 36K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+2026-12-19T12:02:27.193+00:00 | I (582) spi_flash: detected chip: boya
+2026-12-19T12:02:27.193+00:00 | I (582) spi_flash: flash io: dio
+2026-12-19T12:02:27.193+00:00 | I (582) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+2026-12-19T12:02:27.194+00:00 | I (583) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+2026-12-19T12:02:27.195+00:00 | I (583) main_task: Started on CPU0
+2026-12-19T12:02:27.205+00:00 | I (593) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+2026-12-19T12:02:27.205+00:00 | I (593) main_task: Calling app_main()
+2026-12-19T12:02:27.206+00:00 | I (593) bringup: BOOT_INFO psram_initialized=1 psram_size_raw_bytes=8388608 psram_expected_bytes=8388608 psram_heap_free_bytes=7504964 flash_physical=16777216 flash_expected=16777216
+2026-12-19T12:02:27.208+00:00 | I (593) alert: ALERT_READY suspect_ms=750 alarm_ms=1500 alarm_max_ms=60000 fault_repeat_ms=5000 tick_ms=20 output=ok
+2026-12-19T12:02:27.208+00:00 | I (593) alert: ALERT_READY_D018 face_lost_alarm_ms=5000
+2026-12-19T12:02:27.209+00:00 | I (593) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=15 cue=NONE
+2026-12-19T12:02:27.253+00:00 | I (643) bringup: PSRAM_TEST test_bytes=153600 patterns=address,inverse result=PASS
+2026-12-19T12:02:27.731+00:00 | I (1123) face_eye: EYE_SELFTEST i=0 label=open logit=-2.250 expected=-2.250 err=0.000 ms=5.49
+2026-12-19T12:02:27.738+00:00 | I (1123) face_eye: EYE_SELFTEST i=1 label=open logit=-5.000 expected=-5.000 err=0.000 ms=5.34
+2026-12-19T12:02:27.745+00:00 | I (1133) face_eye: EYE_SELFTEST i=2 label=closed logit=8.750 expected=8.750 err=0.000 ms=5.45
+2026-12-19T12:02:27.752+00:00 | I (1143) face_eye: EYE_SELFTEST i=3 label=closed logit=10.500 expected=10.500 err=0.000 ms=5.35
+2026-12-19T12:02:27.753+00:00 | I (1143) detect: DETECT_READY face_model=ok eye_model=ok selftest=PASS worst_err=0.000 load_ms=498 internal_free=212287 psram_free=6730180
+2026-12-19T12:02:27.754+00:00 | I (1143) s3 ll_cam: DMA Channel=0
+2026-12-19T12:02:27.755+00:00 | I (1143) cam_hal: cam init ok
+2026-12-19T12:02:27.755+00:00 | I (1143) sccb-ng: pin_sda 4 pin_scl 5
+2026-12-19T12:02:27.755+00:00 | I (1143) sccb-ng: sccb_i2c_port=1
+2026-12-19T12:02:27.762+00:00 | I (1153) ov3640: Mismatch PID=0x3660
+2026-12-19T12:02:27.764+00:00 | I (1153) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+2026-12-19T12:02:27.764+00:00 | I (1153) camera: Detected OV3660 camera
+2026-12-19T12:02:27.765+00:00 | I (1153) camera: Detected camera at address=0x3c
+2026-12-19T12:02:28.060+00:00 | I (1453) cam_hal: PSRAM DMA mode disabled
+2026-12-19T12:02:28.061+00:00 | I (1453) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 6
+2026-12-19T12:02:28.062+00:00 | I (1453) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer: 15360, lines_per_half_buffer: 24, dma_buffer_size: 30720
+2026-12-19T12:02:28.063+00:00 | I (1453) cam_hal: buffer_size: 30720, half_buffer_size: 15360, node_buffer_size: 3840, node_cnt: 8, total_cnt: 10
+2026-12-19T12:02:28.063+00:00 | I (1453) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-19T12:02:28.064+00:00 | I (1453) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-19T12:02:28.065+00:00 | I (1453) cam_hal: cam config ok
+2026-12-19T12:02:28.078+00:00 | I (1463) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 80000000 Hz, SYSCLK: 20000000 Hz, PCLK: 10000000 Hz
+2026-12-19T12:02:28.095+00:00 | I (1483) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 13333333 Hz
+2026-12-19T12:02:28.108+00:00 | I (1493) bringup: CAMERA_TIMING hts=2300 vts=783 xinc=31 yinc=31 psram_dma=0
+2026-12-19T12:02:28.108+00:00 | I (1493) bringup: CAMERA_CLOCK requested_xclk_hz=20000000 source_sel=3 div_num=8 div_a=0 div_b=0
+2026-12-19T12:02:28.109+00:00 | I (1493) bringup: CAMERA_INIT phase=boot worker=1 attempt=1 result=success sensor=OV3660
+2026-12-19T12:02:28.110+00:00 | I (1493) bringup: HEAP stage=init_success worker=1 psram_heap_free_bytes=6421708 internal_heap_free_bytes=153495
+2026-12-19T12:02:28.596+00:00 | I (1983) detect: EYE_DECISION obs=OPEN p=0.24 pl=0.04 pr=0.44 face=1 d=20 cx=214 cy=48 pit=0.72 roll=9 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=1379
+2026-12-19T12:02:30.648+00:00 | I (4033) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.78 pr=0.85 face=1 d=15 cx=218 cy=49 pit=0.86 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=3432
+2026-12-19T12:02:30.802+00:00 | I (4193) detect: EYE_DECISION obs=OPEN p=0.67 pl=0.56 pr=0.78 face=1 d=16 cx=221 cy=50 pit=0.83 roll=11 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=3586
+2026-12-19T12:02:32.221+00:00 | I (5613) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=5027
+2026-12-19T12:02:33.171+00:00 | I (6563) bringup: FRAME_REPORT width=320 height=240 valid=69 invalid=0 elapsed_ms=5059 fps=13.64
+2026-12-19T12:02:33.173+00:00 | I (6563) detect: DETECT_REPORT frames=69 analyzed=69 face_pct=83.8 eye_ok_pct=83.8 broken=1 fps=14.17 ms_mean=42.3 ms_max=190.4 detect_ok=1 at_ms=5979
+2026-12-19T12:02:33.174+00:00 | I (6563) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=5979
+2026-12-19T12:02:33.954+00:00 | I (7343) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.92 pr=0.82 face=1 d=23 cx=220 cy=48 pit=0.69 roll=5 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=6737
+2026-12-19T12:02:34.944+00:00 | I (8333) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.85 pr=0.27 face=1 d=23 cx=210 cy=48 pit=0.63 roll=2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=7728
+2026-12-19T12:02:35.214+00:00 | I (8603) detect: EYE_DECISION obs=CLOSED p=0.89 pl=0.88 pr=0.90 face=1 d=26 cx=200 cy=32 pit=0.58 roll=0 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=7998
+2026-12-19T12:02:35.702+00:00 | I (9093) alert: ALERT_CUE cue=OPEN result=playing phase=AWAKE at_ms=8509
+2026-12-19T12:02:35.703+00:00 | I (9093) detect: CALIB_EVENT ev=CUE_OPEN attempt=1 at_ms=8313
+2026-12-19T12:02:35.704+00:00 | I (9093) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=8510 cue=OPEN
+2026-12-19T12:02:35.737+00:00 | I (9123) detect: EYE_DECISION obs=OPEN p=0.69 pl=0.50 pr=0.88 face=1 d=20 cx=181 cy=29 pit=0.65 roll=0 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=8522
+2026-12-19T12:02:36.310+00:00 | I (9703) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=9117 cue=NONE
+2026-12-19T12:02:37.231+00:00 | I (10623) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=10038
+2026-12-19T12:02:38.006+00:00 | I (11393) detect: EYE_DECISION obs=CLOSED p=0.93 pl=0.96 pr=0.90 face=1 d=31 cx=198 cy=32 pit=0.53 roll=6 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=10789
+2026-12-19T12:02:38.185+00:00 | I (11573) bringup: FRAME_REPORT width=320 height=240 valid=78 invalid=0 elapsed_ms=5015 fps=15.55
+2026-12-19T12:02:38.186+00:00 | I (11573) detect: DETECT_REPORT frames=78 analyzed=78 face_pct=91.0 eye_ok_pct=91.0 broken=0 fps=15.29 ms_mean=40.1 ms_max=196.2 detect_ok=1 at_ms=10993
+2026-12-19T12:02:38.187+00:00 | I (11573) detect: DETECT_STATE monitoring=0 calib=OPEN thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=10993
+2026-12-19T12:02:38.906+00:00 | I (12293) detect: EYE_DECISION obs=OPEN p=0.58 pl=0.38 pr=0.78 face=1 d=23 cx=192 cy=40 pit=0.54 roll=2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=11690
+2026-12-19T12:02:40.676+00:00 | I (14063) alert: ALERT_CUE cue=CLOSE result=playing phase=AWAKE at_ms=13484
+2026-12-19T12:02:40.677+00:00 | I (14063) detect: CALIB_EVENT ev=CUE_CLOSE attempt=1 at_ms=13462
+2026-12-19T12:02:40.677+00:00 | I (14063) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=13484 cue=CLOSE
+2026-12-19T12:02:40.831+00:00 | I (14223) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=13637 cue=CLOSE
+2026-12-19T12:02:40.980+00:00 | I (14373) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=13787 cue=CLOSE
+2026-12-19T12:02:41.130+00:00 | I (14523) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=13937 cue=NONE
+2026-12-19T12:02:42.250+00:00 | I (15643) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=15057
+2026-12-19T12:02:43.182+00:00 | I (16573) alert: ALERT_CUE cue=FAIL result=playing phase=AWAKE at_ms=15990
+2026-12-19T12:02:43.184+00:00 | W (16573) detect: CALIB_FAIL reason=separation med_open=0.000 med_closed=0.016 n_open=64 n_closed=28 attempt=1 at_ms=15967
+2026-12-19T12:02:43.185+00:00 | I (16573) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=15990 cue=FAIL
+2026-12-19T12:02:43.186+00:00 | I (16573) bringup: FRAME_REPORT width=320 height=240 valid=87 invalid=0 elapsed_ms=5001 fps=17.40
+2026-12-19T12:02:43.187+00:00 | I (16573) detect: DETECT_REPORT frames=87 analyzed=87 face_pct=97.7 eye_ok_pct=97.7 broken=0 fps=17.47 ms_mean=33.2 ms_max=190.2 detect_ok=1 at_ms=15994
+2026-12-19T12:02:43.188+00:00 | I (16573) detect: DETECT_STATE monitoring=0 calib=PAUSE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=15994
+2026-12-19T12:02:43.590+00:00 | I (16983) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=16397 cue=FAIL
+2026-12-19T12:02:43.790+00:00 | I (17183) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=16597 cue=FAIL
+2026-12-19T12:02:44.190+00:00 | I (17583) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=16997 cue=NONE
+2026-12-19T12:02:44.308+00:00 | I (17693) detect: EYE_DECISION obs=CLOSED p=0.93 pl=0.95 pr=0.90 face=1 d=25 cx=190 cy=32 pit=0.46 roll=7 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=17092
+2026-12-19T12:02:44.353+00:00 | I (17743) detect: EYE_DECISION obs=OPEN p=0.42 pl=0.06 pr=0.78 face=1 d=25 cx=190 cy=30 pit=0.47 roll=9 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=17137
+2026-12-19T12:02:44.893+00:00 | I (18283) detect: EYE_DECISION obs=CLOSED p=0.91 pl=0.88 pr=0.94 face=1 d=24 cx=193 cy=25 pit=0.53 roll=9 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=17678
+2026-12-19T12:02:45.277+00:00 | I (18663) detect: EYE_DECISION obs=OPEN p=0.57 pl=0.82 pr=0.32 face=1 d=20 cx=209 cy=38 pit=0.69 roll=11 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=18062
+2026-12-19T12:02:45.677+00:00 | I (19063) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.85 pr=0.78 face=1 d=22 cx=215 cy=40 pit=0.56 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=18462
+2026-12-19T12:02:45.962+00:00 | I (19353) detect: EYE_DECISION obs=OPEN p=0.30 pl=0.38 pr=0.22 face=1 d=22 cx=224 cy=44 pit=0.76 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=18578
+2026-12-19T12:02:46.740+00:00 | I (20123) detect: EYE_DECISION obs=CLOSED p=0.90 pl=0.95 pr=0.85 face=1 d=22 cx=222 cy=48 pit=0.60 roll=16 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=19524
+2026-12-19T12:02:47.250+00:00 | I (20643) alert: ALERT_HEALTH loops=253 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=20057
+2026-12-19T12:02:47.898+00:00 | I (21283) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.44 pr=0.68 face=1 d=21 cx=222 cy=57 pit=0.61 roll=11 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=20514
+2026-12-19T12:02:48.230+00:00 | I (21623) bringup: FRAME_REPORT width=320 height=240 valid=65 invalid=0 elapsed_ms=5044 fps=12.89
+2026-12-19T12:02:48.232+00:00 | I (21623) detect: DETECT_REPORT frames=65 analyzed=65 face_pct=84.6 eye_ok_pct=84.6 broken=0 fps=12.93 ms_mean=48.2 ms_max=191.0 detect_ok=1 at_ms=21039
+2026-12-19T12:02:48.233+00:00 | I (21623) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=21039
+2026-12-19T12:02:49.277+00:00 | I (22663) detect: EYE_DECISION obs=CLOSED p=0.82 pl=0.82 pr=0.82 face=1 d=22 cx=224 cy=52 pit=0.67 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=22062
+2026-12-19T12:02:49.351+00:00 | I (22733) detect: EYE_DECISION obs=OPEN p=0.21 pl=0.05 pr=0.38 face=1 d=21 cx=226 cy=54 pit=0.64 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=22135
+2026-12-19T12:02:50.419+00:00 | I (23803) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.88 pr=0.78 face=1 d=19 cx=222 cy=52 pit=0.77 roll=12 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=23035
+2026-12-19T12:02:50.521+00:00 | I (23913) detect: EYE_DECISION obs=OPEN p=0.50 pl=0.32 pr=0.68 face=1 d=20 cx=218 cy=54 pit=0.70 roll=6 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=23305
+2026-12-19T12:02:52.250+00:00 | I (25643) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=25057
+2026-12-19T12:02:53.267+00:00 | I (26653) bringup: FRAME_REPORT width=320 height=240 valid=76 invalid=0 elapsed_ms=5037 fps=15.09
+2026-12-19T12:02:53.268+00:00 | I (26653) detect: DETECT_REPORT frames=76 analyzed=76 face_pct=86.8 eye_ok_pct=86.8 broken=0 fps=14.61 ms_mean=42.6 ms_max=191.4 detect_ok=1 at_ms=26076
+2026-12-19T12:02:53.269+00:00 | I (26663) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=26076
+2026-12-19T12:02:55.766+00:00 | I (29153) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.85 pr=0.88 face=1 d=25 cx=226 cy=45 pit=0.61 roll=14 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=28552
+2026-12-19T12:02:56.770+00:00 | I (30153) detect: EYE_DECISION obs=OPEN p=0.35 pl=0.38 pr=0.32 face=1 d=17 cx=212 cy=45 pit=0.88 roll=0 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=29519
+2026-12-19T12:02:57.250+00:00 | I (30643) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=30057
+2026-12-19T12:02:57.454+00:00 | I (30843) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.78 pr=0.85 face=1 d=19 cx=220 cy=44 pit=0.72 roll=12 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=30239
+2026-12-19T12:02:57.937+00:00 | I (31323) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.68 pr=0.50 face=1 d=22 cx=224 cy=45 pit=0.69 roll=16 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=30554
+2026-12-19T12:02:58.039+00:00 | I (31423) detect: EYE_DECISION obs=CLOSED p=0.83 pl=0.92 pr=0.73 face=1 d=23 cx=223 cy=44 pit=0.66 roll=15 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=30824
+2026-12-19T12:02:58.175+00:00 | I (31563) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.94 pr=0.18 face=1 d=24 cx=224 cy=46 pit=0.63 roll=15 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=30959
+2026-12-19T12:02:58.220+00:00 | I (31603) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.85 pr=0.85 face=1 d=23 cx=222 cy=46 pit=0.64 roll=10 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=31004
+2026-12-19T12:02:58.350+00:00 | I (31743) bringup: FRAME_REPORT width=320 height=240 valid=78 invalid=0 elapsed_ms=5083 fps=15.35
+2026-12-19T12:02:58.352+00:00 | I (31743) detect: DETECT_REPORT frames=78 analyzed=78 face_pct=85.9 eye_ok_pct=85.9 broken=0 fps=15.41 ms_mean=38.1 ms_max=190.9 detect_ok=1 at_ms=31159
+2026-12-19T12:02:58.353+00:00 | I (31743) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=31159
+2026-12-19T12:02:58.479+00:00 | I (31863) detect: EYE_DECISION obs=OPEN p=0.08 pl=0.12 pr=0.05 face=1 d=21 cx=225 cy=51 pit=0.72 roll=17 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=31094
+2026-12-19T12:02:59.525+00:00 | I (32913) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.88 pr=0.73 face=1 d=23 cx=222 cy=48 pit=0.64 roll=10 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=32310
+2026-12-19T12:02:59.570+00:00 | I (32953) detect: EYE_DECISION obs=OPEN p=0.30 pl=0.22 pr=0.38 face=1 d=23 cx=224 cy=50 pit=0.73 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=32355
+2026-12-19T12:03:02.249+00:00 | I (35643) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=35057
+2026-12-19T12:03:02.677+00:00 | I (36063) detect: EYE_DECISION obs=CLOSED p=0.81 pl=0.88 pr=0.73 face=1 d=18 cx=222 cy=50 pit=0.79 roll=9 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=35462
+2026-12-19T12:03:02.722+00:00 | I (36113) detect: EYE_DECISION obs=OPEN p=0.55 pl=0.38 pr=0.73 face=1 d=18 cx=220 cy=50 pit=0.77 roll=6 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=35507
+2026-12-19T12:03:03.420+00:00 | I (36813) bringup: FRAME_REPORT width=320 height=240 valid=69 invalid=0 elapsed_ms=5070 fps=13.61
+2026-12-19T12:03:03.421+00:00 | I (36813) detect: DETECT_REPORT frames=69 analyzed=69 face_pct=82.6 eye_ok_pct=82.6 broken=0 fps=13.44 ms_mean=46.8 ms_max=191.3 detect_ok=1 at_ms=36229
+2026-12-19T12:03:03.423+00:00 | I (36813) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=36229
+2026-12-19T12:03:05.423+00:00 | I (38813) detect: EYE_DECISION obs=CLOSED p=0.80 pl=0.99 pr=0.62 face=1 d=22 cx=224 cy=52 pit=0.72 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=38208
+2026-12-19T12:03:05.806+00:00 | I (39193) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.56 pr=0.56 face=1 d=22 cx=223 cy=54 pit=0.79 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=38592
+2026-12-19T12:03:06.446+00:00 | I (39833) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.85 pr=0.85 face=1 d=20 cx=223 cy=52 pit=0.69 roll=11 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=39063
+2026-12-19T12:03:06.548+00:00 | I (39933) detect: EYE_DECISION obs=OPEN p=0.40 pl=0.62 pr=0.18 face=1 d=21 cx=224 cy=56 pit=0.68 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=39333
+2026-12-19T12:03:06.806+00:00 | I (40193) detect: EYE_DECISION obs=CLOSED p=0.89 pl=1.00 pr=0.78 face=1 d=24 cx=224 cy=58 pit=0.69 roll=17 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=39423
+2026-12-19T12:03:07.211+00:00 | I (40603) detect: EYE_DECISION obs=OPEN p=0.60 pl=0.97 pr=0.22 face=1 d=23 cx=216 cy=60 pit=0.61 roll=15 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=39829
+2026-12-19T12:03:07.246+00:00 | I (40633) detect: EYE_DECISION obs=CLOSED p=0.95 pl=0.99 pr=0.90 face=1 d=22 cx=214 cy=60 pit=0.63 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=40032
+2026-12-19T12:03:07.249+00:00 | I (40643) alert: ALERT_HEALTH loops=250 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=40057
+2026-12-19T12:03:07.314+00:00 | I (40703) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.56 pr=0.62 face=1 d=19 cx=212 cy=61 pit=0.67 roll=12 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=40099
+2026-12-19T12:03:07.944+00:00 | I (41333) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.82 pr=0.88 face=1 d=21 cx=196 cy=36 pit=0.59 roll=3 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=40729
+2026-12-19T12:03:08.246+00:00 | I (41633) alert: ALERT_CUE cue=OPEN result=playing phase=AWAKE at_ms=41055
+2026-12-19T12:03:08.246+00:00 | I (41633) detect: CALIB_EVENT ev=CUE_OPEN attempt=2 at_ms=40864
+2026-12-19T12:03:08.247+00:00 | I (41633) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=41055 cue=OPEN
+2026-12-19T12:03:08.439+00:00 | I (41823) detect: EYE_DECISION obs=OPEN p=0.25 pl=0.32 pr=0.18 face=1 d=27 cx=212 cy=52 pit=0.56 roll=13 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=41224
+2026-12-19T12:03:08.440+00:00 | I (41833) bringup: FRAME_REPORT width=320 height=240 valid=70 invalid=0 elapsed_ms=5022 fps=13.94
+2026-12-19T12:03:08.442+00:00 | I (41833) detect: DETECT_REPORT frames=70 analyzed=70 face_pct=85.7 eye_ok_pct=85.7 broken=0 fps=13.70 ms_mean=46.8 ms_max=191.1 detect_ok=1 at_ms=41250
+2026-12-19T12:03:08.443+00:00 | I (41833) detect: DETECT_STATE monitoring=0 calib=OPEN thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=41250
+2026-12-19T12:03:08.754+00:00 | I (42143) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.82 pr=0.88 face=1 d=26 cx=208 cy=38 pit=0.55 roll=7 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=41540
+2026-12-19T12:03:08.849+00:00 | I (42243) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=41657 cue=NONE
+2026-12-19T12:03:09.384+00:00 | I (42773) detect: EYE_DECISION obs=OPEN p=0.27 pl=0.32 pr=0.22 face=1 d=25 cx=208 cy=34 pit=0.62 roll=7 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=42170
+2026-12-19T12:03:11.321+00:00 | I (44713) detect: EYE_DECISION obs=CLOSED p=0.97 pl=0.98 pr=0.95 face=1 d=27 cx=184 cy=29 pit=0.59 roll=8 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=44106
+2026-12-19T12:03:11.410+00:00 | I (44803) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.50 pr=0.62 face=1 d=26 cx=182 cy=27 pit=0.61 roll=4 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=44196
+2026-12-19T12:03:12.249+00:00 | I (45643) alert: ALERT_HEALTH loops=251 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=45057
+2026-12-19T12:03:13.135+00:00 | I (46523) alert: ALERT_CUE cue=CLOSE result=playing phase=AWAKE at_ms=45944
+2026-12-19T12:03:13.135+00:00 | I (46523) detect: CALIB_EVENT ev=CUE_CLOSE attempt=2 at_ms=45922
+2026-12-19T12:03:13.136+00:00 | I (46523) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=45944 cue=CLOSE
+2026-12-19T12:03:13.289+00:00 | I (46683) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=46097 cue=CLOSE
+2026-12-19T12:03:13.439+00:00 | I (46833) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=46247 cue=CLOSE
+2026-12-19T12:03:13.479+00:00 | I (46873) bringup: FRAME_REPORT width=320 height=240 valid=80 invalid=0 elapsed_ms=5038 fps=15.88
+2026-12-19T12:03:13.481+00:00 | I (46873) detect: DETECT_REPORT frames=80 analyzed=80 face_pct=93.8 eye_ok_pct=93.8 broken=0 fps=15.94 ms_mean=35.8 ms_max=196.0 detect_ok=1 at_ms=46289
+2026-12-19T12:03:13.482+00:00 | I (46873) detect: DETECT_STATE monitoring=0 calib=CLOSED thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=46289
+2026-12-19T12:03:13.589+00:00 | I (46983) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=46397 cue=NONE
+2026-12-19T12:03:15.755+00:00 | I (49143) alert: ALERT_CUE cue=FAIL result=playing phase=AWAKE at_ms=48564
+2026-12-19T12:03:15.756+00:00 | W (49143) detect: CALIB_FAIL reason=separation med_open=0.003 med_closed=0.151 n_open=58 n_closed=23 attempt=2 at_ms=48542
+2026-12-19T12:03:15.757+00:00 | I (49143) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=48564 cue=FAIL
+2026-12-19T12:03:16.159+00:00 | I (49553) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=48967 cue=FAIL
+2026-12-19T12:03:16.359+00:00 | I (49753) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=49167 cue=FAIL
+2026-12-19T12:03:16.759+00:00 | I (50153) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=49568 cue=NONE
+2026-12-19T12:03:17.259+00:00 | I (50653) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=50067
+2026-12-19T12:03:18.479+00:00 | I (51873) bringup: FRAME_REPORT width=320 height=240 valid=85 invalid=0 elapsed_ms=5000 fps=17.00
+2026-12-19T12:03:18.481+00:00 | I (51873) detect: DETECT_REPORT frames=85 analyzed=85 face_pct=94.1 eye_ok_pct=94.1 broken=0 fps=16.48 ms_mean=35.0 ms_max=192.6 detect_ok=1 at_ms=51289
+2026-12-19T12:03:18.482+00:00 | I (51873) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=51289
+2026-12-19T12:03:18.704+00:00 | I (52093) detect: EYE_DECISION obs=CLOSED p=1.00 pl=1.00 pr=1.00 face=1 d=24 cx=177 cy=28 pit=0.44 roll=2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=51490
+2026-12-19T12:03:18.793+00:00 | I (52183) alert: ALERT_CUE cue=OPEN result=playing phase=AWAKE at_ms=51602
+2026-12-19T12:03:18.793+00:00 | I (52183) detect: CALIB_EVENT ev=CUE_OPEN attempt=3 at_ms=51580
+2026-12-19T12:03:18.794+00:00 | I (52183) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=51602 cue=OPEN
+2026-12-19T12:03:18.839+00:00 | I (52223) detect: EYE_DECISION obs=OPEN p=0.59 pl=0.32 pr=0.85 face=1 d=23 cx=178 cy=30 pit=0.43 roll=5 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=51625
+2026-12-19T12:03:19.398+00:00 | I (52793) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=52207 cue=NONE
+2026-12-19T12:03:21.270+00:00 | I (54663) detect: EYE_DECISION obs=CLOSED p=0.91 pl=0.92 pr=0.90 face=1 d=29 cx=156 cy=32 pit=0.43 roll=-6 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=54056
+2026-12-19T12:03:21.810+00:00 | I (55203) detect: EYE_DECISION obs=OPEN p=0.44 pl=0.73 pr=0.15 face=1 d=30 cx=159 cy=29 pit=0.47 roll=-4 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=54596
+2026-12-19T12:03:22.259+00:00 | I (55653) alert: ALERT_HEALTH loops=251 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=55067
+2026-12-19T12:03:22.576+00:00 | I (55963) detect: EYE_DECISION obs=CLOSED p=0.85 pl=0.73 pr=0.96 face=1 d=30 cx=165 cy=28 pit=0.55 roll=-2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=55361
+2026-12-19T12:03:22.620+00:00 | I (56013) detect: EYE_DECISION obs=OPEN p=0.57 pl=0.22 pr=0.92 face=1 d=29 cx=166 cy=29 pit=0.52 roll=-4 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=55406
+2026-12-19T12:03:23.071+00:00 | I (56463) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.82 pr=0.92 face=1 d=28 cx=166 cy=34 pit=0.52 roll=-2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=55857
+2026-12-19T12:03:23.206+00:00 | I (56593) detect: EYE_DECISION obs=OPEN p=0.55 pl=0.32 pr=0.78 face=1 d=29 cx=168 cy=30 pit=0.55 roll=0 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=55992
+2026-12-19T12:03:23.494+00:00 | I (56883) bringup: FRAME_REPORT width=320 height=240 valid=90 invalid=0 elapsed_ms=5017 fps=17.94
+2026-12-19T12:03:23.496+00:00 | I (56883) detect: DETECT_REPORT frames=90 analyzed=90 face_pct=97.8 eye_ok_pct=97.8 broken=0 fps=17.70 ms_mean=32.8 ms_max=191.3 detect_ok=1 at_ms=56305
+2026-12-19T12:03:23.497+00:00 | I (56883) detect: DETECT_STATE monitoring=0 calib=OPEN thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=56305
+2026-12-19T12:03:23.566+00:00 | I (56953) detect: EYE_DECISION obs=CLOSED p=0.88 pl=0.85 pr=0.90 face=1 d=28 cx=175 cy=34 pit=0.59 roll=2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=56352
+2026-12-19T12:03:23.854+00:00 | I (57243) alert: ALERT_CUE cue=CLOSE result=playing phase=AWAKE at_ms=56664
+2026-12-19T12:03:23.855+00:00 | I (57243) detect: CALIB_EVENT ev=CUE_CLOSE attempt=3 at_ms=56642
+2026-12-19T12:03:23.855+00:00 | I (57243) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=56664 cue=CLOSE
+2026-12-19T12:03:23.857+00:00 | I (57243) detect: EYE_DECISION obs=OPEN p=0.56 pl=0.68 pr=0.44 face=1 d=21 cx=188 cy=45 pit=0.66 roll=5 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=56642
+2026-12-19T12:03:24.009+00:00 | I (57403) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=56817 cue=CLOSE
+2026-12-19T12:03:24.158+00:00 | I (57553) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=56967 cue=CLOSE
+2026-12-19T12:03:24.309+00:00 | I (57703) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=57117 cue=NONE
+2026-12-19T12:03:24.755+00:00 | I (58143) detect: EYE_DECISION obs=CLOSED p=0.92 pl=0.88 pr=0.95 face=1 d=24 cx=201 cy=56 pit=0.66 roll=5 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=57542
+2026-12-19T12:03:24.827+00:00 | I (58213) detect: EYE_DECISION obs=OPEN p=0.00 pl=0.00 pr=0.00 face=1 d=25 cx=194 cy=52 pit=0.66 roll=7 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=57613
+2026-12-19T12:03:26.385+00:00 | I (59773) alert: ALERT_CUE cue=FAIL result=playing phase=AWAKE at_ms=59194
+2026-12-19T12:03:26.386+00:00 | I (59773) detect: CALIB_DONE thr=0.800 med_open=0.198 med_closed=0.018 n_open=67 n_closed=22 attempts=3 default=1 reason=separation at_ms=59172
+2026-12-19T12:03:26.387+00:00 | I (59773) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=59194 cue=FAIL
+2026-12-19T12:03:26.389+00:00 | I (59773) detect: EYE_DECISION obs=CLOSED p=0.87 pl=0.82 pr=0.92 face=1 d=27 cx=184 cy=36 pit=0.54 roll=2 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=59172
+2026-12-19T12:03:26.705+00:00 | I (60093) detect: EYE_DECISION obs=OPEN p=0.16 pl=0.01 pr=0.32 face=1 d=33 cx=188 cy=32 pit=0.46 roll=9 pose=NORMAL cancel=0 expired=0 forwarded=0 at_ms=59323
+2026-12-19T12:03:26.789+00:00 | I (60183) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=0 muted=0 at_ms=59597 cue=FAIL
+2026-12-19T12:03:26.988+00:00 | I (60383) alert: ALERT_OUTPUT phase=AWAKE buzzer=1 led=1 muted=0 at_ms=59797 cue=FAIL
