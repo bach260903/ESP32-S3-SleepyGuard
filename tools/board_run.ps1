@@ -1,6 +1,7 @@
 # Main-firmware runner for Claude-driven board checks: build + flash + capture each time
 # build\board-run\go.flag appears. go.flag holds one line: "<seconds> <log path relative to repo> [scenario]",
 # for example "125 reports/001-camera/30-d017-copy20-125s.log"; seconds 0 = build only. done.flag (or 1 h idle) exits.
+# A next.flag written while the runner is closed becomes go.flag when it starts.
 # Status lines go to build\board-run\status.txt. ASCII only.
 $ErrorActionPreference = 'Continue'
 $repo   = Split-Path -Parent $PSScriptRoot
@@ -9,6 +10,8 @@ New-Item -ItemType Directory -Force -Path $root | Out-Null
 $status = Join-Path $root 'status.txt'
 Remove-Item $status -ErrorAction SilentlyContinue
 foreach ($f in 'go.flag', 'done.flag') { Remove-Item (Join-Path $root $f) -ErrorAction SilentlyContinue }
+# a job queued while the runner was closed (next.flag, same format as go.flag) starts right away
+if (Test-Path (Join-Path $root 'next.flag')) { Move-Item (Join-Path $root 'next.flag') (Join-Path $root 'go.flag') -Force }
 function Say($m) { $l = ('{0:HH:mm:ss} {1}' -f (Get-Date), $m); Add-Content -Path $status -Value $l; Write-Host $l }
 
 $IDF   = 'C:\Projects\esp-idf-v5.5.2'
