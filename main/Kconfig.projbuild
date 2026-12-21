@@ -162,6 +162,17 @@ config BRINGUP_DETECT_EVAL_EYES
 config BRINGUP_DETECT_EVAL_POSTURE
     bool "Posture: closed upright, phone at chest, phone in lap, head drop asleep, lean forward, lean back"
 
+config BRINGUP_DETECT_EVAL_YAWN
+    bool "Yawn (feature 006): yawns, talking and smiling between mouth-closed steps"
+
+config BRINGUP_DETECT_EVAL_CAPTURE
+    bool "Training capture (D-024): eye and mouth crops over USB, labelled (sends image data)"
+    help
+        Exception to D-009 agreed by the user on 2026-12-21: about 5 times a second, sends the 48x48 grey
+        crops of both eyes and the mouth as base64 text lines (EVAL_CROP) to the PC, with the label of the
+        current step. Use only for collecting training data; the log stays on the PC under build/ and is
+        deleted after training (tools/crops_from_log.py).
+
 endchoice
 
 endmenu

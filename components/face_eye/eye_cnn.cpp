@@ -1,5 +1,6 @@
 // Eye open/closed CNN v2. See eye_cnn.hpp. Ported from spikes/003-face-eye/firmware/main/eye_cnn.cpp.
 #include "eye_cnn.hpp"
+#include "crop_gray.hpp"
 
 #include <math.h>
 #include <algorithm>
@@ -15,15 +16,6 @@ namespace {
 constexpr int N = 32;
 const char *TAG = "face_eye";
 
-inline int luma565be(const uint8_t *buf, int w, int x, int y)
-{
-    const uint8_t *p = buf + (y * w + x) * 2;
-    const uint16_t px = (uint16_t)((p[0] << 8) | p[1]);
-    const int r = ((px >> 11) & 0x1f) << 3;
-    const int g = ((px >> 5) & 0x3f) << 2;
-    const int b = (px & 0x1f) << 3;
-    return (77 * r + 150 * g + 29 * b) >> 8;
-}
 } // namespace
 
 bool EyeCnn::init()
@@ -78,24 +70,7 @@ float EyeCnn::run_gray(const uint8_t *pix32)
 float EyeCnn::p_closed(const uint8_t *rgb565, int W, int H, int ex, int ey, float side, float angle)
 {
     if (!m_ok) return 0.0f;
-    const float step = side / N;
-    const float ca = cosf(angle), sa = sinf(angle);
-    for (int v = 0; v < N; v++) {
-        const float dy = (v + 0.5f) * step - side / 2.0f;
-        for (int u = 0; u < N; u++) {
-            const float dx = (u + 0.5f) * step - side / 2.0f;
-            float sx = ex + dx * ca - dy * sa - 0.5f;
-            float sy = ey + dx * sa + dy * ca - 0.5f;
-            sx = std::min((float)(W - 1), std::max(0.0f, sx));
-            sy = std::min((float)(H - 1), std::max(0.0f, sy));
-            const int ix = std::min(W - 2, (int)sx), iy = std::min(H - 2, (int)sy);
-            const float fx = sx - ix, fy = sy - iy;
-            const float a = luma565be(rgb565, W, ix, iy), b = luma565be(rgb565, W, ix + 1, iy);
-            const float c = luma565be(rgb565, W, ix, iy + 1), d = luma565be(rgb565, W, ix + 1, iy + 1);
-            const float l = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-            m_pix[v * N + u] = (uint8_t)std::min(255.0f, std::max(0.0f, l + 0.5f));
-        }
-    }
+    face_crop::gray(rgb565, W, H, (float)ex, (float)ey, side, angle, N, m_pix);
     const float logit = run_gray(m_pix);
     return 1.0f / (1.0f + expf(-logit));
 }

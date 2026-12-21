@@ -1,5 +1,5 @@
 # Feature 004 T008 (US2, D-018): face lost with the eyes open (quiet), and face lost during an alarm
-# (silent, then the 500/500 ms pattern after 5 s). Seconds after ALERT_READY. ASCII only. Run for 120 s.
+# (silent, then 2 long beeps after 5 s and again 15 s later, D-023). Seconds after ALERT_READY. ASCII only. Run for 120 s.
 0 SAY - Ngoi truoc camera, nhin thang camera, MO mat.
 10 SAY - Sap toi: quay mat han sang mot ben (ra khoi camera), MAT VAN MO, giu 8 giay.
 15 SAY N QUAY MAT DI (mat mo) - giu nguyen
@@ -7,7 +7,7 @@
 35 SAY - Sap toi: nham mat; khi coi bao dong keu, VAN NHAM MAT va cui gap dau xuong (hoac quay mat di) cho den khi nghe 1 bip dai.
 42 SAY C NHAM MAT, doi coi keu roi cui dau xuong / quay mat di (van nham)
 60 SAY O Ngang dau, MO MAT, nhin camera
-75 SAY - Lan nay: cui dau xuong/quay di khi coi keu, nhung ngang len MO mat ngay khi coi KEU KIEU MOI (cham, deu).
+75 SAY - Lan nay: cui dau xuong/quay di khi coi keu, nhung ngang len MO mat ngay khi nghe 2 BIP DAI.
 82 SAY C NHAM MAT, doi coi keu roi cui dau xuong / quay mat di
 100 SAY O Ngang dau, MO MAT, nhin camera
 112 SAY - Xong.

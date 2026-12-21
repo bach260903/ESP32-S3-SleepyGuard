@@ -15,7 +15,14 @@
 #define FAULT_PULSES 3U
 #define NO_FACE_PERIOD_MS 2000U  /* LED: slow single flash */
 #define NO_FACE_ON_MS 200U
-#define FACE_LOST_HALF_MS 500U   /* D-018: 500 ms on / 500 ms off, buzzer and LED */
+/* D-023: face lost after a closure: one group of 2 long beeps 5 s after the loss and one more 15 s later,
+ * then only the slow LED flash (a driver who left the seat is not beeped at for a minute). 2 long beeps
+ * differ from the camera fault (3 very short pulses) and from the advice (short beeps). */
+#define FACE_LOST_ON_MS 400U
+#define FACE_LOST_OFF_MS 200U
+#define FACE_LOST_BEEPS 2U
+#define FACE_LOST_REPEAT_MS 15000U
+#define FACE_LOST_GROUPS 2U
 
 bool alert_config_valid(const alert_config_t *config)
 {
@@ -279,11 +286,26 @@ alert_pattern_t alert_pattern(const alert_state_t *state, uint64_t now_ms)
         break;
     }
     case ALERT_PHASE_FACE_LOST_ALARM: {
-        const uint64_t ph = since % (2U * FACE_LOST_HALF_MS);
-        const bool on = ph < FACE_LOST_HALF_MS;
-        p.buzzer_on = on && !state->muted_episode && !state->alarm_timed_out;
-        p.led_on = on;
-        edge = now_ms + (on ? FACE_LOST_HALF_MS - ph : 2U * FACE_LOST_HALF_MS - ph);
+        const uint64_t beep = FACE_LOST_ON_MS + FACE_LOST_OFF_MS;
+        const uint64_t group_len = FACE_LOST_BEEPS * beep - FACE_LOST_OFF_MS;
+        const uint64_t g = since / FACE_LOST_REPEAT_MS, ph = since % FACE_LOST_REPEAT_MS;
+        if (g < FACE_LOST_GROUPS && ph < group_len) {
+            const uint64_t b = ph % beep;
+            const bool on = b < FACE_LOST_ON_MS;
+            p.buzzer_on = on && !state->muted_episode && !state->alarm_timed_out;
+            p.led_on = on;
+            edge = now_ms + (on ? FACE_LOST_ON_MS - b : beep - b);
+        } else {
+            /* between and after the groups: quiet, the slow LED flash of NO_FACE */
+            const uint64_t lph = since % NO_FACE_PERIOD_MS;
+            const bool on = lph < NO_FACE_ON_MS;
+            p.buzzer_on = false;
+            p.led_on = on;
+            edge = now_ms + (on ? NO_FACE_ON_MS - lph : NO_FACE_PERIOD_MS - lph);
+            if (g + 1U < FACE_LOST_GROUPS && now_ms + (FACE_LOST_REPEAT_MS - ph) < edge) {
+                edge = now_ms + (FACE_LOST_REPEAT_MS - ph); /* the next group starts first */
+            }
+        }
         break;
     }
     default: /* AWAKE: LED steady on, quiet */
@@ -295,36 +317,53 @@ alert_pattern_t alert_pattern(const alert_state_t *state, uint64_t now_ms)
     return p;
 }
 
-/* ---- D-019 calibration cues: n beeps of on_ms with off_ms between them ---- */
-static bool cue_shape(alert_cue_t cue, uint32_t *n, uint32_t *on_ms, uint32_t *off_ms)
+/* ---- D-019 / D-023 cues: `groups` groups of n beeps (on_ms, off_ms between beeps, gap_ms between groups).
+ * The sound language (D-023):
+ *   calibration, the number of beeps is the step: 1 = open the eyes, 2 = close them, 3 = done; one
+ *   long 1 s beep = not measured, start again;
+ *   advice, short beeps in repeated groups: "beep-beep" twice = signs of drowsiness (level 1),
+ *   "beep-beep-beep-beep" three times = not fit to drive (level 2);
+ *   only closed eyes sound without a stop: 1 beep a second (SUSPECT), then fast and denser (ALARM). */
+typedef struct {
+    uint32_t n, groups, on_ms, off_ms, gap_ms;
+} cue_shape_t;
+
+static bool cue_shape(alert_cue_t cue, cue_shape_t *s)
 {
     switch (cue) {
-    case ALERT_CUE_OPEN: *n = 1U; *on_ms = 600U; *off_ms = 0U; return true;
-    case ALERT_CUE_CLOSE: *n = 2U; *on_ms = 150U; *off_ms = 150U; return true;
-    case ALERT_CUE_DONE: *n = 3U; *on_ms = 150U; *off_ms = 150U; return true;
-    case ALERT_CUE_FAIL: *n = 2U; *on_ms = 400U; *off_ms = 200U; return true;
-    case ALERT_CUE_REST1: *n = 5U; *on_ms = 100U; *off_ms = 100U; return true;
-    case ALERT_CUE_REST2: *n = 4U; *on_ms = 500U; *off_ms = 250U; return true;
+    case ALERT_CUE_OPEN: *s = (cue_shape_t){1U, 1U, 300U, 0U, 0U}; return true;
+    case ALERT_CUE_CLOSE: *s = (cue_shape_t){2U, 1U, 200U, 200U, 0U}; return true;
+    case ALERT_CUE_DONE: *s = (cue_shape_t){3U, 1U, 200U, 200U, 0U}; return true;
+    case ALERT_CUE_FAIL: *s = (cue_shape_t){1U, 1U, 1000U, 0U, 0U}; return true;
+    case ALERT_CUE_REST1: *s = (cue_shape_t){2U, 2U, 120U, 120U, 500U}; return true;
+    case ALERT_CUE_REST2: *s = (cue_shape_t){4U, 3U, 100U, 100U, 400U}; return true;
     default: return false;
     }
 }
 
 bool alert_cue_level(alert_cue_t cue, uint64_t since_ms, bool *on, uint32_t *next_edge_in_ms)
 {
-    uint32_t n = 0U, on_ms = 0U, off_ms = 0U;
+    cue_shape_t s;
     *on = false;
     *next_edge_in_ms = 0U;
-    if (!cue_shape(cue, &n, &on_ms, &off_ms)) {
+    if (!cue_shape(cue, &s)) {
         return false;
     }
-    const uint64_t period = (uint64_t)on_ms + off_ms;
-    const uint64_t total = period * n - off_ms; /* no gap after the last beep */
+    const uint64_t beep = (uint64_t)s.on_ms + s.off_ms;
+    const uint64_t group = beep * s.n - s.off_ms; /* no gap after the last beep of a group */
+    const uint64_t period = group + s.gap_ms;
+    const uint64_t total = period * s.groups - s.gap_ms;
     if (since_ms >= total) {
         return false;
     }
     const uint64_t ph = since_ms % period;
-    *on = ph < on_ms;
-    *next_edge_in_ms = (uint32_t)(*on ? on_ms - ph : period - ph);
+    if (ph >= group) {
+        *next_edge_in_ms = (uint32_t)(period - ph); /* pause between groups */
+        return true;
+    }
+    const uint64_t b = ph % beep;
+    *on = b < s.on_ms;
+    *next_edge_in_ms = (uint32_t)(*on ? s.on_ms - b : beep - b);
     return true;
 }
 
@@ -338,6 +377,7 @@ const char *alert_cue_name(alert_cue_t cue)
     case ALERT_CUE_FAIL: return "FAIL";
     case ALERT_CUE_REST1: return "REST1";
     case ALERT_CUE_REST2: return "REST2";
+
     default: return "UNKNOWN";
     }
 }

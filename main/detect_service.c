@@ -6,6 +6,7 @@
 #include "alert_service.h"
 #include "bringup_config.h"
 #include "drowsy_monitor.h"
+#include "yawn_detect.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "eye_calib.h"
@@ -23,6 +24,8 @@ static bool s_monitoring;         /* calibration finished: OPEN/CLOSED go to the
 static drowsy_monitor_t s_drowsy; /* D-021, supervisor task only */
 static bool s_drowsy_on;
 static drowsy_advice_t s_drowsy_last;
+static yawn_detect_t s_yawn; /* feature 006, supervisor task only */
+static const yawn_config_t YAWN_CFG = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS};
 static unsigned s_worker_seen; /* camera worker task only */
 
 /* report window (supervisor task only) */
@@ -46,7 +49,7 @@ static const drowsy_config_t DROWSY_CFG = {
     DROWSY_PERCLOS_WINDOW_S, DROWSY_MIN_COVERAGE, DROWSY_PERCLOS_L1, DROWSY_PERCLOS_L1_DELTA, DROWSY_PERCLOS_L2,
     DROWSY_PERCLOS_L2_DELTA, DROWSY_PERCLOS_MAX_BASE, DROWSY_LONG_CLOSURE_MS, DROWSY_LONG_WINDOW_MS,
     DROWSY_LONG_L1_COUNT, ALERT_ALARM_MS, DROWSY_MICRO_WINDOW_MS, DROWSY_MICRO_L2_COUNT, DROWSY_DRIVE_BREAK_MS,
-    DROWSY_REST_MS, DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS,
+    DROWSY_REST_MS, DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS, DROWSY_YAWN_WINDOW_MS, DROWSY_YAWN_L1_COUNT,
 };
 
 const drowsy_config_t *detect_service_drowsy_config(void)
@@ -85,6 +88,7 @@ void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigne
     out->mouth = r.mouth;
     out->yaw = r.yaw;
     out->roll_deg = r.roll_deg;
+    out->p_yawn = r.p_yawn;
 }
 
 static void post_detector_fault(void)
@@ -102,6 +106,9 @@ bool detect_service_start(void)
              (double)st.selftest_worst_err, st.load_ms,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    ESP_LOGI(TAG, "YAWN_READY model=%s selftest_err=%.3f config=%s", st.yawn_model_ok ? "ok" : "off",
+             (double)st.yawn_selftest_err, yawn_config_valid(&YAWN_CFG) ? "ok" : "invalid");
+    yawn_init(&s_yawn, &YAWN_CFG);
     if (!eye_decision_config_valid(&EYE_CFG)) {
         ESP_LOGE(TAG, "DETECT_CONFIG invalid eye decision config");
         s_detect_ok = false;
@@ -213,6 +220,13 @@ static void drowsy_step(const bringup_frame_analysis_t *a, posture_class_t pc, e
     } else if (from_hold) {
         drowsy_eye_uncount(&s_drowsy); /* a running closure was kept only because the look down lasted the hold */
     }
+    /* feature 006: yawns (only with the yawn model; p_yawn < 0 otherwise) */
+    uint32_t yawn_ms = 0;
+    if (a->p_yawn >= 0.0f && yawn_frame(&s_yawn, a->broken ? -1.0f : a->p_yawn, at_ms, &yawn_ms)) {
+        drowsy_yawn(&s_drowsy, at_ms);
+        ESP_LOGI(TAG, "YAWN_EVENT ms=%u count=%u at_ms=%llu", (unsigned)yawn_ms, (unsigned)s_yawn.yawns,
+                 (unsigned long long)at_ms);
+    }
     const bool usable = a->face && a->eye_ok && !a->broken && pc != POSTURE_AWAY;
     const bool closed = s_decision.eye == EYE_STATE_CLOSED;
     drowsy_frame(&s_drowsy, at_ms, a->face, usable, closed);
@@ -224,10 +238,11 @@ static void drowsy_step(const bringup_frame_analysis_t *a, posture_class_t pc, e
                  (double)s_drowsy.base_perclos, (double)adv.coverage, (unsigned)adv.long_count,
                  (unsigned)adv.micro_count, (unsigned long long)(adv.drive_ms / 1000U), (unsigned long long)at_ms);
     }
-    if (adv.cue == DROWSY_CUE_L1) {
-        alert_service_cue(ALERT_CUE_REST1);
-    } else if (adv.cue == DROWSY_CUE_L2) {
+    /* D-023: one sound per level, whatever the reason (the log names the reason) */
+    if (adv.cue == DROWSY_CUE_L2) {
         alert_service_cue(ALERT_CUE_REST2);
+    } else if (adv.cue != DROWSY_CUE_NONE) {
+        alert_service_cue(ALERT_CUE_REST1);
     }
     s_drowsy_last = adv;
 }

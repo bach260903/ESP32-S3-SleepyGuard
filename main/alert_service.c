@@ -235,6 +235,16 @@ static void handle_command(const char *cmd)
         alog("MOCK_INPUT result=accepted kind=CALIBRATE at_ms=%llu", (unsigned long long)now_ms());
         return;
     }
+    if (strncmp(cmd, "CUE ", 4) == 0) {
+        /* D-023 bench command: play one cue by name (OPEN, CLOSE, DONE, FAIL, REST1, REST2) to hear it */
+        for (int c = ALERT_CUE_OPEN; c <= ALERT_CUE_REST2; c++) {
+            if (strcmp(cmd + 4, alert_cue_name((alert_cue_t)c)) == 0) {
+                alert_service_cue((alert_cue_t)c);
+                alog("MOCK_INPUT result=accepted kind=CUE cue=%s at_ms=%llu", cmd + 4, (unsigned long long)now_ms());
+                return;
+            }
+        }
+    }
     for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
         if (strcmp(cmd, table[i].text) == 0) {
             if (table[i].kind == ALERT_OBS_CAMERA_FAULT) {

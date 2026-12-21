@@ -64,7 +64,7 @@ int main(int argc, char **argv)
                                   DROWSY_PERCLOS_L2, DROWSY_PERCLOS_L2_DELTA, DROWSY_PERCLOS_MAX_BASE,
                                   DROWSY_LONG_CLOSURE_MS, DROWSY_LONG_WINDOW_MS, DROWSY_LONG_L1_COUNT, ALERT_ALARM_MS,
                                   DROWSY_MICRO_WINDOW_MS, DROWSY_MICRO_L2_COUNT, DROWSY_DRIVE_BREAK_MS, DROWSY_REST_MS,
-                                  DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS};
+                                  DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS, DROWSY_YAWN_WINDOW_MS, DROWSY_YAWN_L1_COUNT};
     if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !alert_config_valid(&acfg) ||
         !drowsy_config_valid(&dcfg)) {
         fprintf(stderr, "invalid settings in bringup_config.h\n");

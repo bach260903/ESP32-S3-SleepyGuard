@@ -15,7 +15,8 @@ static int s_fail = 0;
 
 /* bringup_config.h values */
 static const drowsy_config_t CFG = {180U,    0.5f,  0.12f,   0.06f,    0.20f,    0.12f,   0.25f,  500U,   300000U,
-                                    3U,      1500U, 900000U, 2U,       7200000U, 900000U, 300000U, 120000U};
+                                    3U,      1500U, 900000U, 2U,       7200000U, 900000U, 300000U, 120000U,
+                                    900000U, 3U};
 
 /* frames at 10 fps from t0 to t1 (ms, exclusive); percent of them closed, spread evenly */
 static void feed(drowsy_monitor_t *m, uint64_t t0, uint64_t t1, unsigned closed_pct, bool usable)
@@ -189,7 +190,7 @@ static void test_rest_and_drive(void)
     CHECK(at(&m, 7199000).level == 0, "1 h 59 min 59 s: no level");
     drowsy_frame(&m, 7200000, true, true, false);
     a = at(&m, 7200000);
-    CHECK(a.level == 1 && (a.reasons & DROWSY_R_DRIVE) && a.cue == DROWSY_CUE_L1, "2 h without a rest: level 1, cue");
+    CHECK(a.level == 1 && a.reasons == DROWSY_R_DRIVE && a.cue == DROWSY_CUE_BREAK, "2 h without a rest: level 1, break message");
 }
 
 static void test_cues(void)
@@ -287,6 +288,45 @@ static void test_review_fixes(void)
     CHECK(m.n_micro == 0U, "uncounted closure: no microsleep");
 }
 
+static void test_yawns(void)
+{
+    drowsy_monitor_t m;
+    drowsy_config_t c = CFG;
+    c.yawn_l1_count = 0U;
+    CHECK(!drowsy_config_valid(&c), "yawn count 0 invalid");
+    drowsy_init(&m, &CFG, 0);
+    drowsy_yawn(&m, 10000);
+    drowsy_yawn(&m, 100000);
+    drowsy_frame(&m, 200000, true, true, false);
+    drowsy_advice_t a = at(&m, 200000);
+    CHECK(a.yawn_count == 2U && a.level == 0, "2 yawns: no level");
+    drowsy_yawn(&m, 300000);
+    drowsy_frame(&m, 300100, true, true, false);
+    a = at(&m, 300100);
+    CHECK(a.level == 1 && a.reasons == DROWSY_R_YAWN && a.cue == DROWSY_CUE_YAWN, "3 yawns in 15 min: level 1, yawn message");
+    a = at(&m, 10000 + 900000);
+    CHECK(a.yawn_count == 2U && a.level == 0, "first yawn leaves the 15 min window");
+    /* yawns plus an eye sign: the general message */
+    drowsy_init(&m, &CFG, 0);
+    drowsy_yawn(&m, 1000);
+    drowsy_yawn(&m, 2000);
+    drowsy_yawn(&m, 3000);
+    drowsy_closure(&m, 4000, 5600);
+    drowsy_frame(&m, 6000, true, true, false);
+    a = at(&m, 6000);
+    CHECK(a.level == 1 && a.cue == DROWSY_CUE_L1, "yawns and a microsleep: the general level-1 message");
+    /* driving time and yawns: the yawn message */
+    drowsy_init(&m, &CFG, 0);
+    for (uint64_t t = 0; t <= 7200000; t += 1000) drowsy_frame(&m, t, true, true, false);
+    drowsy_yawn(&m, 7100000);
+    drowsy_yawn(&m, 7150000);
+    drowsy_yawn(&m, 7190000);
+    a = at(&m, 7200000);
+    CHECK(a.cue == DROWSY_CUE_YAWN, "2 h and yawns: the yawn message");
+    CHECK(strcmp(drowsy_cue_name(DROWSY_CUE_BREAK), "BREAK") == 0 && strcmp(drowsy_cue_name(DROWSY_CUE_YAWN), "YAWN") == 0,
+          "cue names");
+}
+
 static void test_order(void)
 {
     drowsy_monitor_t m;
@@ -308,6 +348,7 @@ int main(void)
     test_cues();
     test_eye_events();
     test_review_fixes();
+    test_yawns();
     test_order();
     printf("DROWSY_MONITOR_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;

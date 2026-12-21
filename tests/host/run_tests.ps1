@@ -61,6 +61,12 @@ $postureExe = Join-Path $outputDir 'test_posture_gate.exe'
 if ($LASTEXITCODE -ne 0) { throw 'posture_gate test compilation failed' }
 & $postureExe
 if ($LASTEXITCODE -ne 0) { throw 'posture_gate assertions failed' }
+$yawnDir = Join-Path $testDir '../../components/yawn_detect'
+$yawnExe = Join-Path $outputDir 'test_yawn_detect.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $yawnDir 'include') (Join-Path $testDir 'test_yawn_detect.c') (Join-Path $yawnDir 'yawn_detect.c') -o $yawnExe
+if ($LASTEXITCODE -ne 0) { throw 'yawn_detect test compilation failed' }
+& $yawnExe
+if ($LASTEXITCODE -ne 0) { throw 'yawn_detect assertions failed' }
 $drowsySource = Join-Path $testDir '../../components/drowsy_monitor/drowsy_monitor.c'
 $drowsyInclude = Join-Path $testDir '../../components/drowsy_monitor/include'
 $drowsyExe = Join-Path $outputDir 'test_drowsy_monitor.exe'

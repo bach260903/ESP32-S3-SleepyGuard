@@ -21,6 +21,7 @@ bool drowsy_config_valid(const drowsy_config_t *c)
     if (c->micro_window_ms == 0U || c->micro_l2_count < 2U || c->micro_l2_count > DROWSY_MAX_MICRO) return false;
     if (c->drive_break_ms == 0U || c->rest_ms == 0U) return false;
     if (c->l1_repeat_ms < DROWSY_MIN_GAP_MS || c->l2_repeat_ms == 0U) return false;
+    if (c->yawn_window_ms == 0U || c->yawn_l1_count == 0U || c->yawn_l1_count > DROWSY_MAX_YAWN) return false;
     return true;
 }
 
@@ -45,6 +46,9 @@ static void clear_stats(drowsy_monitor_t *m, uint64_t now_ms)
     m->closure_open = false;
     m->closure_counts = false;
     m->closure_start_ms = now_ms;
+    memset(m->yawn_ms, 0, sizeof(m->yawn_ms));
+    m->n_yawn = 0U;
+    m->yawn_head = 0U;
 }
 
 void drowsy_init(drowsy_monitor_t *m, const drowsy_config_t *config, uint64_t now_ms)
@@ -132,6 +136,12 @@ void drowsy_eye_uncount(drowsy_monitor_t *m)
     m->closure_counts = false;
 }
 
+void drowsy_yawn(drowsy_monitor_t *m, uint64_t at_ms)
+{
+    if (at_ms < m->start_ms) return;
+    push(m->yawn_ms, DROWSY_MAX_YAWN, &m->yawn_head, &m->n_yawn, at_ms);
+}
+
 static uint32_t count_recent(const uint64_t *ring, uint32_t n, uint64_t now_ms, uint32_t window_ms)
 {
     uint32_t c = 0U;
@@ -149,7 +159,7 @@ static float maxf(float a, float b)
 drowsy_advice_t drowsy_update(drowsy_monitor_t *m, uint64_t now_ms, bool can_cue)
 {
     const drowsy_config_t *c = &m->config;
-    drowsy_advice_t a = {0, 0U, DROWSY_CUE_NONE, -1.0f, 0.0f, 0U, 0U, 0U};
+    drowsy_advice_t a = {0, 0U, DROWSY_CUE_NONE, -1.0f, 0.0f, 0U, 0U, 0U, 0U};
     if (now_ms < m->start_ms) return a;
     advance(m, now_ms / 1000U);
     /* PERCLOS over the full window, once the trip is that old and enough seconds had usable frames */
@@ -184,12 +194,14 @@ drowsy_advice_t drowsy_update(drowsy_monitor_t *m, uint64_t now_ms, bool can_cue
     if (a.long_count >= c->long_l1_count) a.reasons |= DROWSY_R_LONG;
     if (a.micro_count >= 1U) a.reasons |= DROWSY_R_MICRO1;
     if (a.micro_count >= c->micro_l2_count) a.reasons |= DROWSY_R_MICRO2;
+    a.yawn_count = count_recent(m->yawn_ms, m->n_yawn, now_ms, c->yawn_window_ms);
+    if (a.yawn_count >= c->yawn_l1_count) a.reasons |= DROWSY_R_YAWN;
     a.drive_ms = now_ms - m->start_ms;
     if (a.drive_ms >= c->drive_break_ms) a.reasons |= DROWSY_R_DRIVE;
     if (a.reasons & (DROWSY_R_PERCLOS2 | DROWSY_R_MICRO2)) {
         a.level = 2;
         m->latched_l2 = true;
-    } else if (a.reasons & (DROWSY_R_PERCLOS1 | DROWSY_R_LONG | DROWSY_R_MICRO1 | DROWSY_R_DRIVE)) {
+    } else if (a.reasons & (DROWSY_R_PERCLOS1 | DROWSY_R_LONG | DROWSY_R_MICRO1 | DROWSY_R_DRIVE | DROWSY_R_YAWN)) {
         a.level = 1;
     }
     if (m->latched_l2 && a.level < 1) {
@@ -212,7 +224,17 @@ drowsy_advice_t drowsy_update(drowsy_monitor_t *m, uint64_t now_ms, bool can_cue
         due = since >= (a.level == 2 ? c->l2_repeat_ms : c->l1_repeat_ms);
     }
     if (due) {
-        a.cue = a.level == 2 ? DROWSY_CUE_L2 : DROWSY_CUE_L1;
+        /* the message names the reason when it is only driving time, or only yawning (plus time) */
+        const uint32_t eyes = a.reasons & ~(DROWSY_R_DRIVE | DROWSY_R_YAWN);
+        if (a.level == 2) {
+            a.cue = DROWSY_CUE_L2;
+        } else if (eyes == 0U && (a.reasons & DROWSY_R_YAWN)) {
+            a.cue = DROWSY_CUE_YAWN;
+        } else if (eyes == 0U && a.reasons == DROWSY_R_DRIVE) {
+            a.cue = DROWSY_CUE_BREAK;
+        } else {
+            a.cue = DROWSY_CUE_L1;
+        }
         m->last_cue_ms = now_ms;
         m->last_cue_level = a.level;
     }
@@ -225,6 +247,8 @@ const char *drowsy_cue_name(drowsy_cue_t cue)
     case DROWSY_CUE_NONE: return "NONE";
     case DROWSY_CUE_L1: return "L1";
     case DROWSY_CUE_L2: return "L2";
+    case DROWSY_CUE_BREAK: return "BREAK";
+    case DROWSY_CUE_YAWN: return "YAWN";
     default: return "UNKNOWN";
     }
 }

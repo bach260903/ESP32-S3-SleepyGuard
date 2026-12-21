@@ -36,12 +36,16 @@ typedef struct {
     uint32_t rest_ms;           /* no face this long counts as a rest: everything starts again (900000) */
     uint32_t l1_repeat_ms;      /* cue again while level 1 lasts (300000) */
     uint32_t l2_repeat_ms;      /* cue again while level 2 lasts (120000) */
+    uint32_t yawn_window_ms;    /* feature 006: yawns counted in this window (900000) */
+    uint32_t yawn_l1_count;     /* yawns in the window for level 1 (3) */
 } drowsy_config_t;
 
 typedef enum {
     DROWSY_CUE_NONE = 0,
     DROWSY_CUE_L1, /* signs of drowsiness: consider a break */
     DROWSY_CUE_L2, /* not fit to drive: pull over and rest */
+    DROWSY_CUE_BREAK, /* level 1 from driving time only: take a break */
+    DROWSY_CUE_YAWN,  /* level 1 from yawning (and maybe driving time) only: stop and rest */
 } drowsy_cue_t;
 
 /* reasons, as bits */
@@ -52,6 +56,8 @@ typedef enum {
 #define DROWSY_R_MICRO2 0x10U
 #define DROWSY_R_DRIVE 0x20U
 #define DROWSY_R_LATCH 0x40U /* level 2 happened since the last rest: at least level 1 */
+#define DROWSY_R_YAWN 0x80U  /* feature 006: frequent yawning */
+#define DROWSY_MAX_YAWN 16U
 
 typedef struct {
     uint16_t valid;  /* usable frames in this second */
@@ -82,6 +88,9 @@ typedef struct {
     bool closure_open;      /* drowsy_eye_closed seen, waiting for drowsy_eye_opened */
     bool closure_counts;
     uint64_t closure_start_ms;
+    uint64_t yawn_ms[DROWSY_MAX_YAWN];
+    uint32_t n_yawn;
+    uint32_t yawn_head;
 } drowsy_monitor_t;
 
 typedef struct {
@@ -92,6 +101,7 @@ typedef struct {
     float coverage;
     uint32_t long_count;
     uint32_t micro_count;
+    uint32_t yawn_count;
     uint64_t drive_ms;
 } drowsy_advice_t;
 
@@ -115,6 +125,9 @@ void drowsy_eye_opened(drowsy_monitor_t *m, uint64_t at_ms, bool discard);
 /* The closure now running turned out to be a look down that lasted the whole posture hold (D-020): it will
  * not be counted when it ends. */
 void drowsy_eye_uncount(drowsy_monitor_t *m);
+
+/* Feature 006: one yawn, counted at its end. */
+void drowsy_yawn(drowsy_monitor_t *m, uint64_t at_ms);
 
 /* Level and cue at now_ms. Call it regularly (each frame is fine); a cue is returned once per rise or
  * repeat period. can_cue: the speaker is free for advice now (no closure or alarm running); a due cue

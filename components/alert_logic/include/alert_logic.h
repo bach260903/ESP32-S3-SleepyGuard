@@ -52,7 +52,7 @@ typedef enum {
     ALERT_PHASE_ALARM,
     ALERT_PHASE_CAMERA_FAULT,
     ALERT_PHASE_NO_FACE,
-    ALERT_PHASE_FACE_LOST_ALARM, /* D-018: face lost after a closure alert, 500 ms on / 500 ms off */
+    ALERT_PHASE_FACE_LOST_ALARM, /* D-018: face lost after a closure alert; D-023: 2 long beeps at 0 s and 15 s, then LED only */
 } alert_phase_t;
 
 typedef struct {
@@ -92,15 +92,17 @@ typedef struct {
 } alert_pattern_t;
 
 /* Feature 004, D-019: one-off calibration cues, played by the alert task while AWAKE or NO_FACE
- * (feature 005 adds the D-021 break advice cues, played the same way, never over an alarm). */
+ * (feature 005 adds the D-021 break advice cues, played the same way, never over an alarm).
+ * D-023 sound rule: in calibration the number of beeps is the step; advice is short beeps in repeated
+ * groups; only closed eyes (SUSPECT, ALARM) sound without a stop. */
 typedef enum {
     ALERT_CUE_NONE = 0,
-    ALERT_CUE_OPEN,  /* 1 long beep: open the eyes */
-    ALERT_CUE_CLOSE, /* 2 short beeps: close the eyes */
-    ALERT_CUE_DONE,  /* 3 short beeps: calibrated */
-    ALERT_CUE_FAIL,  /* 2 long beeps: this attempt failed */
-    ALERT_CUE_REST1, /* feature 005, D-021: 5 quick beeps: signs of drowsiness, consider a break */
-    ALERT_CUE_REST2, /* feature 005, D-021: 4 long beeps: not fit to drive, pull over and rest */
+    ALERT_CUE_OPEN,  /* step 1, 1 beep (300 ms): open the eyes */
+    ALERT_CUE_CLOSE, /* step 2, 2 beeps (200 ms): close the eyes */
+    ALERT_CUE_DONE,  /* step 3, 3 beeps (200 ms): calibrated */
+    ALERT_CUE_FAIL,  /* 1 long beep (1 s): this attempt failed, start again */
+    ALERT_CUE_REST1, /* D-021/D-023 level 1: 2 groups of "beep-beep": signs of drowsiness, take a break */
+    ALERT_CUE_REST2, /* D-021/D-023 level 2: 3 groups of 4 quick beeps: not fit to drive, pull over */
 } alert_cue_t;
 
 /* Level of a cue since_ms after it started (buzzer and LED together). Returns false once the cue is

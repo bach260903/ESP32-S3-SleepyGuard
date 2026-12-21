@@ -11,6 +11,7 @@ prints the instruction in this window, plays a PC beep (label C: two short high 
 O: one long low beep = open them; other labels silent) and logs "SCENARIO_CUE t=<s> label=<label>
 text=<text>" for tools/check_detect_log.py. Labels: O open, C closed, S short closure, D looking down
 with the eyes open, N face out of the frame, - information only.
+Labelled eval builds: the board's EVAL_CUE step texts are printed in this window as they come.
 
 Usage: python serial_scenario.py --port COM4 --scenario tools/scenarios/us1.txt --seconds 70 --output x.log
 """
@@ -121,6 +122,10 @@ def main() -> int:
                     pending = bytearray(rest)
                     text = line.decode("utf-8", errors="replace").rstrip()
                     emit(text)
+                    if "EVAL_CUE " in text and 'text="' in text:
+                        # labelled runs: show the board's own step text to the person in front of the camera
+                        step = text.split('text="', 1)[1].rstrip('"')
+                        print("\n>>> " + step + "\n", flush=True)
                     if t0 is None and a.ready in text:
                         t0 = time.monotonic()
                         emit(f"SCENARIO_START steps={len(steps)}")

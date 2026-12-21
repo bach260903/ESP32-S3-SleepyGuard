@@ -38,6 +38,7 @@ typedef struct {
     float mouth;
     float yaw;
     float roll_deg;
+    float p_yawn;      /* feature 006: p(yawning), -1 without a face or the yawn model */
 } bringup_frame_analysis_t;
 
 /* Runs in the camera worker on each valid frame, before the frame buffer is returned. worker_index

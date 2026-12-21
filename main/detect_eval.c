@@ -5,7 +5,8 @@
  * for tools/check_detect_log.py. The alert service does not run; after the calibration the same eye
  * decision (with the D-020 posture gate) and alert logic as the normal firmware run silently on the same
  * frames and log EVAL_EYE / EVAL_ALERT lines, so a run shows where the normal firmware would alarm.
- * No image data is kept or sent (D-009). Enabled only by CONFIG_BRINGUP_DETECT_EVAL. */
+ * No image data is kept or sent (D-009), except in the D-024 training capture schedule, which sends
+ * labelled 48x48 eye and mouth crops as EVAL_CROP text lines. Enabled only by CONFIG_BRINGUP_DETECT_EVAL. */
 #include "sdkconfig.h"
 
 #if CONFIG_BRINGUP_DETECT_EVAL
@@ -18,6 +19,7 @@
 #include "bringup_camera.h"
 #include "bringup_config.h"
 #include "detect_service.h"
+#include "yawn_detect.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "eye_calib.h"
@@ -62,6 +64,55 @@ static const cue_t CUES[] = {
     {'O', 5000, 1, "15 Nhin camera, mat mo"},
 };
 #define EVAL_SETTLE_MS 1500U /* moving into a posture takes longer than opening or closing the eyes */
+#elif CONFIG_BRINGUP_DETECT_EVAL_YAWN
+/* yawn run (feature 006): O mouth closed looking at the camera, Y a big yawn (real or acted), T talking
+ * (count aloud), S smile or laugh. Talking and laughing must not count as yawns. About 100 s. */
+static const cue_t CUES[] = {
+    {'B', 3000, 0, "Hieu chinh xong, chuan bi buoc 1"},
+    {'O', 6000, 1, "1 Nhin camera, ngam mieng"},
+    {'Y', 8000, 1, "2 Ngap mot cai that to"},
+    {'O', 6000, 1, "3 Nhin camera, ngam mieng"},
+    {'T', 8000, 1, "4 Dem to tu 1 den 10"},
+    {'O', 6000, 1, "5 Nhin camera, ngam mieng"},
+    {'Y', 8000, 1, "6 Ngap mot cai that to"},
+    {'O', 6000, 1, "7 Nhin camera, ngam mieng"},
+    {'S', 6000, 1, "8 Cuoi tuoi, cuoi thanh tieng"},
+    {'O', 6000, 1, "9 Nhin camera, ngam mieng"},
+    {'Y', 8000, 1, "10 Ngap mot cai that to"},
+    {'O', 6000, 1, "11 Nhin camera, ngam mieng"},
+    {'T', 8000, 1, "12 Doc to ten 5 mon an"},
+    {'O', 6000, 1, "13 Nhin camera, ngam mieng"},
+};
+#define EVAL_SETTLE_MS 1500U
+#elif CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+/* D-024 training capture: varied head poses with the eyes open (O) and closed (C), then the mouth: closed
+ * (O), held wide open like a yawn (Y), talking (T), smiling (S). 2 beeps = close the eyes; every step after
+ * a closed step starts with 1 beep = open them, so nobody has to read with the eyes closed. About 2 min.
+ * Run it several times: with and without glasses, day, evening, in the car. */
+static const cue_t CUES[] = {
+    {'B', 3000, 0, "Hieu chinh xong, chuan bi buoc 1. 2 bip = NHAM mat, 1 bip = MO mat"},
+    {'O', 6000, 1, "1 Nhin camera, mat mo, ngam mieng"},
+    {'C', 5000, 2, "2 Nham mat"},
+    {'O', 6000, 1, "3 Mo mat, quay dau nhe sang trai"},
+    {'C', 5000, 2, "4 Van quay trai, nham mat"},
+    {'O', 6000, 1, "5 Mo mat, quay dau nhe sang phai"},
+    {'C', 5000, 2, "6 Van quay phai, nham mat"},
+    {'O', 6000, 1, "7 Mo mat, cui dau nhe nhu nhin dong ho xe"},
+    {'C', 5000, 2, "8 Van cui nhe, nham mat"},
+    {'O', 6000, 1, "9 Mo mat, ngua dau nhe"},
+    {'C', 5000, 2, "10 Ngoi thang, nham mat"},
+    {'O', 5000, 1, "11 Mo mat, nhin camera, ngam mieng"},
+    {'Y', 7000, 1, "12 Ha mieng that to nhu ngap, giu den bip sau"},
+    {'O', 5000, 1, "13 Ngam mieng, nhin camera"},
+    {'T', 7000, 1, "14 Dem to tu 1 den 10"},
+    {'Y', 7000, 1, "15 Ngap that to (that hoac gia), giu mieng ha den bip sau"},
+    {'S', 6000, 1, "16 Cuoi tuoi, cuoi thanh tieng"},
+    {'O', 5000, 1, "17 Ngam mieng, nhin camera"},
+    {'Y', 7000, 1, "18 Ha mieng that to, giu den bip sau"},
+    {'T', 7000, 1, "19 Doc to ten 5 mon an"},
+    {'O', 5000, 1, "20 Nhin camera, mat mo"},
+};
+#define EVAL_SETTLE_MS 1500U
 #else
 /* after the calibration: 3 s pause, then 6 x (8 s open, 5 s closed), then 6 s open: about 87 s */
 static const cue_t CUES[] = {
@@ -81,6 +132,7 @@ static const cue_t CUES[] = {
 static eye_decision_t s_dec;
 static alert_state_t s_alert;
 static drowsy_monitor_t s_drowsy; /* D-021 */
+static yawn_detect_t s_yawn;      /* feature 006 */
 static int s_drowsy_level;
 
 static atomic_char s_label = 'K'; /* K: calibration, not scored */
@@ -91,6 +143,64 @@ static uint64_t now_ms(void)
 {
     return (uint64_t)(esp_timer_get_time() / 1000);
 }
+
+/* label of a moment: the current step, B within EVAL_SETTLE_MS of its cue (or before it) */
+static char label_at(uint64_t at_ms)
+{
+    const char lab = atomic_load(&s_label);
+    if (lab != 'K' && at_ms < (uint64_t)atomic_load(&s_cue_ms) + EVAL_SETTLE_MS) {
+        return 'B';
+    }
+    return lab;
+}
+
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+/* D-024: one EVAL_CROP line per crop, base64 of FACE_CAP_N x FACE_CAP_N grey bytes (row major) */
+static void crop_line(const face_eye_capture_t *c, char lab, char part, const uint8_t *px)
+{
+    static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    static char out[(FACE_CAP_N * FACE_CAP_N + 2) / 3 * 4 + 1];
+    const size_t n = FACE_CAP_N * FACE_CAP_N;
+    size_t o = 0;
+    for (size_t i = 0; i < n; i += 3) {
+        const uint32_t v = ((uint32_t)px[i] << 16) | ((i + 1 < n ? (uint32_t)px[i + 1] : 0U) << 8) |
+                           (i + 2 < n ? (uint32_t)px[i + 2] : 0U);
+        out[o++] = B64[(v >> 18) & 63U];
+        out[o++] = B64[(v >> 12) & 63U];
+        out[o++] = i + 1 < n ? B64[(v >> 6) & 63U] : '=';
+        out[o++] = i + 2 < n ? B64[v & 63U] : '=';
+    }
+    out[o] = '\0';
+    ESP_LOGI(TAG, "EVAL_CROP t=%llu lab=%c part=%c n=%d d=%.1f b64=%s", (unsigned long long)c->at_ms, lab, part,
+             FACE_CAP_N, (double)c->eye_dist_px, out);
+}
+
+static unsigned s_crops_sent;
+
+static void capture_step(uint64_t now)
+{
+    static uint64_t last_req;
+    const face_eye_capture_t *c = face_eye_capture_ready();
+    if (c != NULL) {
+        const char lab = label_at(c->at_ms);
+        if (lab != 'B' && lab != 'K') {
+            if (c->eyes) {
+                crop_line(c, lab, 'L', c->left);
+                crop_line(c, lab, 'R', c->right);
+            }
+            if (c->mouth) {
+                crop_line(c, lab, 'M', c->mouth_px);
+            }
+            s_crops_sent++;
+        }
+        face_eye_capture_release();
+    }
+    if (now - last_req >= CROP_CAPTURE_EVERY_MS) {
+        face_eye_capture_request();
+        last_req = now;
+    }
+}
+#endif
 
 static void beeps(unsigned n)
 {
@@ -187,6 +297,8 @@ static void shadow_start(float thr, uint64_t at_ms)
                                 ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     alert_init(&s_alert, &cfg, at_ms);
     drowsy_init(&s_drowsy, detect_service_drowsy_config(), at_ms);
+    const yawn_config_t ycfg = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS};
+    yawn_init(&s_yawn, &ycfg);
     s_drowsy_level = 0;
 }
 
@@ -236,6 +348,12 @@ static void shadow_frame(const bringup_frame_analysis_t *a, posture_class_t pc, 
         drowsy_eye_opened(&s_drowsy, at_ms, s_dec.away_cancels != cancels_before);
     } else if (s_dec.away_hold_expiries != expiries_before) {
         drowsy_eye_uncount(&s_drowsy);
+    }
+    uint32_t yawn_ms = 0;
+    if (a->p_yawn >= 0.0f && yawn_frame(&s_yawn, a->broken ? -1.0f : a->p_yawn, at_ms, &yawn_ms)) {
+        drowsy_yawn(&s_drowsy, at_ms);
+        ESP_LOGI(TAG, "EVAL_YAWN ms=%u count=%u t=%llu", (unsigned)yawn_ms, (unsigned)s_yawn.yawns,
+                 (unsigned long long)at_ms);
     }
     drowsy_frame(&s_drowsy, at_ms, a->face, a->face && a->eye_ok && !a->broken && pc != POSTURE_AWAY,
                  s_dec.eye == EYE_STATE_CLOSED);
@@ -305,20 +423,23 @@ void detect_eval_run(void)
             pc = posture_classify(detect_service_posture_config(), &calib.posture, &pose);
             pose_c = pc == POSTURE_AWAY ? 'A' : (pc == POSTURE_NOD ? 'D' : 'N');
         }
-        char lab = atomic_load(&s_label);
-        if (lab != 'K' && ev.at_ms < (uint64_t)atomic_load(&s_cue_ms) + EVAL_SETTLE_MS) {
-            lab = 'B';
-        }
+        const char lab = label_at(ev.at_ms);
         ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.1f "
-                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c",
+                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f",
                  (unsigned long long)ev.at_ms, lab, a->face ? 1 : 0, a->eye_ok ? 1 : 0, (double)a->p_closed,
                  (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px,
                  (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->mouth, (double)a->yaw,
-                 (double)a->roll_deg, pose_c);
+                 (double)a->roll_deg, pose_c, (double)a->p_yawn);
         if (calibrated) {
             shadow_frame(a, pc, ev.at_ms); /* after EVAL_FRAME, so a frame's line comes before its decision */
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+            capture_step(ev.at_ms);
+#endif
         }
     }
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+    ESP_LOGI(TAG, "EVAL_CROP_DONE samples=%u", s_crops_sent);
+#endif
     ESP_LOGI(TAG, "EVAL_DONE");
     bringup_camera_request_stop();
 }

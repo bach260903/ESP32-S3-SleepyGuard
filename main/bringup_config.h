@@ -89,13 +89,22 @@
 #define FACE_EYE_CROP_K 0.80f       /* eye crop side = K x eye distance (train_eye.py) */
 #define FACE_EYE_MIN_DIST_PX 14.0f  /* smaller faces give no usable eye crop */
 #define FACE_EYE_SELFTEST_MAX_ERR 0.5f /* eye CNN self-test: worst |logit error| allowed */
+#define FACE_MOUTH_DOWN_K 0.25f     /* feature 006: mouth crop centre below the mouth corners (x eye distance) */
+#define FACE_MOUTH_CROP_K 1.30f     /* mouth crop side = K x eye distance (train_yawn.py) */
+/* feature 006: yawn episodes from p(yawning) (components/yawn_detect) */
+#define YAWN_ON_THR 0.60f
+#define YAWN_OFF_THR 0.40f
+#define YAWN_MIN_MS 1500U
+#define YAWN_MAX_MS 8000U
+#define YAWN_GAP_MS 400U
+#define CROP_CAPTURE_EVERY_MS 250U /* D-024 capture build: eye and mouth crops at most 4 times a second */
 #define FRAME_BROKEN_DIFF 18        /* mean |luma change| vs the previous frame (80x60) = garbled */
 #define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */
 #define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
 
 /* Feature 004, D-019: two-state eye calibration at start-up (components/eye_calib) */
 #define CALIB_FACE_STEADY_MS 1000U   /* eyes readable this long before the first cue */
-#define CALIB_OPEN_MS 5000U          /* 1 long beep: eyes open */
+#define CALIB_OPEN_MS 5000U          /* 1 beep: eyes open */
 #define CALIB_OPEN_SETTLE_MS 1000U   /* not used for the median: reaction time */
 #define CALIB_CLOSED_MS 2500U        /* 2 beeps: eyes closed (about 2 s after reacting), then 3 beeps */
 #define CALIB_CLOSED_SETTLE_MS 900U
@@ -144,6 +153,8 @@
 #define DROWSY_REST_MS 900000U        /* no face for 15 min = a rest: the trip starts again */
 #define DROWSY_L1_REPEAT_MS 300000U   /* level-1 advice again every 5 min */
 #define DROWSY_L2_REPEAT_MS 120000U   /* level-2 advice again every 2 min */
+#define DROWSY_YAWN_WINDOW_MS 900000U /* feature 006: 3 yawns in 15 min: level 1 (starting value, to tune) */
+#define DROWSY_YAWN_L1_COUNT 3U
 
 #define BRINGUP_PSRAM_EXPECTED_BYTES (8U * 1024U * 1024U)
 #define BRINGUP_PSRAM_TEST_BYTES BRINGUP_FRAME_BYTES

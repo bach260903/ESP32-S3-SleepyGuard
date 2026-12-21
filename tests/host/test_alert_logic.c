@@ -386,22 +386,22 @@ static void test_d018_face_lost(void)
     t = alert_tick(&s, 7000);
     CHECK(t.changed && t.to == ALERT_PHASE_FACE_LOST_ALARM && strcmp(t.reason, "face_lost_after_closed") == 0,
           "5 s after the loss: FACE_LOST_ALARM");
-    CHECK(alert_pattern(&s, 7000).buzzer_on && alert_pattern(&s, 7499).buzzer_on, "on for 500 ms");
-    CHECK(!alert_pattern(&s, 7500).buzzer_on && !alert_pattern(&s, 7999).buzzer_on, "off for 500 ms");
-    CHECK(alert_pattern(&s, 8000).buzzer_on && alert_pattern(&s, 8000).led_on, "on again at 1 s, LED with it");
+    /* D-023: one group of 2 long beeps, again 15 s later, then quiet (a driver who left the seat) */
+    CHECK(alert_pattern(&s, 7000).buzzer_on && alert_pattern(&s, 7399).buzzer_on, "beep 1: 400 ms");
+    CHECK(!alert_pattern(&s, 7400).buzzer_on && !alert_pattern(&s, 7599).buzzer_on, "200 ms pause");
+    CHECK(alert_pattern(&s, 7600).buzzer_on && alert_pattern(&s, 7999).buzzer_on && alert_pattern(&s, 7999).led_on,
+          "beep 2, LED with it");
+    CHECK(!alert_pattern(&s, 8000).buzzer_on, "the group ends at 1 s");
+    CHECK(alert_pattern(&s, 8000).next_due_ms <= 7000 + 15000, "the next group is an output edge");
+    CHECK(first_edge(&s, 8000, 22000, true, true) == UINT64_MAX, "quiet until 15 s");
+    CHECK(first_edge(&s, 8000, 10000, false, true) != UINT64_MAX, "the LED flashes slowly in between");
     obs(&s, ALERT_OBS_NO_FACE, 9000, ALERT_SRC_CAMERA, &t);
     CHECK(!t.changed && s.phase == ALERT_PHASE_FACE_LOST_ALARM, "a repeated NO_FACE keeps the pattern");
-    /* capped at alarm_max_ms like the ALARM; the LED keeps flashing */
-    bool late = false;
-    for (uint64_t now = 9000; now < 67000; now += 10) {
-        alert_tick(&s, now);
-        late |= alert_pattern(&s, now).buzzer_on && now >= 66000; /* last on-half before the cap */
-    }
-    CHECK(late && !s.alarm_timed_out, "still sounding in the last second before 60 s");
-    alert_tick(&s, 67000);
-    CHECK(s.alarm_timed_out && s.phase == ALERT_PHASE_FACE_LOST_ALARM, "60 s after the pattern started: timed out");
-    CHECK(first_edge(&s, 67000, 90000, true, true) == UINT64_MAX, "no beep after the cap");
-    CHECK(first_edge(&s, 67000, 69000, false, true) != UINT64_MAX, "LED keeps flashing after the cap");
+    CHECK(alert_pattern(&s, 22000).buzzer_on && alert_pattern(&s, 22600).buzzer_on && !alert_pattern(&s, 23000).buzzer_on,
+          "second group at 15 s");
+    for (uint64_t now = 9000; now < 67000; now += 10) alert_tick(&s, now);
+    CHECK(first_edge(&s, 23000, 90000, true, true) == UINT64_MAX, "then no beep at all");
+    CHECK(first_edge(&s, 67000, 69000, false, true) != UINT64_MAX, "LED keeps flashing");
     /* the face comes back with eyes open: everything stops */
     obs(&s, ALERT_OBS_OPEN, 90000, ALERT_SRC_CAMERA, &t);
     CHECK(t.changed && t.to == ALERT_PHASE_AWAKE && !s.lost_during_alert && !s.alarm_timed_out, "OPEN ends it");
@@ -520,16 +520,17 @@ static void test_d019_cues(void)
 {
     begin("d019_cues");
     uint32_t total = 0, longest = 0;
-    CHECK(cue_beeps(ALERT_CUE_OPEN, &total, &longest) == 1 && longest == 600U && total == 600U, "OPEN: 1 beep of 600 ms");
-    CHECK(cue_beeps(ALERT_CUE_CLOSE, &total, &longest) == 2 && longest == 150U && total == 450U, "CLOSE: 2 beeps of 150 ms");
-    CHECK(cue_beeps(ALERT_CUE_DONE, &total, &longest) == 3 && longest == 150U && total == 750U, "DONE: 3 beeps of 150 ms");
-    CHECK(cue_beeps(ALERT_CUE_FAIL, &total, &longest) == 2 && longest == 400U && total == 1000U, "FAIL: 2 beeps of 400 ms");
+    /* D-023: the number of beeps is the step; one long beep = start again */
+    CHECK(cue_beeps(ALERT_CUE_OPEN, &total, &longest) == 1 && longest == 300U && total == 300U, "OPEN (step 1): 1 beep");
+    CHECK(cue_beeps(ALERT_CUE_CLOSE, &total, &longest) == 2 && longest == 200U && total == 600U, "CLOSE (step 2): 2 beeps");
+    CHECK(cue_beeps(ALERT_CUE_DONE, &total, &longest) == 3 && longest == 200U && total == 1000U, "DONE (step 3): 3 beeps");
+    CHECK(cue_beeps(ALERT_CUE_FAIL, &total, &longest) == 1 && longest == 1000U && total == 1000U, "FAIL: one long 1 s beep");
     bool on = true;
     uint32_t edge = 0;
     CHECK(!alert_cue_level(ALERT_CUE_NONE, 0, &on, &edge), "NONE plays nothing");
     CHECK(!alert_cue_level((alert_cue_t)42, 0, &on, &edge), "unknown cue plays nothing");
-    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 100, &on, &edge) && on && edge == 50U, "edge: 50 ms to the end of beep 1");
-    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 200, &on, &edge) && !on && edge == 100U, "edge: 100 ms to beep 2");
+    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 150, &on, &edge) && on && edge == 50U, "edge: 50 ms to the end of beep 1");
+    CHECK(alert_cue_level(ALERT_CUE_CLOSE, 300, &on, &edge) && !on && edge == 100U, "edge: 100 ms to beep 2");
     CHECK(strcmp(alert_cue_name(ALERT_CUE_DONE), "DONE") == 0, "cue name");
     end();
 }
@@ -539,8 +540,15 @@ static void test_d021(void)
 {
     begin("d021_rest_cues_and_escalation");
     uint32_t total = 0, longest = 0;
-    CHECK(cue_beeps(ALERT_CUE_REST1, &total, &longest) == 5 && longest == 100U && total == 900U, "REST1: 5 quick beeps");
-    CHECK(cue_beeps(ALERT_CUE_REST2, &total, &longest) == 4 && longest == 500U && total == 2750U, "REST2: 4 long beeps");
+    /* D-023: advice is short beeps in repeated groups: 2 x "beep-beep" (level 1), 3 x "beep-beep-beep-beep" (level 2) */
+    CHECK(cue_beeps(ALERT_CUE_REST1, &total, &longest) == 4 && longest == 120U && total == 1220U,
+          "REST1: 2 groups of 2 short beeps");
+    CHECK(cue_beeps(ALERT_CUE_REST2, &total, &longest) == 12 && longest == 100U && total == 2900U,
+          "REST2: 3 groups of 4 short beeps");
+    bool lon = true;
+    uint32_t ledge = 0;
+    CHECK(alert_cue_level(ALERT_CUE_REST1, 360, &lon, &ledge) && !lon && ledge == 500U, "REST1: 500 ms pause between groups");
+    CHECK(alert_cue_level(ALERT_CUE_REST1, 860, &lon, &ledge) && lon && ledge == 120U, "REST1: second group starts at 860 ms");
     CHECK(strcmp(alert_cue_name(ALERT_CUE_REST1), "REST1") == 0 && strcmp(alert_cue_name(ALERT_CUE_REST2), "REST2") == 0,
           "rest cue names");
     /* ALARM: 200/200 for 3 s, then 400 on / 100 off */

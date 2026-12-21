@@ -213,6 +213,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   mắt đang mở không gây mẫu này.
 - **Hệ quả:** Mở rộng logic cảnh báo của feature 002 trong spec 004 (FR-013, SC-007). Chọn phương án này
   thay vì giữ báo động liên tục khi mất mặt, và thay vì tắt hẳn như feature 002.
+- **Sửa bởi D-023 (2026-12-21):** mẫu còi của pha này chỉ còn 2 nhóm "2 bíp dài" (lúc bắt đầu và sau 15 giây),
+  sau đó chỉ LED nháy chậm; người rời ghế lái không bị kêu liên hồi.
 
 ## D-019 – Ngưỡng mắt theo người lái: hiệu chỉnh hai trạng thái khi khởi động
 - **Trạng thái:** Accepted · 2026-12-15 (người dùng chọn sau T011 của spec 004)
@@ -319,6 +321,79 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   - Không có tốc độ xe hay giờ trong ngày: đỗ xe vẫn có thể nghe khuyên nghỉ; chưa tính khung giờ 2–6 h và 14–16 h.
   - Loa hiện tại nhỏ (D-013); muốn đánh thức chắc chắn cần mạch đệm và còi to.
 - **Hệ quả:** spec, research và tasks ở `specs/005-drowsiness-advisory/`; nhánh `feature/005-drowsiness-advisory`.
+
+## D-022 – Phát hiện ngáp bằng CNN vùng miệng (bỏ giọng nói)
+- **Trạng thái:** Accepted · 2026-12-21 (người dùng chọn huấn luyện mô hình miệng). Sửa cùng ngày: người dùng
+  bỏ giọng nói ("tiếng thì píp là đủ rồi"), thay bằng quy luật bíp ở D-023.
+- **Bối cảnh:** Người dùng muốn thiết bị khuyên dừng xe nghỉ ngơi khi có dấu hiệu buồn ngủ và phát hiện ngáp.
+  Ngáp nhiều là dấu hiệu buồn ngủ (mức bằng chứng vừa, D-021). Bộ dò mặt chỉ có 2 điểm khoé miệng, không đo được
+  miệng há, nên cần một mô hình cho vùng miệng. Bản giọng nói (câu tiếng Việt phát qua sigma-delta trên GPIO2)
+  đã làm và test PC, nhưng người dùng bỏ trước khi thử trên board; mã của nó không được commit.
+- **Quyết định:**
+  - Ngáp: CNN int8 32×32 (giống mô hình mắt v2) trên vùng miệng cắt từ 5 điểm mốc (tâm dưới khoé miệng 0,25 lần
+    khoảng cách hai mắt, cạnh 1,3 lần, xoay theo đường mắt). Huấn luyện trên PC với YawDD (CC BY 4.0, người dùng
+    tải) và c3rl/yawning-people (MIT, ảnh tổng hợp, tối đa 25 %); nhãn từng khung đo bằng độ mở môi trong
+    MediaPipe; tách người thử khi chia tập.
+  - Một cái ngáp: xác suất ≥ 0,6 rồi giữ ≥ 0,4 trong 1,5–8 giây. 3 cái trong 15 phút là lý do bậc 1 của D-021.
+    Không có mô hình thì phần ngáp tắt, phần còn lại chạy bình thường.
+  - Lời khuyên vẫn là tiếng bíp (D-023): mọi lý do bậc 1 (buồn ngủ, ngáp, lái 2 giờ) cùng một tiếng; log ghi lý do.
+- **Không chọn:** một CNN chung cho mắt và miệng. Hai vùng khác nhau, đưa cả mặt vào thì mất độ phân giải ở mắt,
+  và vẫn phải cắt 3 ô. Mô hình to hơn cũng không giúp: CNN mắt v3 (135k tham số) không tốt hơn v2 trên board và
+  chậm gấp 3 (D-017). Chỗ thiếu là dữ liệu từ đúng camera này (kính, ánh sáng).
+- **Rủi ro còn lại:** ngáp che miệng không được đếm; mắt nheo lúc ngáp có thể bị đọc là nhắm; mô hình cần đo trên
+  camera thật.
+- **Hệ quả:** spec và tasks ở `specs/006-yawn-beeps/`; nhánh `feature/006-yawn-beeps`.
+
+## D-023 – Quy luật tiếng bíp; rời ghế lái không kêu liên hồi
+- **Trạng thái:** Accepted · 2026-12-21 (người dùng: "píp là đủ rồi nhưng hãy làm cho nó có quy luật hơn; rời
+  khỏi ghế lái không cần phải kêu liên hồi")
+- **Bối cảnh:** Ngày 15/12 người dùng thấy các tiếng bíp khó phân biệt. Mẫu D-018 (500 ms bật / 500 ms tắt,
+  tối đa 1 phút) cũng kêu khi tài xế chỉ đứng dậy rời ghế sau một lần nhắm mắt.
+- **Quyết định – quy luật:** nhịp nhanh hay kêu liên tục chỉ dành cho mắt đang nhắm; số tiếng bíp là nội dung;
+  lời khuyên là nhóm bíp ngắn lặp lại.
+
+  | Tình huống | Âm thanh |
+  |---|---|
+  | Hiệu chỉnh bước 1: mở mắt | 1 bíp (300 ms) |
+  | Hiệu chỉnh bước 2: nhắm mắt | 2 bíp (200 ms, cách 200 ms) |
+  | Hiệu chỉnh xong | 3 bíp (200 ms) |
+  | Hiệu chỉnh hỏng, làm lại | 1 bíp dài 1 giây |
+  | Bậc 1: dấu hiệu buồn ngủ, ngáp nhiều, lái 2 giờ | "bíp-bíp" × 2 nhóm (120 ms, nghỉ 500 ms giữa nhóm), 1,2 s |
+  | Bậc 2: không đủ tỉnh táo, tấp vào nghỉ | "bíp-bíp-bíp-bíp" × 3 nhóm (100 ms, nghỉ 400 ms), 2,9 s |
+  | Nghi ngờ (nhắm 0,75 s) | 1 bíp ngắn mỗi giây (không đổi) |
+  | Báo động (nhắm 1,5 s) | bíp nhanh 200/200 rồi 400/100 sau 3 s, tối đa 1 phút (không đổi) |
+  | Mất mặt sau khi nhắm (D-018) | 2 bíp dài (400 ms) lúc 5 s sau khi mất mặt, thêm 1 lần sau 15 s; sau đó chỉ LED nháy chậm |
+  | Lỗi camera | 3 xung rất ngắn, lặp lại (không đổi) |
+
+- **Sửa D-018:** pha mất mặt vẫn như cũ (bắt đầu 5 giây sau khi mất, kết thúc khi thấy lại mặt hoặc sau 1 phút),
+  nhưng chỉ có 2 nhóm "2 bíp dài" ở giây 0 và 15 của pha, giữa và sau đó chỉ có LED nháy chậm như KHÔNG THẤY MẶT.
+  2 bíp dài khác lỗi camera (3 xung ngắn) và khác lời khuyên (bíp ngắn).
+- **Ràng buộc đã kiểm tra:** tiếng "nhắm mắt" dài 600 ms, vẫn ngắn hơn thời gian chờ ổn định 900 ms của bước nhắm.
+- **Hệ quả:** `alert_logic` có hình dạng nhóm (số bíp, số nhóm, bật, tắt, nghỉ giữa nhóm); test PC đỏ trên bản
+  005 (16 lỗi), xanh sau khi sửa, cả ASan/UBSan.
+
+
+## D-024 – Ngoại lệ D-009: lấy ô mắt và miệng từ camera này để huấn luyện
+- **Trạng thái:** Accepted · 2026-12-21 (người dùng: "lấy cả ảnh từ board và cả ảnh từ nguồn có sẵn để train
+  cho chính xác")
+- **Bối cảnh:** Mô hình mắt to hơn không giúp (D-022); chỗ thiếu là dữ liệu từ đúng camera OV3660 này: kính,
+  ánh sáng trong xe, góc đặt camera. Mô hình ngáp mới chỉ học từ YawDD và ảnh tổng hợp.
+- **Quyết định:**
+  - Bản thử có nhãn kiểu mới `BRINGUP_DETECT_EVAL_CAPTURE` (mặc định tắt, không có trong bản thường): khoảng 4 lần
+    mỗi giây gửi qua USB ô xám 48×48 của hai mắt và miệng, dạng dòng chữ base64 `EVAL_CROP`, kèm nhãn của bước
+    đang làm. Không gửi cả khuôn mặt. Ô 48×48 là 1,5 lần ô mô hình, cùng tâm và góc xoay: 32×32 ở giữa đúng là
+    đầu vào mô hình (lệch tối đa 1 mức xám ở 0,007 % điểm ảnh). Ba mô hình dùng chung một hàm cắt (`crop_gray.hpp`).
+  - Lịch khoảng 2 phút: mắt mở và nhắm ở 5 tư thế đầu (thẳng, quay trái, quay phải, cúi, ngửa), rồi miệng: ngậm,
+    há to giữ như ngáp, nói, cười. Bỏ 1,5 giây đầu mỗi bước. Nhãn mắt: mở khi O/T/S, nhắm khi C, bỏ khi ngáp
+    (mắt hay nheo). Nhãn miệng: ngáp khi Y, không ngáp khi O/C/T/S.
+  - Log nằm trong `build/` trên máy người dùng (không vào Git). `tools/crops_from_log.py` đổi log thành tệp `.npz`
+    trong `build/board-crops/`. Huấn luyện trộn ảnh có sẵn và ảnh của board: mắt qua
+    `spikes/006-yawn/training/train_eye_board.bat` (cỡ v2, cùng tốc độ trên board), ngáp qua `train_yawn.bat`
+    (tự dùng ảnh board nếu có). Ảnh board chiếm 1/3 (mắt) hoặc 1/4 (ngáp) mỗi lô; chọn mô hình theo cả hai nguồn;
+    tách kiểm tra theo lượt chụp (từ 3 lượt) hoặc theo khối 15 giây.
+  - Xoá log và `.npz` khi huấn luyện xong. Claude chỉ đọc số liệu (số ô, tỉ lệ đúng), không xem ảnh.
+- **Rủi ro còn lại:** dữ liệu của một người nên mô hình có thể quen người đó; luôn so trên tập công khai và thử
+  trên board trước khi thay mô hình đang dùng.
 
 ---
 

@@ -238,6 +238,40 @@ def load_hf(data_dir, n_files, max_images):
     return np.stack(xs), np.array(ys, np.int64), np.array(ids)
 
 
+def load_board(board_dir, kind):
+    """D-024: labelled crops from this board's camera (tools/crops_from_log.py .npz files): 48x48 at margin
+    1.5 like the stored crops here. Returns (x, y, group): group splits val/test by run, or by 15 s blocks
+    of a run when there are fewer than 3 runs (frames close in time look alike)."""
+    import glob
+    xs, ys, groups, runs = [], [], [], []
+    for i, f in enumerate(sorted(glob.glob(os.path.join(board_dir, "*.npz")))):
+        z = np.load(f)
+        x = z[kind + "_x"]
+        if len(x) == 0:
+            continue
+        xs.append(x)
+        ys.append(z[kind + "_y"].astype(np.float32))
+        groups.append(i * 100000 + z[kind + "_t"] // 15000)
+        runs.append(np.full(len(x), i))
+    if not xs:
+        return None
+    x, y, g, r = np.concatenate(xs), np.concatenate(ys), np.concatenate(groups), np.concatenate(runs)
+    log("board crops (%s): %d from %d runs, positive %d" % (kind, len(x), len(set(r.tolist())), int(y.sum())))
+    return x, y, g, r
+
+
+def board_split(groups, runs):
+    """train / val / test masks for board crops: whole runs when there are 3 or more, else 15 s blocks."""
+    ur = sorted(set(runs.tolist()))
+    if len(ur) >= 3:
+        va, te = runs == ur[-2], runs == ur[-1]
+    else:
+        order = {g: k for k, g in enumerate(sorted(set(groups.tolist())))}
+        k = np.array([order[g] % 7 for g in groups.tolist()])  # every 7 blocks: 5 train, 1 val, 1 test
+        va, te = k == 5, k == 6
+    return ~(va | te), va, te
+
+
 def save_grid(path, imgs, labels, n=64):
     n = min(n, len(imgs))
     idx = np.linspace(0, len(imgs) - 1, n).astype(int)
@@ -386,6 +420,8 @@ def main():
     ap.add_argument("--hf-max", type=int, default=24000)
     ap.add_argument("--firmware-models", default="")
     ap.add_argument("--data-only", action="store_true")
+    ap.add_argument("--data-dir", default="", help="cached public crops (default <out>/data)")
+    ap.add_argument("--board", default="", help="D-024: folder of board crop .npz files (tools/crops_from_log.py)")
     a = ap.parse_args()
     try:
         import truststore  # use the Windows certificate store for HTTPS (antivirus scanning, proxies)
@@ -394,7 +430,7 @@ def main():
     except Exception as e:
         log("truststore not used:", e)
     os.makedirs(a.out, exist_ok=True)
-    data_dir = os.path.join(a.out, "data")
+    data_dir = a.data_dir or os.path.join(a.out, "data")
     os.makedirs(data_dir, exist_ok=True)
     random.seed(0)
     np.random.seed(0)
@@ -434,6 +470,10 @@ def main():
     if hf:
         h = hf[2] % 10
         parts["hf"] = (hf[0], hf[1], h >= 2, h == 0, h == 1)
+    board = load_board(a.board, "eye") if a.board else None
+    if board:
+        b_tr, b_va, b_te = board_split(board[2], board[3])
+        parts["board"] = (board[0], board[1], b_tr, b_va, b_te)
     log("split:", {k: (int(v[2].sum()), int(v[3].sum()), int(v[4].sum())) for k, v in parts.items()})
 
     train_sets = {k: (torch.from_numpy(v[0][v[2]]).float().div_(255).unsqueeze(1), torch.from_numpy(v[1][v[2]]).float())
@@ -514,6 +554,9 @@ def main():
     if "hf" in parts:
         hsel = parts["hf"][4]
         report["test"]["hf_rates_24_thr0.8"] = rates_at(predict(eval_tensor(hf[0][hsel], 24)), hf[1][hsel])
+    if "board" in parts and parts["board"][4].any():
+        bsel = parts["board"][4]
+        report["test"]["board_rates_thr0.8"] = rates_at(predict(eval_tensor(board[0][bsel], None)), board[1][bsel])
     log("float test:", json.dumps(report["test"]))
 
     # ---------------- ONNX

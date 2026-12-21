@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <algorithm>
+#include <atomic>
 #include <list>
 #include <vector>
 
@@ -14,7 +15,9 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "crop_gray.hpp"
 #include "eye_cnn.hpp"
+#include "mouth_cnn.hpp"
 #include "human_face_detect.hpp"
 #include "sdkconfig.h"
 
@@ -277,11 +280,49 @@ private:
 
 FacePipe *s_pipe = nullptr;
 EyeCnn s_cnn;
+MouthCnn s_mouth; // feature 006
 bool s_face_ok = false;
 uint8_t s_cur[SW * SH], s_prev[SW * SH];
 bool s_have_prev = false;
 
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+// D-024 hand-off between the camera worker and the eval task: the worker writes only in CAP_REQUESTED,
+// the eval task reads only in CAP_READY, so the buffer needs no lock
+enum : int { CAP_IDLE = 0, CAP_REQUESTED = 1, CAP_READY = 2 };
+std::atomic<int> s_cap_state{CAP_IDLE};
+face_eye_capture_t *s_cap = nullptr; // PSRAM, allocated on the first request
+#endif
+
 } // namespace
+
+extern "C" void face_eye_capture_request(void)
+{
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+    if (s_cap == nullptr) {
+        s_cap = (face_eye_capture_t *)heap_caps_calloc(1, sizeof(face_eye_capture_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (s_cap == nullptr) return;
+    }
+    int idle = CAP_IDLE;
+    s_cap_state.compare_exchange_strong(idle, CAP_REQUESTED);
+#endif
+}
+
+extern "C" const face_eye_capture_t *face_eye_capture_ready(void)
+{
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+    return s_cap_state.load() == CAP_READY ? s_cap : nullptr;
+#else
+    return nullptr;
+#endif
+}
+
+extern "C" void face_eye_capture_release(void)
+{
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+    int ready = CAP_READY;
+    s_cap_state.compare_exchange_strong(ready, CAP_IDLE);
+#endif
+}
 
 extern "C" bool face_eye_init(face_eye_status_t *status)
 {
@@ -319,6 +360,10 @@ extern "C" bool face_eye_init(face_eye_status_t *status)
             st.selftest_worst_err = s_cnn.self_test();
             st.selftest_ok = st.selftest_worst_err >= 0.0f && st.selftest_worst_err < FACE_EYE_SELFTEST_MAX_ERR;
         }
+        if (s_mouth.init()) { // optional: decisions work without it
+            st.yawn_selftest_err = s_mouth.self_test();
+            st.yawn_model_ok = st.yawn_selftest_err >= 0.0f && st.yawn_selftest_err < FACE_EYE_SELFTEST_MAX_ERR;
+        }
     }
     st.load_ms = (unsigned)((now_us() - t0) / 1000);
     s_face_ok = st.face_model_ok;
@@ -336,6 +381,7 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
 {
     const int64_t t0 = now_us();
     memset(out, 0, sizeof(*out));
+    out->p_yawn = -1.0f;
     const int W = (int)width, H = (int)height;
     small_luma(rgb565, W, H, s_cur);
     out->broken = frame_broken(s_cur, s_prev, s_have_prev);
@@ -382,6 +428,30 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
             out->p_closed = 0.5f * (out->p_left + out->p_right);
             out->eye_ok = true;
         }
+        if (s_mouth.ok() && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
+            // feature 006: mouth crop as in train_yawn.py: below the middle of the mouth corners, along the face
+            const float d = out->eye_dist_px, angle = atan2f(dy, dx);
+            const float mx = 0.5f * (float)(o.kp[2] + o.kp[8]), my = 0.5f * (float)(o.kp[3] + o.kp[9]);
+            const float cx = mx - sinf(angle) * FACE_MOUTH_DOWN_K * d, cy = my + cosf(angle) * FACE_MOUTH_DOWN_K * d;
+            out->p_yawn = s_mouth.p_yawn(rgb565, W, H, cx, cy, FACE_MOUTH_CROP_K * d, angle);
+        }
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+        if (s_cap_state.load() == CAP_REQUESTED && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
+            // D-024: same centres and rotation as the model crops, 1.5 x the side at 48 px (same step)
+            const float d = out->eye_dist_px, angle = atan2f(dy, dx), k = (float)FACE_CAP_N / 32.0f;
+            const float side = FACE_EYE_CROP_K * d * k;
+            face_crop::gray(rgb565, W, H, (float)o.kp[0], (float)o.kp[1], side, angle, FACE_CAP_N, s_cap->left);
+            face_crop::gray(rgb565, W, H, (float)o.kp[6], (float)o.kp[7], side, angle, FACE_CAP_N, s_cap->right);
+            const float mx = 0.5f * (float)(o.kp[2] + o.kp[8]), my = 0.5f * (float)(o.kp[3] + o.kp[9]);
+            const float cx = mx - sinf(angle) * FACE_MOUTH_DOWN_K * d, cy = my + cosf(angle) * FACE_MOUTH_DOWN_K * d;
+            face_crop::gray(rgb565, W, H, cx, cy, FACE_MOUTH_CROP_K * d * k, angle, FACE_CAP_N, s_cap->mouth_px);
+            s_cap->at_ms = (uint64_t)(t0 / 1000);
+            s_cap->eyes = true;
+            s_cap->mouth = true;
+            s_cap->eye_dist_px = d;
+            s_cap_state.store(CAP_READY);
+        }
+#endif
     }
     out->ms = (float)(now_us() - t0) / 1000.0f;
 }
