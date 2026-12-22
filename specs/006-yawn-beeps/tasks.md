@@ -17,3 +17,7 @@
 - [ ] T011 Build bản CAPTURE; lượt chụp đầu (`tools/scenarios/capture.txt`, 200 s), kiểm tra số ô.
 - [ ] T012 Thêm lượt chụp: có kính / không kính, ngày / tối, trong xe; huấn luyện mắt (SC-004) và ngáp; thử trên
   board trước khi thay mô hình; xoá log và `.npz`.
+- [x] T013 Sửa huấn luyện ngáp (2026-12-22): MediaPipe ghim 0.10.21 trong `venv-mp` riêng (bản mới bỏ Face Mesh "solutions");
+  tải đúng cấu trúc `images/yawning`, `images/notyawning` của c3rl (không có parquet); chạy được khi chưa có YawDD; tách
+  `mouth_data.py` (dữ liệu) và `train_yawn.py` (huấn luyện, int8, test vector). Đã chạy thử cả quy trình với ngáp giả.
+- [ ] T014 Chạy `train_yawn.bat` trên PC (bản đầu, chưa có YawDD), xem `report.json`, chép mô hình vào firmware, build.

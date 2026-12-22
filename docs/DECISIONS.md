@@ -336,6 +336,11 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
     MediaPipe; tách người thử khi chia tập.
   - Một cái ngáp: xác suất ≥ 0,6 rồi giữ ≥ 0,4 trong 1,5–8 giây. 3 cái trong 15 phút là lý do bậc 1 của D-021.
     Không có mô hình thì phần ngáp tắt, phần còn lại chạy bình thường.
+  - Cập nhật 2026-12-22 (người dùng chốt hai mô hình riêng, mắt và miệng): bản đầu huấn luyện không cần chờ YawDD:
+    ngáp từ c3rl/yawning-people (MIT, ảnh tạo sinh, thư mục `images/yawning`), "không ngáp" thêm khoảng 12.000 ô miệng từ
+    closed-open-eyes (ODC-BY, ảnh tạo sinh, đã có trên máy). Mọi nguồn đều tách huấn luyện / chọn / kiểm tra theo
+    người hoặc theo ảnh. YawDD và ô chụp từ board (D-024) tự được dùng khi có. Vì ảnh tạo sinh không phải người
+    thật, bản đầu chỉ được dùng sau bài thử có nhãn trên board; SC-003 vẫn cần YawDD.
   - Lời khuyên vẫn là tiếng bíp (D-023): mọi lý do bậc 1 (buồn ngủ, ngáp, lái 2 giờ) cùng một tiếng; log ghi lý do.
 - **Không chọn:** một CNN chung cho mắt và miệng. Hai vùng khác nhau, đưa cả mặt vào thì mất độ phân giải ở mắt,
   và vẫn phải cắt 3 ô. Mô hình to hơn cũng không giúp: CNN mắt v3 (135k tham số) không tốt hơn v2 trên board và

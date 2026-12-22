@@ -1,7 +1,8 @@
-# Feature 006: train the yawn (mouth) model on this PC (CPU) and copy mouth_yawn.espdl into the firmware.
-# Uses the Python environment of the eye training (build\eye-train\venv) and adds MediaPipe to it.
-# Data: put the YawDD videos under build\yawn-train\yawdd\ first (see train_yawn.py).
-# After each attempt the window waits: build\yawn-train\go.flag = train again, done.flag = exit. ASCII only.
+# Feature 006: make the mouth crops and train the yawn model on this PC (CPU). Everything stays under
+# build\yawn-train. Two Python environments: venv-mp only measures lips (MediaPipe 0.10.21 needs an older
+# numpy), build\eye-train\venv trains and quantises. YawDD videos under build\yawn-train\yawdd\ are optional.
+# The model is not copied into the firmware: check build\yawn-train\report.json first.
+# After each attempt the window waits: build\yawn-train\go.flag = run again, done.flag = exit. ASCII only.
 $ErrorActionPreference = 'Continue'
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo  = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $here))
@@ -15,31 +16,39 @@ function Say($m) { $l = ('{0:HH:mm:ss} {1}' -f (Get-Date), $m); Add-Content -Pat
 $eye  = Join-Path $repo 'build\eye-train'
 $vpy  = Join-Path $eye 'venv\Scripts\python.exe'
 $uv   = Join-Path $eye 'boot\Scripts\uv.exe'
-if (-not (Test-Path $vpy)) {
-  Say 'SETUP: no build\eye-train\venv yet, running the eye training setup first'
+$mpv  = Join-Path $root 'venv-mp'
+$mpy  = Join-Path $mpv 'Scripts\python.exe'
+$slog = Join-Path $root 'setup.log'
+if (-not (Test-Path $vpy) -or -not (Test-Path $uv)) {
   Say 'FAILED: run spikes\003-face-eye\training\train_eye.bat once (it installs Python, PyTorch and esp-ppq)'
   exit 1
 }
-$slog = Join-Path $root 'setup.log'
-& $vpy -c "import mediapipe" 2>$null
+if (-not (Test-Path $mpy)) {
+  Say 'SETUP: Python environment for MediaPipe'
+  & $uv venv --python 3.11 $mpv 2>&1 | Tee-Object -FilePath $slog -Append
+}
+& $mpy -c "import mediapipe as mp, huggingface_hub, pyarrow, truststore; mp.solutions.face_mesh" 2>$null
 if ($LASTEXITCODE -ne 0) {
-  Say 'SETUP: installing MediaPipe'
-  & $uv pip install --python $vpy "mediapipe<0.11" 2>&1 | Tee-Object -FilePath $slog -Append
-  & $vpy -c "import mediapipe; print('mediapipe', mediapipe.__version__)" 2>&1 | Tee-Object -FilePath $slog -Append
+  Say 'SETUP: installing MediaPipe 0.10.21'
+  & $uv pip install --python $mpy "mediapipe==0.10.21" huggingface_hub pyarrow truststore 2>&1 | Tee-Object -FilePath $slog -Append
+  & $mpy -c "import mediapipe as mp, huggingface_hub, pyarrow, truststore; mp.solutions.face_mesh; print('mediapipe', mp.__version__)" 2>&1 | Tee-Object -FilePath $slog -Append
   if ($LASTEXITCODE -ne 0) { Say 'FAILED: MediaPipe (see setup.log)'; exit 1 }
 }
 Say 'SETUP: ok'
-$models = Join-Path $repo 'components\face_eye\models'
 $env:PYTHONUNBUFFERED = '1'
+$env:PYTHONIOENCODING = 'utf-8'
 while ($true) {
-  Say 'TRAIN: start (read videos, label frames, train, quantise; about 30-90 minutes on CPU)'
+  Say 'DATA: start (download about 1.3 GB of pictures the first time, measure the lips)'
+  & $mpy (Join-Path $here 'mouth_data.py') --out $root --coe (Join-Path $eye 'data\hf') 2>&1 | Tee-Object -FilePath (Join-Path $root 'data.log')
+  if ($LASTEXITCODE -ne 0) { Say 'DATA: FAILED for at least one source (see data.log), training with the rest' } else { Say 'DATA: ok' }
   # D-024: crops from this board's camera, when tools\crops_from_log.py has made some
   $board = Join-Path $repo 'build\board-crops'
   $extra = @()
   if (Get-ChildItem -Path $board -Filter *.npz -ErrorAction SilentlyContinue) { $extra = @('--board', $board); Say 'TRAIN: with board crops' }
-  & $vpy (Join-Path $here 'train_yawn.py') --out $root --firmware-models $models @extra 2>&1 | Tee-Object -FilePath (Join-Path $root 'train.log')
-  if ($LASTEXITCODE -ne 0) { Say 'FAILED: training (see train.log)' } else { Say 'TRAIN: done, model copied to components\face_eye\models' }
-  Say 'WAIT: go.flag = train again, done.flag = exit'
+  Say 'TRAIN: start'
+  & $vpy (Join-Path $here 'train_yawn.py') --out $root @extra 2>&1 | Tee-Object -FilePath (Join-Path $root 'train.log')
+  if ($LASTEXITCODE -ne 0) { Say 'TRAIN: FAILED (see train.log)' } else { Say 'TRAIN: done, see report.json' }
+  Say 'WAIT: go.flag = run again, done.flag = exit'
   $cmd = $null
   for ($i = 0; $i -lt 3600 -and -not $cmd; $i++) {
     if (Test-Path (Join-Path $root 'done.flag')) { $cmd = 'done' }
