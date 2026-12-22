@@ -37,6 +37,22 @@ config BRINGUP_ALERT_MOCK_INPUT
         Bench input for the alert controller (contracts/serial.md). Text commands
         only; no image data. The alert task and outputs run either way.
 
+config BRINGUP_SILENT_BENCH
+    bool "Bench only: never drive the speaker (LED and log still show every beep)"
+    default n
+    help
+        For unattended tests at night. NEVER use it in a car: there is no audible alarm. The start-up
+        log warns (ALERT_SILENT_BENCH).
+
+config BRINGUP_BOOT_BUTTON
+    bool "Feature 007: BOOT button (GPIO0) silences the alarm, held 2 s it calibrates the eyes again"
+    default y
+    help
+        Press: the running alarm or fault sound stops until the eyes open or the fault ends, like
+        ALERT ACK. Hold for 2 seconds: the eye threshold is calibrated again (after putting glasses
+        on or off, or when the light has changed); do this with the car parked, there is no eye alarm
+        during the calibration.
+
 config BRINGUP_PIN_PROBE
     bool "Feature 002 T001: bounded LED (GPIO3) and speaker (GPIO2) probe"
     default n

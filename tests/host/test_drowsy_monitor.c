@@ -327,6 +327,51 @@ static void test_yawns(void)
           "cue names");
 }
 
+/* D-026: calibrating again during a trip must not wipe the signs of drowsiness */
+static void test_recalibrated(void)
+{
+    drowsy_monitor_t m;
+    drowsy_init(&m, &CFG, 0);
+    feed(&m, 0, 200000, 2U, true);
+    (void)at(&m, 200000);
+    CHECK(m.base_valid && m.base_perclos < 0.05f, "baseline of the first window");
+    drowsy_closure(&m, 210000, 212000);
+    drowsy_closure(&m, 220000, 222000);
+    feed(&m, 200000, 230000, 2U, true);
+    CHECK(at(&m, 230000).level == 2, "two microsleeps: level 2");
+    drowsy_eye_closed(&m, 231000, true); /* a closure is running when the button is held */
+    drowsy_recalibrated(&m, 240000);
+    drowsy_eye_opened(&m, 260000, false);
+    drowsy_advice_t a = at(&m, 260000);
+    CHECK(a.level == 2 && a.micro_count == 2U, "still level 2, and the calibration is not a microsleep");
+    CHECK(a.drive_ms == 260000U && m.rests == 0U, "driving time goes on");
+    CHECK(a.perclos < 0.0f && !m.base_valid, "PERCLOS starts again");
+    feed(&m, 240000, 400000, 10U, true);
+    CHECK(at(&m, 400000).perclos < 0.0f, "not from part of a window (160 s of 180 s)");
+    feed(&m, 400000, 425000, 10U, true);
+    a = at(&m, 425000);
+    CHECK(a.perclos > 0.08f && a.perclos < 0.12f && m.base_valid && m.base_perclos > 0.08f,
+          "a full window after it: new baseline, still within the first 15 min");
+    /* microsleeps are forgotten after their window, the level 2 of this trip is not */
+    feed(&m, 425000, 1300000, 10U, true);
+    a = at(&m, 1300000);
+    CHECK(a.level == 1 && (a.reasons & DROWSY_R_LATCH), "level 2 before the calibration stays latched");
+
+    /* later than 15 min: no new baseline from a driver who may be drowsy already, absolute limits */
+    drowsy_init(&m, &CFG, 0);
+    feed(&m, 0, 200000, 14U, true);
+    (void)at(&m, 200000);
+    feed(&m, 200000, 1000000, 14U, true);
+    CHECK(at(&m, 1000000).level == 0, "14 % is normal for this driver");
+    drowsy_recalibrated(&m, 1000000);
+    feed(&m, 1000000, 1185000, 14U, true);
+    a = at(&m, 1185000);
+    CHECK(!m.base_valid && a.level == 1 && (a.reasons & DROWSY_R_PERCLOS1), "after 15 min: absolute threshold");
+    /* a real rest still starts a new trip */
+    drowsy_frame(&m, 1185000 + 900000, true, true, false);
+    CHECK(m.rests == 1U && at(&m, 1185000 + 900100).drive_ms == 100U, "15 min without a face: new trip");
+}
+
 static void test_order(void)
 {
     drowsy_monitor_t m;
@@ -349,6 +394,7 @@ int main(void)
     test_eye_events();
     test_review_fixes();
     test_yawns();
+    test_recalibrated();
     test_order();
     printf("DROWSY_MONITOR_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;

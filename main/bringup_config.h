@@ -103,6 +103,12 @@
 #define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
 
 /* Feature 004, D-019: two-state eye calibration at start-up (components/eye_calib) */
+/* feature 007 (D-026): BOOT button: press = silence the running alarm, hold = calibrate the eyes again */
+#define BUTTON_POLL_MS 10U
+#define BUTTON_DEBOUNCE_MS 30U
+#define BUTTON_HOLD_MS 2000U
+#define BUTTON_TASK_STACK_BYTES 3072U
+#define BUTTON_TASK_PRIORITY 2U
 #define CALIB_FACE_STEADY_MS 1000U   /* eyes readable this long before the first cue */
 #define CALIB_OPEN_MS 5000U          /* 1 beep: eyes open */
 #define CALIB_OPEN_SETTLE_MS 1000U   /* not used for the median: reaction time */

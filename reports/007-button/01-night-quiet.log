@@ -1,0 +1,342 @@
+# scenario port=COM4 file=D:/ESP32-canh_bao_nguoi_ngu_gat/tools/scenarios/night_quiet.txt seconds=60.0 started_utc=2026-12-22T16:37:22+00:00
+2026-12-22T16:37:22.569+00:00 | ESP-ROM:esp32s3-20210327
+2026-12-22T16:37:22.569+00:00 | Build:Mar 27 2021
+2026-12-22T16:37:22.569+00:00 | rst:0x15 (USB_UART_CHIP_RESET),boot:0xa (SPI_FAST_FLASH_BOOT)
+2026-12-22T16:37:22.569+00:00 | Saved PC:0x40056f00
+2026-12-22T16:37:22.569+00:00 | SPIWP:0xee
+2026-12-22T16:37:22.569+00:00 | mode:DIO, clock div:1
+2026-12-22T16:37:22.570+00:00 | load:0x3fce2820,len:0x15c8
+2026-12-22T16:37:22.570+00:00 | load:0x403c8700,len:0xce4
+2026-12-22T16:37:22.570+00:00 | load:0x403cb700,len:0x2f40
+2026-12-22T16:37:22.570+00:00 | entry 0x403c8920
+2026-12-22T16:37:22.570+00:00 | I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader
+2026-12-22T16:37:22.576+00:00 | I (24) boot: compile time Dec 14 2026 20:50:29
+2026-12-22T16:37:22.576+00:00 | I (25) boot: Multicore bootloader
+2026-12-22T16:37:22.576+00:00 | I (25) boot: chip revision: v0.2
+2026-12-22T16:37:22.576+00:00 | I (25) boot: efuse block revision: v1.4
+2026-12-22T16:37:22.576+00:00 | I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+2026-12-22T16:37:22.576+00:00 | I (25) boot.esp32s3: SPI Mode       : DIO
+2026-12-22T16:37:22.576+00:00 | I (26) boot.esp32s3: SPI Flash Size : 16MB
+2026-12-22T16:37:22.576+00:00 | I (26) boot: Enabling RNG early entropy source...
+2026-12-22T16:37:22.576+00:00 | I (26) boot: Partition Table:
+2026-12-22T16:37:22.576+00:00 | I (26) boot: ## Label            Usage          Type ST Offset   Length
+2026-12-22T16:37:22.576+00:00 | I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+2026-12-22T16:37:22.576+00:00 | I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+2026-12-22T16:37:22.576+00:00 | I (27) boot:  2 factory          factory app      00 00 00010000 00600000
+2026-12-22T16:37:22.576+00:00 | I (28) boot: End of partition table
+2026-12-22T16:37:22.576+00:00 | I (28) esp_image: segment 0: paddr=00010020 vaddr=3c180020 size=e9288h (955016) map
+2026-12-22T16:37:22.576+00:00 | I (196) esp_image: segment 1: paddr=000f92b0 vaddr=3fc96200 size=05884h ( 22660) load
+2026-12-22T16:37:22.576+00:00 | I (201) esp_image: segment 2: paddr=000feb3c vaddr=40374000 size=014dch (  5340) load
+2026-12-22T16:37:22.576+00:00 | I (203) esp_image: segment 3: paddr=00100020 vaddr=42000020 size=17d5a0h (1562016) map
+2026-12-22T16:37:22.644+00:00 | I (479) esp_image: segment 4: paddr=0027d5c8 vaddr=403754dc size=10c9ch ( 68764) load
+2026-12-22T16:37:22.660+00:00 | I (494) esp_image: segment 5: paddr=0028e26c vaddr=50000000 size=00020h (    32) load
+2026-12-22T16:37:22.667+00:00 | I (502) boot: Loaded app from partition at offset 0x10000
+2026-12-22T16:37:22.667+00:00 | I (502) boot: Disabling RNG early entropy source...
+2026-12-22T16:37:22.668+00:00 | I (503) octal_psram: vendor id    : 0x0d (AP)
+2026-12-22T16:37:22.669+00:00 | I (503) octal_psram: dev id       : 0x02 (generation 3)
+2026-12-22T16:37:22.669+00:00 | I (503) octal_psram: density      : 0x03 (64 Mbit)
+2026-12-22T16:37:22.669+00:00 | I (504) octal_psram: good-die     : 0x01 (Pass)
+2026-12-22T16:37:22.669+00:00 | I (504) octal_psram: Latency      : 0x01 (Fixed)
+2026-12-22T16:37:22.669+00:00 | I (504) octal_psram: VCC          : 0x01 (3V)
+2026-12-22T16:37:22.670+00:00 | I (504) octal_psram: SRF          : 0x01 (Fast Refresh)
+2026-12-22T16:37:22.670+00:00 | I (504) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+2026-12-22T16:37:22.670+00:00 | I (505) octal_psram: BurstLen     : 0x01 (32 Byte)
+2026-12-22T16:37:22.670+00:00 | I (505) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+2026-12-22T16:37:22.670+00:00 | I (505) octal_psram: DriveStrength: 0x00 (1/1)
+2026-12-22T16:37:22.671+00:00 | I (505) MSPI Timing: Enter psram timing tuning
+2026-12-22T16:37:22.672+00:00 | I (506) esp_psram: Found 8MB PSRAM device
+2026-12-22T16:37:22.672+00:00 | I (506) esp_psram: Speed: 80MHz
+2026-12-22T16:37:22.754+00:00 | I (588) mmu_psram: Read only data copied and mapped to SPIRAM
+2026-12-22T16:37:22.754+00:00 | I (588) cpu_start: Multicore app
+2026-12-22T16:37:22.763+00:00 | I (597) cpu_start: Pro cpu start user code
+2026-12-22T16:37:22.763+00:00 | I (597) cpu_start: cpu freq: 240000000 Hz
+2026-12-22T16:37:22.763+00:00 | I (597) app_init: Application information:
+2026-12-22T16:37:22.763+00:00 | I (597) app_init: Project name:     ov3660_bringup
+2026-12-22T16:37:22.764+00:00 | I (598) app_init: App version:      feature-001-complete-28-g903ec6
+2026-12-22T16:37:22.766+00:00 | I (598) app_init: Compile time:     Dec 22 2026 23:35:22
+2026-12-22T16:37:22.766+00:00 | I (598) app_init: ELF file SHA256:  9deeb4178...
+2026-12-22T16:37:22.767+00:00 | I (598) app_init: ESP-IDF:          v5.5.2
+2026-12-22T16:37:22.767+00:00 | I (598) efuse_init: Min chip rev:     v0.0
+2026-12-22T16:37:22.767+00:00 | I (599) efuse_init: Max chip rev:     v0.99
+2026-12-22T16:37:22.768+00:00 | I (599) efuse_init: Chip rev:         v0.2
+2026-12-22T16:37:22.768+00:00 | I (599) heap_init: Initializing. RAM available for dynamic allocation:
+2026-12-22T16:37:22.768+00:00 | I (599) heap_init: At 3FCA4B38 len 00044BD8 (274 KiB): RAM
+2026-12-22T16:37:22.769+00:00 | I (599) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+2026-12-22T16:37:22.769+00:00 | I (600) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+2026-12-22T16:37:22.769+00:00 | I (600) esp_psram: Adding pool of 7232K of PSRAM memory to heap allocator
+2026-12-22T16:37:22.769+00:00 | I (601) esp_psram: Adding pool of 27K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+2026-12-22T16:37:22.769+00:00 | I (602) spi_flash: detected chip: boya
+2026-12-22T16:37:22.769+00:00 | I (602) spi_flash: flash io: dio
+2026-12-22T16:37:22.769+00:00 | I (602) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+2026-12-22T16:37:22.769+00:00 | I (603) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+2026-12-22T16:37:22.769+00:00 | I (603) main_task: Started on CPU0
+2026-12-22T16:37:22.779+00:00 | I (613) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+2026-12-22T16:37:22.779+00:00 | I (613) main_task: Calling app_main()
+2026-12-22T16:37:22.780+00:00 | I (613) bringup: BOOT_INFO psram_initialized=1 psram_size_raw_bytes=8388608 psram_expected_bytes=8388608 psram_heap_free_bytes=7430408 flash_physical=16777216 flash_expected=16777216
+2026-12-22T16:37:22.782+00:00 | I (613) alert: ALERT_READY suspect_ms=750 alarm_ms=1500 alarm_max_ms=60000 fault_repeat_ms=5000 tick_ms=20 output=ok
+2026-12-22T16:37:22.782+00:00 | SCENARIO_START steps=15
+2026-12-22T16:37:22.784+00:00 | I (613) button: BUTTON_READY gpio=0 hold_ms=2000 result=ok
+2026-12-22T16:37:22.784+00:00 | I (613) alert: ALERT_READY_D018 face_lost_alarm_ms=5000
+2026-12-22T16:37:22.784+00:00 | I (613) alert: ALERT_SILENT_BENCH the speaker is off in this build, never drive with it
+2026-12-22T16:37:22.785+00:00 | I (623) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=15 cue=NONE
+2026-12-22T16:37:22.829+00:00 | I (663) bringup: PSRAM_TEST test_bytes=153600 patterns=address,inverse result=PASS
+2026-12-22T16:37:23.311+00:00 | I (1143) face_eye: EYE_SELFTEST i=0 label=open logit=-2.250 expected=-2.250 err=0.000 ms=5.58
+2026-12-22T16:37:23.316+00:00 | I (1153) face_eye: EYE_SELFTEST i=1 label=open logit=-5.000 expected=-5.000 err=0.000 ms=5.51
+2026-12-22T16:37:23.324+00:00 | I (1153) face_eye: EYE_SELFTEST i=2 label=closed logit=8.750 expected=8.750 err=0.000 ms=5.37
+2026-12-22T16:37:23.330+00:00 | I (1163) face_eye: EYE_SELFTEST i=3 label=closed logit=10.500 expected=10.500 err=0.000 ms=5.38
+2026-12-22T16:37:23.352+00:00 | I (1183) face_eye: YAWN_SELFTEST i=0 label=no_yawn logit=-3.562 expected=-3.562 err=0.000 ms=5.47
+2026-12-22T16:37:23.360+00:00 | I (1193) face_eye: YAWN_SELFTEST i=1 label=no_yawn logit=-3.625 expected=-3.625 err=0.000 ms=5.53
+2026-12-22T16:37:23.366+00:00 | I (1203) face_eye: YAWN_SELFTEST i=2 label=yawn logit=4.812 expected=4.812 err=0.000 ms=5.41
+2026-12-22T16:37:23.373+00:00 | I (1203) face_eye: YAWN_SELFTEST i=3 label=yawn logit=4.688 expected=4.688 err=0.000 ms=5.37
+2026-12-22T16:37:23.375+00:00 | I (1203) detect: DETECT_READY face_model=ok eye_model=ok selftest=PASS worst_err=0.000 load_ms=544 internal_free=204903 psram_free=6630796
+2026-12-22T16:37:23.376+00:00 | I (1213) detect: YAWN_READY model=ok selftest_err=0.000 config=ok
+2026-12-22T16:37:23.376+00:00 | I (1213) s3 ll_cam: DMA Channel=0
+2026-12-22T16:37:23.376+00:00 | I (1213) cam_hal: cam init ok
+2026-12-22T16:37:23.377+00:00 | I (1213) sccb-ng: pin_sda 4 pin_scl 5
+2026-12-22T16:37:23.377+00:00 | I (1213) sccb-ng: sccb_i2c_port=1
+2026-12-22T16:37:23.386+00:00 | I (1223) ov3640: Mismatch PID=0x3660
+2026-12-22T16:37:23.388+00:00 | I (1223) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+2026-12-22T16:37:23.388+00:00 | I (1223) camera: Detected OV3660 camera
+2026-12-22T16:37:23.389+00:00 | I (1223) camera: Detected camera at address=0x3c
+2026-12-22T16:37:23.684+00:00 | I (1523) cam_hal: PSRAM DMA mode disabled
+2026-12-22T16:37:23.685+00:00 | I (1523) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 6
+2026-12-22T16:37:23.686+00:00 | I (1523) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer: 15360, lines_per_half_buffer: 24, dma_buffer_size: 30720
+2026-12-22T16:37:23.687+00:00 | I (1523) cam_hal: buffer_size: 30720, half_buffer_size: 15360, node_buffer_size: 3840, node_cnt: 8, total_cnt: 10
+2026-12-22T16:37:23.688+00:00 | I (1523) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-22T16:37:23.689+00:00 | I (1523) cam_hal: Allocating 153600 Byte frame buffer in PSRAM
+2026-12-22T16:37:23.689+00:00 | I (1523) cam_hal: cam config ok
+2026-12-22T16:37:23.702+00:00 | I (1533) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 80000000 Hz, SYSCLK: 20000000 Hz, PCLK: 10000000 Hz
+2026-12-22T16:37:23.719+00:00 | I (1553) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 13333333 Hz
+2026-12-22T16:37:23.732+00:00 | I (1563) bringup: CAMERA_TIMING hts=2300 vts=783 xinc=31 yinc=31 psram_dma=0
+2026-12-22T16:37:23.733+00:00 | I (1563) bringup: CAMERA_CLOCK requested_xclk_hz=20000000 source_sel=3 div_num=8 div_a=0 div_b=0
+2026-12-22T16:37:23.733+00:00 | I (1563) bringup: CAMERA_INIT phase=boot worker=1 attempt=1 result=success sensor=OV3660
+2026-12-22T16:37:23.735+00:00 | I (1563) bringup: HEAP stage=init_success worker=1 psram_heap_free_bytes=6322324 internal_heap_free_bytes=146119
+2026-12-22T16:37:25.000+00:00 | I (2833) alert: ALERT_OBS result=accepted kind=NO_FACE source=CAMERA at_ms=2233
+2026-12-22T16:37:25.001+00:00 | I (2833) detect: EYE_DECISION obs=NO_FACE p=0.00 pl=0.00 pr=0.00 face=0 d=0 cx=0 cy=0 pit=0.00 roll=0 pose=NORMAL cancel=0 expired=0 forwarded=1 at_ms=2063
+2026-12-22T16:37:25.002+00:00 | I (2833) alert: ALERT_STATE from=AWAKE to=NO_FACE reason=face_lost at_ms=2233 source=CAMERA
+2026-12-22T16:37:25.207+00:00 | I (3043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=2438 cue=NONE
+2026-12-22T16:37:27.006+00:00 | I (4843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=4238 cue=NONE
+2026-12-22T16:37:27.205+00:00 | I (5043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=4438 cue=NONE
+2026-12-22T16:37:27.785+00:00 | I (5623) alert: ALERT_HEALTH loops=255 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=5018
+2026-12-22T16:37:28.782+00:00 | I (6613) bringup: FRAME_REPORT width=320 height=240 valid=27 invalid=0 elapsed_ms=5045 fps=5.35
+2026-12-22T16:37:28.782+00:00 | I (6613) detect: DETECT_REPORT frames=27 analyzed=27 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.56 ms_mean=170.0 ms_max=170.8 detect_ok=1 at_ms=6014
+2026-12-22T16:37:28.782+00:00 | I (6613) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=6014
+2026-12-22T16:37:28.783+00:00 | SCENARIO_SENT t=6.00 cmd=CUE OPEN
+2026-12-22T16:37:28.784+00:00 | I (6613) alert: ALERT_CUE cue=OPEN result=playing phase=NO_FACE at_ms=6017
+2026-12-22T16:37:28.785+00:00 | I (6623) alert: MOCK_INPUT result=accepted kind=CUE cue=OPEN at_ms=6017
+2026-12-22T16:37:28.785+00:00 | I (6623) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=6017 cue=OPEN
+2026-12-22T16:37:29.085+00:00 | I (6923) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=6318 cue=NONE
+2026-12-22T16:37:29.205+00:00 | I (7043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=6438 cue=NONE
+2026-12-22T16:37:31.005+00:00 | I (8843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=8238 cue=NONE
+2026-12-22T16:37:31.205+00:00 | I (9043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=8438 cue=NONE
+2026-12-22T16:37:31.804+00:00 | SCENARIO_SENT t=9.00 cmd=CUE CLOSE
+2026-12-22T16:37:31.806+00:00 | I (9643) alert: ALERT_CUE cue=CLOSE result=playing phase=NO_FACE at_ms=9038
+2026-12-22T16:37:31.806+00:00 | I (9643) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=9039 cue=CLOSE
+2026-12-22T16:37:31.807+00:00 | I (9643) alert: MOCK_INPUT result=accepted kind=CUE cue=CLOSE at_ms=9039
+2026-12-22T16:37:32.006+00:00 | I (9843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=9238 cue=CLOSE
+2026-12-22T16:37:32.205+00:00 | I (10043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=9438 cue=CLOSE
+2026-12-22T16:37:32.405+00:00 | I (10243) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=9638 cue=NONE
+2026-12-22T16:37:32.785+00:00 | I (10623) alert: ALERT_HEALTH loops=256 max_loop_gap_ms=21 dropped_logs=0 dropped_obs=0 at_ms=10018
+2026-12-22T16:37:33.005+00:00 | I (10843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=10238 cue=NONE
+2026-12-22T16:37:33.206+00:00 | I (11043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=10438 cue=NONE
+2026-12-22T16:37:33.820+00:00 | I (11653) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:37:33.822+00:00 | I (11653) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.56 ms_mean=170.2 ms_max=171.1 detect_ok=1 at_ms=11054
+2026-12-22T16:37:33.823+00:00 | I (11653) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=11054
+2026-12-22T16:37:34.796+00:00 | SCENARIO_SENT t=12.00 cmd=CUE DONE
+2026-12-22T16:37:34.797+00:00 | I (12633) alert: ALERT_CUE cue=DONE result=playing phase=NO_FACE at_ms=12030
+2026-12-22T16:37:34.798+00:00 | I (12633) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=12031 cue=DONE
+2026-12-22T16:37:34.799+00:00 | I (12633) alert: MOCK_INPUT result=accepted kind=CUE cue=DONE at_ms=12031
+2026-12-22T16:37:35.005+00:00 | I (12843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=12238 cue=DONE
+2026-12-22T16:37:35.205+00:00 | I (13043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=12438 cue=DONE
+2026-12-22T16:37:35.405+00:00 | I (13243) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=12638 cue=DONE
+2026-12-22T16:37:35.605+00:00 | I (13443) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=12838 cue=DONE
+2026-12-22T16:37:35.805+00:00 | I (13643) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=13038 cue=NONE
+2026-12-22T16:37:37.005+00:00 | I (14843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=14238 cue=NONE
+2026-12-22T16:37:37.205+00:00 | I (15043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=14438 cue=NONE
+2026-12-22T16:37:37.784+00:00 | SCENARIO_SENT t=15.00 cmd=CUE FAIL
+2026-12-22T16:37:37.785+00:00 | I (15623) alert: ALERT_HEALTH loops=259 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=15018
+2026-12-22T16:37:37.786+00:00 | I (15623) alert: ALERT_CUE cue=FAIL result=playing phase=NO_FACE at_ms=15019
+2026-12-22T16:37:37.786+00:00 | I (15623) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=15019 cue=FAIL
+2026-12-22T16:37:37.787+00:00 | I (15623) alert: MOCK_INPUT result=accepted kind=CUE cue=FAIL at_ms=15019
+2026-12-22T16:37:38.795+00:00 | I (16633) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=16028 cue=NONE
+2026-12-22T16:37:38.861+00:00 | I (16693) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5041 fps=5.55
+2026-12-22T16:37:38.862+00:00 | I (16693) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.56 ms_mean=170.2 ms_max=171.3 detect_ok=1 at_ms=16095
+2026-12-22T16:37:38.863+00:00 | I (16693) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=16095
+2026-12-22T16:37:39.005+00:00 | I (16843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=16238 cue=NONE
+2026-12-22T16:37:39.205+00:00 | I (17043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=16438 cue=NONE
+2026-12-22T16:37:40.805+00:00 | SCENARIO_SENT t=18.00 cmd=CUE REST1
+2026-12-22T16:37:40.806+00:00 | I (18643) alert: ALERT_CUE cue=REST1 result=playing phase=NO_FACE at_ms=18039
+2026-12-22T16:37:40.807+00:00 | I (18643) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=18040 cue=REST1
+2026-12-22T16:37:40.808+00:00 | I (18643) alert: MOCK_INPUT result=accepted kind=CUE cue=REST1 at_ms=18040
+2026-12-22T16:37:40.935+00:00 | I (18773) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=18168 cue=REST1
+2026-12-22T16:37:41.054+00:00 | I (18893) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=18288 cue=REST1
+2026-12-22T16:37:41.174+00:00 | I (19013) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=18408 cue=REST1
+2026-12-22T16:37:41.674+00:00 | I (19513) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=18908 cue=REST1
+2026-12-22T16:37:41.795+00:00 | I (19633) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=19028 cue=REST1
+2026-12-22T16:37:41.914+00:00 | I (19753) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=19148 cue=REST1
+2026-12-22T16:37:42.034+00:00 | I (19873) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=19268 cue=NONE
+2026-12-22T16:37:42.794+00:00 | I (20633) alert: ALERT_HEALTH loops=261 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=20028
+2026-12-22T16:37:43.004+00:00 | I (20843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=20238 cue=NONE
+2026-12-22T16:37:43.205+00:00 | I (21043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=20438 cue=NONE
+2026-12-22T16:37:43.899+00:00 | I (21733) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5039 fps=5.56
+2026-12-22T16:37:43.903+00:00 | I (21733) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.3 ms_max=171.5 detect_ok=1 at_ms=21134
+2026-12-22T16:37:43.905+00:00 | I (21733) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=21134
+2026-12-22T16:37:44.783+00:00 | SCENARIO_SENT t=22.00 cmd=CUE REST2
+2026-12-22T16:37:44.785+00:00 | I (22623) alert: ALERT_CUE cue=REST2 result=playing phase=NO_FACE at_ms=22018
+2026-12-22T16:37:44.786+00:00 | I (22623) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=22018 cue=REST2
+2026-12-22T16:37:44.786+00:00 | I (22623) alert: MOCK_INPUT result=accepted kind=CUE cue=REST2 at_ms=22019
+2026-12-22T16:37:44.884+00:00 | I (22723) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=22118 cue=REST2
+2026-12-22T16:37:44.984+00:00 | I (22823) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=22218 cue=REST2
+2026-12-22T16:37:45.084+00:00 | I (22923) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=22318 cue=REST2
+2026-12-22T16:37:45.184+00:00 | I (23023) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=22418 cue=REST2
+2026-12-22T16:37:45.284+00:00 | I (23123) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=22518 cue=REST2
+2026-12-22T16:37:45.384+00:00 | I (23223) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=22618 cue=REST2
+2026-12-22T16:37:45.484+00:00 | I (23323) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=22718 cue=REST2
+2026-12-22T16:37:45.884+00:00 | I (23723) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=23118 cue=REST2
+2026-12-22T16:37:45.984+00:00 | I (23823) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=23218 cue=REST2
+2026-12-22T16:37:46.084+00:00 | I (23923) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=23318 cue=REST2
+2026-12-22T16:37:46.184+00:00 | I (24023) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=23418 cue=REST2
+2026-12-22T16:37:46.285+00:00 | I (24123) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=23518 cue=REST2
+2026-12-22T16:37:46.384+00:00 | I (24223) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=23618 cue=REST2
+2026-12-22T16:37:46.484+00:00 | I (24323) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=23718 cue=REST2
+2026-12-22T16:37:46.584+00:00 | I (24423) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=23818 cue=REST2
+2026-12-22T16:37:46.984+00:00 | I (24823) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=24218 cue=REST2
+2026-12-22T16:37:47.084+00:00 | I (24923) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=24318 cue=REST2
+2026-12-22T16:37:47.186+00:00 | I (25023) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=24418 cue=REST2
+2026-12-22T16:37:47.284+00:00 | I (25123) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=24518 cue=REST2
+2026-12-22T16:37:47.384+00:00 | I (25223) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=24618 cue=REST2
+2026-12-22T16:37:47.484+00:00 | I (25323) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=24718 cue=REST2
+2026-12-22T16:37:47.585+00:00 | I (25423) alert: ALERT_OUTPUT phase=NO_FACE buzzer=1 led=1 muted=0 at_ms=24818 cue=REST2
+2026-12-22T16:37:47.684+00:00 | I (25523) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=24918 cue=NONE
+2026-12-22T16:37:47.804+00:00 | I (25643) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=25038
+2026-12-22T16:37:48.940+00:00 | I (26773) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:37:48.941+00:00 | I (26773) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.6 ms_max=172.0 detect_ok=1 at_ms=26174
+2026-12-22T16:37:48.942+00:00 | I (26773) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=26174
+2026-12-22T16:37:49.004+00:00 | I (26843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=26238 cue=NONE
+2026-12-22T16:37:49.205+00:00 | I (27043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=26438 cue=NONE
+2026-12-22T16:37:49.797+00:00 | SCENARIO_SENT t=27.00 cmd=CALIBRATE
+2026-12-22T16:37:49.798+00:00 | I (27633) alert: MOCK_INPUT result=accepted kind=CALIBRATE at_ms=27032
+2026-12-22T16:37:49.839+00:00 | I (27673) detect: CALIB_START reason=request trip=0 at_ms=26903
+2026-12-22T16:37:51.004+00:00 | I (28843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=28238 cue=NONE
+2026-12-22T16:37:51.204+00:00 | I (29043) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=28438 cue=NONE
+2026-12-22T16:37:52.803+00:00 | SCENARIO_SENT t=30.00 cmd=EYE CLOSED
+2026-12-22T16:37:52.806+00:00 | I (30643) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=30038
+2026-12-22T16:37:52.806+00:00 | I (30643) alert: MOCK_INPUT result=accepted kind=CLOSED at_ms=30039
+2026-12-22T16:37:52.806+00:00 | I (30643) alert: ALERT_STATE from=NO_FACE to=AWAKE reason=closed_after_no_face at_ms=30039 source=MOCK_SERIAL
+2026-12-22T16:37:52.807+00:00 | I (30643) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=30039 cue=NONE
+2026-12-22T16:37:53.564+00:00 | I (31403) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=30798 source=TIMER
+2026-12-22T16:37:53.565+00:00 | I (31403) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=30798 cue=NONE
+2026-12-22T16:37:53.664+00:00 | I (31503) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=30898 cue=NONE
+2026-12-22T16:37:53.980+00:00 | I (31813) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:37:53.982+00:00 | I (31813) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.1 ms_max=171.2 detect_ok=1 at_ms=31214
+2026-12-22T16:37:53.983+00:00 | I (31813) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=31214
+2026-12-22T16:37:54.324+00:00 | I (32163) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=31558 source=TIMER
+2026-12-22T16:37:54.326+00:00 | I (32163) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=31558 cue=NONE
+2026-12-22T16:37:54.525+00:00 | I (32363) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=31758 cue=NONE
+2026-12-22T16:37:54.724+00:00 | I (32563) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=31958 cue=NONE
+2026-12-22T16:37:54.924+00:00 | I (32763) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=32158 cue=NONE
+2026-12-22T16:37:55.124+00:00 | I (32963) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=32358 cue=NONE
+2026-12-22T16:37:55.324+00:00 | I (33163) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=32558 cue=NONE
+2026-12-22T16:37:55.524+00:00 | I (33363) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=32758 cue=NONE
+2026-12-22T16:37:55.725+00:00 | I (33563) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=32958 cue=NONE
+2026-12-22T16:37:55.924+00:00 | I (33763) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=33158 cue=NONE
+2026-12-22T16:37:56.124+00:00 | I (33963) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=33358 cue=NONE
+2026-12-22T16:37:56.324+00:00 | I (34163) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=33558 cue=NONE
+2026-12-22T16:37:56.524+00:00 | I (34363) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=33758 cue=NONE
+2026-12-22T16:37:56.724+00:00 | I (34563) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=33958 cue=NONE
+2026-12-22T16:37:56.797+00:00 | SCENARIO_SENT t=34.00 cmd=ALERT ACK
+2026-12-22T16:37:56.799+00:00 | I (34633) alert: MOCK_INPUT result=accepted kind=ACK at_ms=34032
+2026-12-22T16:37:56.799+00:00 | I (34633) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=34033 cue=NONE
+2026-12-22T16:37:56.924+00:00 | I (34763) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=34158 cue=NONE
+2026-12-22T16:37:57.124+00:00 | I (34963) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=34358 cue=NONE
+2026-12-22T16:37:57.724+00:00 | I (35563) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=34958 cue=NONE
+2026-12-22T16:37:57.804+00:00 | I (35643) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=35038
+2026-12-22T16:37:57.824+00:00 | I (35663) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=35058 cue=NONE
+2026-12-22T16:37:58.224+00:00 | I (36063) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=35458 cue=NONE
+2026-12-22T16:37:58.324+00:00 | I (36163) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=35558 cue=NONE
+2026-12-22T16:37:58.724+00:00 | I (36563) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=35958 cue=NONE
+2026-12-22T16:37:58.824+00:00 | I (36663) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=36058 cue=NONE
+2026-12-22T16:37:59.019+00:00 | I (36853) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:37:59.020+00:00 | I (36853) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.6 ms_max=172.1 detect_ok=1 at_ms=36254
+2026-12-22T16:37:59.021+00:00 | I (36853) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=36254
+2026-12-22T16:37:59.225+00:00 | I (37063) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=36458 cue=NONE
+2026-12-22T16:37:59.324+00:00 | I (37163) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=36558 cue=NONE
+2026-12-22T16:37:59.724+00:00 | I (37563) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=36958 cue=NONE
+2026-12-22T16:37:59.824+00:00 | I (37663) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=37058 cue=NONE
+2026-12-22T16:38:00.224+00:00 | I (38063) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=37458 cue=NONE
+2026-12-22T16:38:00.324+00:00 | I (38163) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=1 muted=1 at_ms=37558 cue=NONE
+2026-12-22T16:38:00.724+00:00 | I (38563) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=1 at_ms=37958 cue=NONE
+2026-12-22T16:38:00.795+00:00 | SCENARIO_SENT t=38.00 cmd=EYE OPEN
+2026-12-22T16:38:00.797+00:00 | I (38633) alert: MOCK_INPUT result=accepted kind=OPEN at_ms=38031
+2026-12-22T16:38:00.798+00:00 | I (38633) alert: ALERT_STATE from=ALARM to=AWAKE reason=eye_open at_ms=38031 source=MOCK_SERIAL
+2026-12-22T16:38:00.799+00:00 | I (38633) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=38031 cue=NONE
+2026-12-22T16:38:02.801+00:00 | SCENARIO_SENT t=40.00 cmd=EYE CLOSED
+2026-12-22T16:38:02.803+00:00 | I (40633) alert: MOCK_INPUT result=accepted kind=CLOSED at_ms=40037
+2026-12-22T16:38:02.813+00:00 | I (40653) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=40048
+2026-12-22T16:38:03.555+00:00 | I (41393) alert: ALERT_STATE from=AWAKE to=SUSPECT reason=closed_suspect_ms at_ms=40788 source=TIMER
+2026-12-22T16:38:03.555+00:00 | I (41393) alert: ALERT_OUTPUT phase=SUSPECT buzzer=1 led=1 muted=0 at_ms=40788 cue=NONE
+2026-12-22T16:38:03.654+00:00 | I (41493) alert: ALERT_OUTPUT phase=SUSPECT buzzer=0 led=0 muted=0 at_ms=40888 cue=NONE
+2026-12-22T16:38:04.058+00:00 | I (41893) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:38:04.060+00:00 | I (41893) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.2 ms_max=172.4 detect_ok=1 at_ms=41294
+2026-12-22T16:38:04.061+00:00 | I (41893) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=41294
+2026-12-22T16:38:04.314+00:00 | I (42153) alert: ALERT_STATE from=SUSPECT to=ALARM reason=closed_alarm_ms at_ms=41548 source=TIMER
+2026-12-22T16:38:04.314+00:00 | I (42153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=41548 cue=NONE
+2026-12-22T16:38:04.514+00:00 | I (42353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=41748 cue=NONE
+2026-12-22T16:38:04.713+00:00 | I (42553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=41948 cue=NONE
+2026-12-22T16:38:04.914+00:00 | I (42753) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=42148 cue=NONE
+2026-12-22T16:38:05.113+00:00 | I (42953) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=42348 cue=NONE
+2026-12-22T16:38:05.313+00:00 | I (43153) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=42548 cue=NONE
+2026-12-22T16:38:05.513+00:00 | I (43353) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=42748 cue=NONE
+2026-12-22T16:38:05.715+00:00 | I (43553) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=42948 cue=NONE
+2026-12-22T16:38:05.914+00:00 | I (43753) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=43148 cue=NONE
+2026-12-22T16:38:06.113+00:00 | I (43953) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=43348 cue=NONE
+2026-12-22T16:38:06.314+00:00 | I (44153) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=43548 cue=NONE
+2026-12-22T16:38:06.513+00:00 | I (44353) alert: ALERT_OUTPUT phase=ALARM buzzer=0 led=0 muted=0 at_ms=43748 cue=NONE
+2026-12-22T16:38:06.713+00:00 | I (44553) alert: ALERT_OUTPUT phase=ALARM buzzer=1 led=1 muted=0 at_ms=43948 cue=NONE
+2026-12-22T16:38:06.799+00:00 | SCENARIO_SENT t=44.00 cmd=FACE LOST
+2026-12-22T16:38:06.801+00:00 | I (44633) alert: MOCK_INPUT result=accepted kind=NO_FACE at_ms=44035
+2026-12-22T16:38:06.802+00:00 | I (44633) alert: ALERT_STATE from=ALARM to=NO_FACE reason=face_lost at_ms=44035 source=MOCK_SERIAL
+2026-12-22T16:38:06.803+00:00 | I (44633) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=44035 cue=NONE
+2026-12-22T16:38:07.003+00:00 | I (44843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=44238 cue=NONE
+2026-12-22T16:38:07.823+00:00 | I (45663) alert: ALERT_HEALTH loops=252 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=45058
+2026-12-22T16:38:08.804+00:00 | I (46643) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=46038 cue=NONE
+2026-12-22T16:38:09.003+00:00 | I (46843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=46238 cue=NONE
+2026-12-22T16:38:09.099+00:00 | I (46933) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5041 fps=5.55
+2026-12-22T16:38:09.101+00:00 | I (46933) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.56 ms_mean=170.3 ms_max=171.0 detect_ok=1 at_ms=46335
+2026-12-22T16:38:09.102+00:00 | I (46933) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=46335
+2026-12-22T16:38:10.803+00:00 | I (48643) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=1 muted=0 at_ms=48038 cue=NONE
+2026-12-22T16:38:11.003+00:00 | I (48843) alert: ALERT_OUTPUT phase=NO_FACE buzzer=0 led=0 muted=0 at_ms=48238 cue=NONE
+2026-12-22T16:38:11.803+00:00 | I (49643) alert: ALERT_STATE from=NO_FACE to=FACE_LOST_ALARM reason=face_lost_after_closed at_ms=49038 source=TIMER
+2026-12-22T16:38:11.804+00:00 | I (49643) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=1 led=1 muted=0 at_ms=49038 cue=NONE
+2026-12-22T16:38:12.203+00:00 | I (50043) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=0 led=0 muted=0 at_ms=49438 cue=NONE
+2026-12-22T16:38:12.403+00:00 | I (50243) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=1 led=1 muted=0 at_ms=49638 cue=NONE
+2026-12-22T16:38:12.803+00:00 | I (50643) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=0 led=0 muted=0 at_ms=50038 cue=NONE
+2026-12-22T16:38:12.823+00:00 | I (50663) alert: ALERT_HEALTH loops=254 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=50058
+2026-12-22T16:38:13.803+00:00 | I (51643) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=0 led=1 muted=0 at_ms=51038 cue=NONE
+2026-12-22T16:38:14.003+00:00 | I (51843) alert: ALERT_OUTPUT phase=FACE_LOST_ALARM buzzer=0 led=0 muted=0 at_ms=51238 cue=NONE
+2026-12-22T16:38:14.139+00:00 | I (51973) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5039 fps=5.56
+2026-12-22T16:38:14.140+00:00 | I (51973) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.56 ms_mean=170.0 ms_max=171.4 detect_ok=1 at_ms=51375
+2026-12-22T16:38:14.142+00:00 | I (51973) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=51375
+2026-12-22T16:38:14.797+00:00 | SCENARIO_SENT t=52.00 cmd=EYE OPEN
+2026-12-22T16:38:14.799+00:00 | I (52633) alert: MOCK_INPUT result=accepted kind=OPEN at_ms=52033
+2026-12-22T16:38:14.800+00:00 | I (52633) alert: ALERT_STATE from=FACE_LOST_ALARM to=AWAKE reason=eye_open at_ms=52033 source=MOCK_SERIAL
+2026-12-22T16:38:14.801+00:00 | I (52633) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=52034 cue=NONE
+2026-12-22T16:38:16.794+00:00 | SCENARIO_SENT t=54.00 cmd=CAMERA FAULT
+2026-12-22T16:38:16.795+00:00 | I (54633) alert: MOCK_INPUT result=accepted kind=CAMERA_FAULT at_ms=54030
+2026-12-22T16:38:16.796+00:00 | I (54633) alert: ALERT_STATE from=AWAKE to=CAMERA_FAULT reason=camera_fault at_ms=54030 source=MOCK_SERIAL
+2026-12-22T16:38:16.797+00:00 | I (54633) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=1 led=1 muted=0 at_ms=54030 cue=NONE
+2026-12-22T16:38:16.798+00:00 | I (54633) alert: ALERT_FAULT code=MOCK_FAULT last_cause=bench_command at_ms=54030
+2026-12-22T16:38:16.903+00:00 | I (54743) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=0 led=0 muted=0 at_ms=54138 cue=NONE
+2026-12-22T16:38:17.003+00:00 | I (54843) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=1 led=1 muted=0 at_ms=54238 cue=NONE
+2026-12-22T16:38:17.103+00:00 | I (54943) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=0 led=0 muted=0 at_ms=54338 cue=NONE
+2026-12-22T16:38:17.203+00:00 | I (55043) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=1 led=1 muted=0 at_ms=54438 cue=NONE
+2026-12-22T16:38:17.303+00:00 | I (55143) alert: ALERT_OUTPUT phase=CAMERA_FAULT buzzer=0 led=0 muted=0 at_ms=54538 cue=NONE
+2026-12-22T16:38:17.823+00:00 | I (55663) alert: ALERT_HEALTH loops=257 max_loop_gap_ms=20 dropped_logs=0 dropped_obs=0 at_ms=55058
+2026-12-22T16:38:19.181+00:00 | I (57013) bringup: FRAME_REPORT width=320 height=240 valid=28 invalid=0 elapsed_ms=5040 fps=5.56
+2026-12-22T16:38:19.181+00:00 | I (57013) detect: DETECT_REPORT frames=28 analyzed=28 face_pct=0.0 eye_ok_pct=0.0 broken=0 fps=5.57 ms_mean=170.0 ms_max=171.8 detect_ok=1 at_ms=56414
+2026-12-22T16:38:19.181+00:00 | I (57013) detect: DETECT_STATE monitoring=0 calib=WAIT_FACE thr=0.800 away=0 nod=0 cancels=0 expired=0 at_ms=56414
+2026-12-22T16:38:19.796+00:00 | SCENARIO_SENT t=57.00 cmd=CAMERA RECOVERED
+2026-12-22T16:38:19.798+00:00 | I (57633) alert: MOCK_INPUT result=accepted kind=CAMERA_RECOVERED at_ms=57033
+2026-12-22T16:38:19.799+00:00 | I (57633) alert: ALERT_STATE from=CAMERA_FAULT to=AWAKE reason=camera_recovered at_ms=57033 source=MOCK_SERIAL
+2026-12-22T16:38:19.801+00:00 | I (57633) alert: ALERT_OUTPUT phase=AWAKE buzzer=0 led=1 muted=0 at_ms=57033 cue=NONE
+2026-12-22T16:38:22.585+00:00 | SCENARIO_END steps=15/15

@@ -116,7 +116,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Đã làm (tính năng 002, 2026-12-14):** NGHI NGỜ sau 0,75 s nhắm liên tục: loa và LED bật 100 ms mỗi 1 s.
   BÁO ĐỘNG sau 1,5 s: bật 200 ms, tắt 200 ms. Loa hiện tại có một mức âm lượng, nên "nhẹ" và "lớn" được
   phân biệt bằng nhịp. Mắt mở hoặc ACK tắt còi trong vòng 100 ms; ACK giữ im lặng đến hết đợt nhắm đó.
-  ACK hiện là lệnh `ALERT ACK` trên Serial; nút vật lý để sau, khi có chân nút được kiểm chứng.
+  ACK hiện là lệnh `ALERT ACK` trên Serial; nút vật lý để sau, khi có chân nút được kiểm chứng. (D-026: nút BOOT.)
   Bằng chứng: `reports/002-alert/03-us1-check.md`.
 - **Giới hạn thời gian kêu (người dùng quyết định 2026-12-14):** mỗi đợt nhắm, còi BÁO ĐỘNG kêu tối đa
   1 phút (`ALERT_ALARM_MAX_MS 60000`). Hết 1 phút còi tự im, LED vẫn nháy kiểu báo động và trạng thái
@@ -415,6 +415,20 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   báo động): 0,80 cố định 8/30 và 2/55; trung vị + 0,25: 25/30 và 10/55; **mức 90 % + 0,15: 23/30 và 4/55**.
 - **Giới hạn:** các số này chọn trên chính 7 log đó; cần đo lại trên lượt mới. Nhãn theo giờ ra hiệu nên một số "bước
   nhắm" có thể người thử chưa nhắm.
+
+## D-026 – Nút BOOT: nhấn để tắt tiếng, giữ 2 giây để hiệu chỉnh lại
+- **Trạng thái:** Accepted · 2026-12-22 (người dùng: "xem có gì hay ho thì thêm vào"); nút thật còn chờ thử với người
+- **Bối cảnh:** D-006 để ngỏ nút vật lý tới khi có chân được kiểm chứng. D-019 bắt khởi động lại thiết bị mỗi khi đeo hay
+  tháo kính. Board có sẵn nút BOOT nối GPIO0 xuống GND.
+- **Quyết định:**
+  - Nhấn: ACK (im đến hết đợt đang kêu). Giữ 2 giây: hiệu chỉnh mắt lại. Đọc nút ở tác vụ riêng, 10 ms một lần.
+  - Hiệu chỉnh lại kết thúc báo động đang kêu, và **không** bắt đầu chuyến đi mới: thời gian lái, ngủ gật, chớp dài, ngáp
+    và bậc 2 được giữ. Nếu không, người đang buồn ngủ chỉ cần giữ nút là xoá hết lời nhắc.
+  - Trong lúc hiệu chỉnh, mặt đọc được báo cho phần còi là OPEN: đèn thôi nháy kiểu "không thấy mặt" và tiếng bíp hướng
+    dẫn không bị bỏ qua.
+  - D-001 khuyên tránh chân strapping cho còi; ở đây GPIO0 chỉ được đọc, có điện trở kéo lên, nên không ảnh hưởng khởi động
+    trừ khi người dùng đang giữ nút lúc cấp điện.
+- **Hệ quả:** spec 007; lệnh `CALIBRATE` trên bàn thử đi cùng một đường với nút.
 
 ---
 

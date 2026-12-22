@@ -27,3 +27,8 @@
 #define ALERT_LED_GPIO 3
 #define ALERT_LED_ON_LEVEL 1
 #define ALERT_SPEAKER_GPIO 2
+
+/* Feature 007 (D-026): the BOOT button of the board, GPIO0 to GND, pull-up. GPIO0 is a strapping pin: it is
+ * only read here, and holding the button while the board starts still means "download mode". */
+#define BOOT_BUTTON_GPIO 0
+#define BOOT_BUTTON_DOWN_LEVEL 0

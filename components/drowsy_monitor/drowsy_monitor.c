@@ -25,14 +25,20 @@ bool drowsy_config_valid(const drowsy_config_t *c)
     return true;
 }
 
-static void clear_stats(drowsy_monitor_t *m, uint64_t now_ms)
+static void clear_perclos(drowsy_monitor_t *m, uint64_t now_ms)
 {
-    m->start_ms = now_ms;
+    m->perclos_ms = now_ms;
     m->last_sec = now_ms / 1000U;
     memset(m->buckets, 0, sizeof(m->buckets));
     m->base_valid = false;
     m->base_perclos = 0.0f;
     m->perclos_off = false;
+}
+
+static void clear_stats(drowsy_monitor_t *m, uint64_t now_ms)
+{
+    m->start_ms = now_ms;
+    clear_perclos(m, now_ms);
     memset(m->long_end_ms, 0, sizeof(m->long_end_ms));
     m->n_long = 0U;
     m->long_head = 0U;
@@ -59,6 +65,14 @@ void drowsy_init(drowsy_monitor_t *m, const drowsy_config_t *config, uint64_t no
     m->rests = 0U;
     clear_stats(m, now_ms);
     m->last_cue_level = -1; /* no cue yet: the first one is not held back by DROWSY_MIN_GAP_MS */
+}
+
+void drowsy_recalibrated(drowsy_monitor_t *m, uint64_t now_ms)
+{
+    if (now_ms < m->start_ms) return;
+    clear_perclos(m, now_ms);
+    m->closure_open = false; /* a closure cut by the calibration is not a measurement */
+    m->closure_counts = false;
 }
 
 /* moves the newest bucket to second sec, clearing the seconds in between */
@@ -170,7 +184,7 @@ drowsy_advice_t drowsy_update(drowsy_monitor_t *m, uint64_t now_ms, bool can_cue
         closed += m->buckets[i].closed;
     }
     a.coverage = (float)secs / (float)c->perclos_window_s;
-    const bool full = now_ms - m->start_ms >= (uint64_t)c->perclos_window_s * 1000U;
+    const bool full = now_ms >= m->perclos_ms && now_ms - m->perclos_ms >= (uint64_t)c->perclos_window_s * 1000U;
     if (full && a.coverage >= c->min_coverage && valid > 0U) {
         a.perclos = (float)closed / (float)valid;
         if (!m->base_valid && now_ms - m->start_ms <= DROWSY_BASE_DEADLINE_MS) {

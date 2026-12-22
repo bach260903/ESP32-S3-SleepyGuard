@@ -18,7 +18,10 @@ void alert_service_post(alert_obs_kind_t kind, alert_source_t source, const char
 /* Feature 004, D-019: plays a calibration cue (non-blocking) if the alert is AWAKE or NO_FACE. */
 void alert_service_cue(alert_cue_t cue);
 
-/* Feature 004, D-019: true once after the bench command CALIBRATE was received. */
+/* Feature 004, D-019 and feature 007, D-026: asks for a new eye calibration (BOOT button held, or the bench
+ * command CALIBRATE). The detect service takes the request with its next frame. */
+void alert_service_request_calibration(void);
+/* True once after a request. */
 bool alert_service_take_calibrate_request(void);
 
 /* Called by the camera supervisor for each valid frame (lets a bench CAMERA RECOVERED be accepted). */

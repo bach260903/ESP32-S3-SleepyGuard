@@ -23,6 +23,7 @@ static eye_calib_t s_calib;       /* D-019 */
 static bool s_monitoring;         /* calibration finished: OPEN/CLOSED go to the alert service */
 static drowsy_monitor_t s_drowsy; /* D-021, supervisor task only */
 static bool s_drowsy_on;
+static bool s_trip; /* D-026: a trip has started: a later calibration keeps its history */
 static drowsy_advice_t s_drowsy_last;
 static yawn_detect_t s_yawn; /* feature 006, supervisor task only */
 static const yawn_config_t YAWN_CFG = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS};
@@ -125,6 +126,7 @@ bool detect_service_start(void)
         ESP_LOGE(TAG, "CALIB_CONFIG invalid: monitoring with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
         s_monitoring = true;
         drowsy_init(&s_drowsy, &DROWSY_CFG, 0); /* D-021 runs from the start (no personal PERCLOS baseline later) */
+        s_trip = true;
         s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
     }
     bringup_camera_set_analyzer(detect_service_analyze_frame);
@@ -199,7 +201,12 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
                      (double)s_decision.config.closed_thr);
         }
         s_monitoring = true;
-        drowsy_init(&s_drowsy, &DROWSY_CFG, at_ms); /* D-021: the trip starts now */
+        if (s_trip) {
+            drowsy_recalibrated(&s_drowsy, at_ms); /* D-026: same trip, new threshold: only PERCLOS starts again */
+        } else {
+            drowsy_init(&s_drowsy, &DROWSY_CFG, at_ms); /* D-021: the trip starts now */
+            s_trip = true;
+        }
         s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
         ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f drowsy=%s at_ms=%llu", (double)s_decision.config.closed_thr,
                  s_drowsy_on ? "on" : "off", (unsigned long long)at_ms);
@@ -271,10 +278,15 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         return; /* DETECTOR_INIT stays active: no eye decisions from an unusable model */
     }
     if (alert_service_take_calibrate_request()) {
-        eye_calib_restart(&s_calib, event->at_ms); /* D-019 bench command: calibrate again (parked) */
+        eye_calib_restart(&s_calib, event->at_ms); /* D-019 / D-026: calibrate again (parked) */
+        if (s_monitoring && a->face) {
+            /* D-026: no eye alarm from here on: end a running SUSPECT or ALARM, else it would sound on and
+             * the calibration cues would be skipped */
+            alert_service_post(ALERT_OBS_OPEN, ALERT_SRC_CAMERA, NULL, NULL);
+        }
         s_monitoring = false;
         s_drowsy_on = false;
-        ESP_LOGI(TAG, "CALIB_START reason=command at_ms=%llu", (unsigned long long)event->at_ms);
+        ESP_LOGI(TAG, "CALIB_START reason=request trip=%d at_ms=%llu", s_trip ? 1 : 0, (unsigned long long)event->at_ms);
     }
     const posture_t pose = detect_service_posture_of(a);
     if (!s_monitoring) {
@@ -297,9 +309,9 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
     if (out != EYE_OUT_NONE) {
         /* before the calibration ends only NO_FACE and camera faults reach the alert: no eye alarm yet */
         const bool forward = s_monitoring || (out != EYE_OUT_OPEN && out != EYE_OUT_CLOSED);
-        if (forward) {
-            post_obs(out);
-        }
+        /* D-026: a readable face during the calibration is reported as OPEN, whatever the eyes do: it ends a
+         * NO_FACE or face-lost phase, so the calibration cues can be heard */
+        post_obs(forward ? out : EYE_OUT_OPEN);
         ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f roll=%.0f pose=%s cancel=%d expired=%d forwarded=%d at_ms=%llu",
                  eye_out_name(out), (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0,
                  (double)a->eye_dist_px, (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->roll_deg,

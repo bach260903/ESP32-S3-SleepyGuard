@@ -16,6 +16,7 @@
 #include "bringup_log.h"
 #include "bringup_logic.h"
 #include "bringup_psram.h"
+#include "button_service.h"
 #include "detect_service.h"
 
 static const char *TAG = "bringup";
@@ -170,6 +171,9 @@ void app_main(void)
 
     /* feature 002: alert task, outputs and bench input start before the camera */
     alert_service_start();
+#if CONFIG_BRINGUP_BOOT_BUTTON
+    (void)button_service_start(); /* feature 007: optional, everything else runs without it */
+#endif
 
     bringup_startup_t startup;
     bringup_startup_init(&startup, BRINGUP_INITIAL_INIT_ATTEMPTS);

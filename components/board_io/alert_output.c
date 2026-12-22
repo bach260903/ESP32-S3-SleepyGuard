@@ -7,6 +7,7 @@
 #include "bringup_config.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "sdkconfig.h"
 
 static bool s_ready;
 static bool s_buzzer = false;
@@ -54,6 +55,9 @@ void alert_output_set(bool buzzer_on, bool led_on)
     if (!s_ready) {
         return;
     }
+#if CONFIG_BRINGUP_SILENT_BENCH
+    buzzer_on = false; /* bench at night: the state machine, its log and the LED run, the speaker stays off */
+#endif
     if (buzzer_on != s_buzzer) {
         ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, buzzer_on ? ALERT_TONE_DUTY : 0U);
         ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1);

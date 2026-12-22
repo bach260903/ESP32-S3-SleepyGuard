@@ -67,6 +67,13 @@ $yawnExe = Join-Path $outputDir 'test_yawn_detect.exe'
 if ($LASTEXITCODE -ne 0) { throw 'yawn_detect test compilation failed' }
 & $yawnExe
 if ($LASTEXITCODE -ne 0) { throw 'yawn_detect assertions failed' }
+
+$buttonDir = Join-Path $testDir '../../components/button_logic'
+$buttonExe = Join-Path $outputDir 'test_button_logic.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $buttonDir 'include') (Join-Path $testDir 'test_button_logic.c') (Join-Path $buttonDir 'button_logic.c') -o $buttonExe
+if ($LASTEXITCODE -ne 0) { throw 'button_logic test compilation failed' }
+& $buttonExe
+if ($LASTEXITCODE -ne 0) { throw 'button_logic assertions failed' }
 $drowsySource = Join-Path $testDir '../../components/drowsy_monitor/drowsy_monitor.c'
 $drowsyInclude = Join-Path $testDir '../../components/drowsy_monitor/include'
 $drowsyExe = Join-Path $outputDir 'test_drowsy_monitor.exe'
@@ -81,3 +88,16 @@ $calibExe = Join-Path $outputDir 'test_eye_calib.exe'
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib test compilation failed' }
 & $calibExe
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib assertions failed' }
+# the whole chain: real detect_service.c + decision components + alert state machine, faked edges
+$rootDir = Join-Path $testDir '../..'
+$chain = 'alert_logic', 'eye_decision', 'eye_calib', 'posture_gate', 'drowsy_monitor', 'yawn_detect'
+$chainArgs = @('-std=c11', '-Wall', '-Wextra', '-Werror', '-I', (Join-Path $testDir 'fakes'), '-I', (Join-Path $rootDir 'main'),
+               '-I', (Join-Path $rootDir 'components/board_io/include'), '-I', (Join-Path $rootDir 'components/face_eye/include'))
+foreach ($m in $chain) { $chainArgs += @('-I', (Join-Path $rootDir "components/$m/include")) }
+$chainArgs += @((Join-Path $testDir 'test_detect_service.c'), (Join-Path $rootDir 'main/detect_service.c'))
+foreach ($m in $chain) { $chainArgs += (Join-Path $rootDir "components/$m/$m.c") }
+$chainExe = Join-Path $outputDir 'test_detect_service.exe'
+& $Compiler @chainArgs -lm -o $chainExe
+if ($LASTEXITCODE -ne 0) { throw 'detect_service test compilation failed' }
+& $chainExe
+if ($LASTEXITCODE -ne 0) { throw 'detect_service assertions failed' }

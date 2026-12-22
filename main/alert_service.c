@@ -93,6 +93,9 @@ static void alert_task(void *arg)
          (unsigned)cfg.suspect_ms, (unsigned)cfg.alarm_ms, (unsigned)cfg.alarm_max_ms, (unsigned)cfg.fault_repeat_ms,
          (unsigned)cfg.tick_ms, out_err == ESP_OK ? "ok" : esp_err_to_name(out_err));
     alog("ALERT_READY_D018 face_lost_alarm_ms=%u", (unsigned)cfg.face_lost_alarm_ms);
+#if CONFIG_BRINGUP_SILENT_BENCH
+    alog("ALERT_SILENT_BENCH the speaker is off in this build, never drive with it");
+#endif
 
     uint64_t health_last = now_ms(), loop_prev = health_last;
     unsigned loops = 0, max_gap = 0;
@@ -231,7 +234,7 @@ static void handle_command(const char *cmd)
     };
     if (strcmp(cmd, "CALIBRATE") == 0) {
         /* D-019 bench command: the detect service restarts the eye calibration */
-        atomic_store(&s_calibrate_req, true);
+        alert_service_request_calibration();
         alog("MOCK_INPUT result=accepted kind=CALIBRATE at_ms=%llu", (unsigned long long)now_ms());
         return;
     }
@@ -313,6 +316,11 @@ void alert_service_cue(alert_cue_t cue)
     if (s_obs_q == NULL || xQueueSend(s_obs_q, &item, 0) != pdTRUE) {
         atomic_fetch_add(&s_dropped_obs, 1U);
     }
+}
+
+void alert_service_request_calibration(void)
+{
+    atomic_store(&s_calibrate_req, true);
 }
 
 bool alert_service_take_calibrate_request(void)

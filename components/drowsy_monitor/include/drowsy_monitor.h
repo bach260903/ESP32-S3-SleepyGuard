@@ -68,6 +68,7 @@ typedef struct {
     drowsy_config_t config;
     bool started;
     uint64_t start_ms;      /* monitoring or last rest */
+    uint64_t perclos_ms;    /* PERCLOS counted since here: start_ms, or the last recalibration (D-026) */
     uint64_t last_face_ms;  /* last frame with a face */
     uint64_t last_sec;      /* second of the newest bucket */
     drowsy_bucket_t buckets[DROWSY_MAX_WINDOW_S];
@@ -107,6 +108,11 @@ typedef struct {
 
 bool drowsy_config_valid(const drowsy_config_t *config);
 void drowsy_init(drowsy_monitor_t *m, const drowsy_config_t *config, uint64_t now_ms);
+
+/* D-026: the eye threshold was calibrated again during a trip. Driving time, yawns, long blinks,
+ * microsleeps and a level 2 that happened stay: pressing the button is not a rest. Only PERCLOS starts
+ * again, because "closed" means something else under the new threshold. */
+void drowsy_recalibrated(drowsy_monitor_t *m, uint64_t now_ms);
 
 /* One analysed frame. usable: face found, eyes readable, frame not garbled and the body in the driving
  * posture (frames away from it, e.g. looking at a phone, say nothing about the eyelids). closed: the

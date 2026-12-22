@@ -1,0 +1,18 @@
+# Night bench without a person (CONFIG_BRINGUP_SILENT_BENCH=y: the speaker stays off, the log and the LED show
+# every beep). Cues by name, a calibration request with nobody in view, an alarm from mock commands with ACK,
+# a mock fault. Seconds after ALERT_READY. Run for 60 s.
+6 CUE OPEN
+9 CUE CLOSE
+12 CUE DONE
+15 CUE FAIL
+18 CUE REST1
+22 CUE REST2
+27 CALIBRATE
+30 EYE CLOSED
+34 ALERT ACK
+38 EYE OPEN
+40 EYE CLOSED
+44 FACE LOST
+52 EYE OPEN
+54 CAMERA FAULT
+57 CAMERA RECOVERED
