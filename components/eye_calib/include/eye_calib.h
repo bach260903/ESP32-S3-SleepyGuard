@@ -6,8 +6,11 @@
  * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, clamped.
  * A failed attempt (too few frames, open eyes read as closed, too little separation) plays cue FAIL and
  * starts again. After max_attempts (D-025) the threshold comes from the open eyes alone: the 90 % point of
- * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default. Pure C, monotonic milliseconds from the caller, frame
- * driven (call it for every analysed frame), host tested. */
+ * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default.
+ * D-028: waiting has an end. Eyes that are readable but never steadily enough to begin give up after wait_ms
+ * (default threshold: a weak detection must not mean no alarm at all); a calibration asked for later gives up
+ * after wait_ms whatever the reason, and the caller keeps the threshold it has.
+ * Pure C, monotonic milliseconds from the caller, frame driven (call it for every analysed frame), host tested. */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -39,6 +42,10 @@ typedef struct {
     float max_open;             /* D-025: open median above this: the attempt fails, open_high (0.35) */
     float fallback_margin;      /* D-025: threshold after giving up = open 90 % point + this; 0 = default_thr (0.15) */
     float fallback_min;         /* D-025: that threshold is at least this, at most default_thr (0.25) */
+    uint32_t steady_gap_ms;     /* unreadable frames up to this long do not restart the steady time (400) */
+    uint32_t wait_ms;           /* D-028: waiting for steady eyes ends after this (20000) */
+    float max_hyst;             /* D-028: hysteresis for the eye decision, smaller when open eyes are close to
+                                 * the threshold: the way back to OPEN stays above them (0.10) */
 } eye_calib_config_t;
 
 typedef enum {
@@ -57,7 +64,9 @@ typedef enum {
     CALIB_EV_CUE_DONE,  /* play 3 beeps: calibrated */
     CALIB_EV_CUE_FAIL,  /* play the fail cue: this attempt failed, another follows */
     CALIB_EV_DEFAULT,   /* play the fail cue: gave up, default threshold */
-    CALIB_EV_MONITOR,   /* grace over: start monitoring with eye_calib_t.threshold */
+    CALIB_EV_MONITOR,   /* grace over: start monitoring with eye_calib_t.threshold and hyst */
+    CALIB_EV_KEEP,      /* D-028, only after eye_calib_restart with something to keep: no attempt could start in
+                         * time; play the fail cue and go on with the threshold in use. Calibration over. */
 } eye_calib_event_t;
 
 typedef struct {
@@ -67,6 +76,10 @@ typedef struct {
     uint64_t last_ms;
     bool steady;            /* WAIT_FACE: eyes readable since steady_since_ms */
     uint64_t steady_since_ms;
+    bool redo;              /* D-028: the caller has a threshold in use and keeps it when nothing can be measured */
+    bool present;           /* WAIT_FACE: readable eyes seen, last at seen_ms, first at present_since_ms */
+    uint64_t seen_ms;
+    uint64_t present_since_ms;
     uint32_t attempt;       /* attempts finished (failed or done) */
     float open_p[EYE_CALIB_MAX_OPEN];
     uint32_t n_open;
@@ -78,18 +91,20 @@ typedef struct {
     uint32_t n_pose;
     posture_baseline_t posture; /* of the last finished attempt with enough samples (D-020) */
     float threshold;        /* valid from CALIB_EV_CUE_DONE / CALIB_EV_DEFAULT on */
+    float hyst;             /* D-028: with it: OPEN again below threshold - hyst */
     bool used_default;       /* gave up: threshold not from both states */
     bool used_fallback;      /* D-025: gave up, but the threshold comes from the open eyes (used_default too) */
     bool have_open;          /* D-025: an attempt had enough open frames */
     float best_open_median;  /* the lowest open median of the attempts so far */
     float best_open_p90;     /* 90 % point of the open frames of that attempt */
-    const char *fail_reason; /* of the last failed attempt: open_frames, closed_frames, open_high, separation */
+    const char *fail_reason; /* of the last failed attempt: open_frames, closed_frames, open_high, separation, unsteady */
 } eye_calib_t;
 
 bool eye_calib_config_valid(const eye_calib_config_t *config);
 void eye_calib_init(eye_calib_t *c, const eye_calib_config_t *config, uint64_t now_ms);
-/* Start again from WAIT_FACE with a fresh attempt budget (bench command CALIBRATE). */
-void eye_calib_restart(eye_calib_t *c, uint64_t now_ms);
+/* Start again from WAIT_FACE with a fresh attempt budget (BOOT button, bench command CALIBRATE). keep: monitoring
+ * runs with a threshold that can be kept (CALIB_EV_KEEP). */
+void eye_calib_restart(eye_calib_t *c, bool keep, uint64_t now_ms);
 /* D-020: the posture of a frame with a face; call it before eye_calib_frame for the same frame. Samples
  * of the OPEN phase after its settle time make the posture baseline when the attempt finishes. */
 void eye_calib_posture(eye_calib_t *c, const posture_t *pose, uint64_t at_ms);

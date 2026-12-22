@@ -39,10 +39,13 @@ typedef struct {
     float yaw;
     float roll_deg;
     float p_yawn;      /* feature 006: p(yawning), -1 without a face or the yawn model */
+    float zoom;        /* feature 008: of the picture (1: whole field); eye_dist_px, eye_cx and eye_cy are
+                        * whole-field pixels whatever the zoom */
 } bringup_frame_analysis_t;
 
 /* Runs in the camera worker on each valid frame, before the frame buffer is returned. worker_index
- * changes when a new worker (camera restart) starts. */
+ * changes when the pictures before this one say nothing about it: a new worker (camera restart), or a new
+ * zoom window (feature 008). */
 typedef void (*bringup_frame_analyzer_t)(const uint8_t *rgb565, unsigned width, unsigned height,
                                          unsigned worker_index, bringup_frame_analysis_t *out);
 
@@ -63,5 +66,8 @@ QueueHandle_t bringup_camera_start(unsigned attempt, bool recovery_phase);
 void bringup_camera_request_stop(void);
 /* Set once before the first bringup_camera_start; NULL = no analysis. */
 void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer);
+/* Feature 008: where the driver's eyes are, in whole-field pixels: only a face there is enlarged by the face zoom
+ * (does nothing without CONFIG_BRINGUP_FACE_ZOOM). known = false: not known. Any task. */
+void bringup_camera_set_driver_place(bool known, float cx, float cy, float eye_dist);
 
 #endif

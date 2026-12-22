@@ -1,117 +1,115 @@
 # ESP32-S3 – Cảnh báo tài xế ngủ gật
 
-> **Trạng thái:** Feature 001 bring-up OV3660 đã hoàn tất trên
-> ESP32-S3 CAM N16R8; bản thường có log xác nhận 125 giây tại
-> [`07-final-check.md`](reports/001-camera/07-final-check.md).
-> Feature 002 (còi, LED và máy trạng thái cảnh báo, đầu vào giả lập) đã chạy trên board, xem
-> [`06-final-check.md`](reports/002-alert/06-final-check.md). Nhận diện mắt đã thử ở spike 003 và
-> chưa được ghép vào firmware chính.
-> Mọi quyết định nằm trong [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Thiết bị nhỏ đặt trước mặt người lái. Camera nhìn mắt và miệng, mạch ESP32-S3 tự phân tích bằng AI: nhắm mắt quá 1,5 giây
+thì còi kêu; có dấu hiệu buồn ngủ dần thì khuyên dừng xe nghỉ. Mọi thứ chạy **ngay trên mạch**: không cần mạng, không lưu
+và không gửi hình ảnh.
 
-## Mục tiêu
+> **Trạng thái (2026-12-23):** đủ chức năng trên bàn thử với một người dùng. Chưa thử trên xe đang chạy, chưa thử với nhiều
+> người. Mọi quyết định và lý do nằm trong [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-Một thiết bị nhỏ đặt trong xe. Camera quan sát khuôn mặt tài xế; nếu mắt
-**nhắm liên tục quá X giây** thì thiết bị phát còi cảnh báo.
-Toàn bộ xử lý diễn ra **trên thiết bị**, không cần mạng.
+## An toàn
 
-Giá trị X dự kiến mặc định là 1,5 giây và sẽ được chỉnh bằng thực nghiệm.
+Đây là dự án thử nghiệm, **chỉ hỗ trợ, không thay thế** việc nghỉ ngơi khi lái xe. Buồn ngủ thì dừng xe ở nơi an toàn. Loa
+đang dùng là loa nhỏ trên bàn thử; bản dùng trong xe cần mạch đệm và còi lớn (D-013).
 
-## Lưu ý an toàn
+## Cách dùng
 
-Đây là dự án thử nghiệm, **chỉ hỗ trợ, không thay thế** việc nghỉ ngơi khi
-lái xe. Nếu buồn ngủ, hãy dừng xe ở nơi an toàn. Chưa được kiểm chứng để
-dùng trên đường thật.
+1. Đặt camera cách mặt 40–60 cm, gần ngang mắt, đủ sáng để thấy rõ mặt.
+2. Cấp điện, ngồi đúng tư thế lái, nhìn thẳng. Máy tự hiệu chỉnh theo mắt của bạn, khoảng 10 giây. **Làm khi xe đang đỗ:**
+
+   | Nghe | Làm |
+   |---|---|
+   | 1 bíp | Mở mắt bình thường, nhìn như khi lái |
+   | 2 bíp | Nhắm hẳn mắt cho tới khi nghe 3 bíp |
+   | 3 bíp | Xong. Máy bắt đầu canh sau 1 giây |
+   | 1 bíp dài 1 giây | Chưa đo được, máy tự làm lại (tối đa 3 lần, sau đó tự chọn ngưỡng) |
+
+3. Đeo hay tháo kính, đổi ánh sáng nhiều, dịch camera: đỗ xe rồi **giữ nút BOOT 2 giây** để hiệu chỉnh lại. Máy vẫn nhớ
+   đã lái bao lâu và đã buồn ngủ mấy lần.
+
+### Các tiếng bíp và đèn
+
+| Chuyện gì | Loa | Đèn |
+|---|---|---|
+| Đang canh, mọi thứ bình thường | im | sáng đều |
+| Mắt nhắm 0,75 giây | 1 bíp ngắn mỗi giây | nháy theo |
+| Mắt nhắm 1,5 giây | bíp nhanh, dày hơn sau 3 giây; tối đa 1 phút, im ngay khi mở mắt | nháy theo |
+| Dấu hiệu buồn ngủ, ngáp nhiều, hoặc lái 2 giờ | "bíp-bíp" hai lần | nháy theo |
+| Không đủ tỉnh táo, nên tấp vào nghỉ | "bíp-bíp-bíp-bíp" ba lần | nháy theo |
+| Không thấy mặt (rời ghế) | im | nháy chậm |
+| Mất mặt ngay sau khi vừa nhắm mắt | 2 bíp dài, thêm một lần sau 15 giây | nháy chậm |
+| Camera hỏng | 3 tiếng rất ngắn, 5 giây một lần | nháy theo |
+
+### Nút BOOT
+
+- **Nhấn:** tắt tiếng đang kêu. Lần nhắm mắt sau vẫn kêu bình thường.
+- **Giữ 2 giây:** hiệu chỉnh lại mắt.
+- Đừng giữ nút lúc cắm điện: board sẽ vào chế độ nạp chương trình và không chạy.
+
+## Máy quyết định thế nào
+
+```
+Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt và miệng → 2 mạng CNN int8 (mắt nhắm? đang ngáp?)
+→ ngưỡng riêng của người lái, tư thế lái → máy trạng thái còi và đèn
+                                         → thống kê nhiều phút: tỉ lệ nhắm mắt, chớp dài, ngáp, giờ lái → lời khuyên nghỉ
+```
+
+- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh (D-019, D-025).
+- **Cúi xem điện thoại** làm mắt trông như nhắm, nên khi cả người rời tư thế lái, máy chờ thêm tối đa 5 giây rồi mới tính
+  (D-020). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
+- **Buồn ngủ dần** được so với chính bạn lúc đầu chuyến đi, không so với người khác (D-021).
+
+## Giới hạn đã biết
+
+- **Đeo kính buổi tối:** nhìn thẳng thì đọc tốt; khi quay hoặc nghiêng đầu, mắt mở có thể bị đọc nhầm là nhắm.
+- Chỉ liếc mắt xuống (đầu không cúi) quá 1,5 giây sẽ kêu, vì camera thấy giống nhắm mắt. Cười híp mắt cũng có thể gây kêu nhầm.
+- Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
+- Ngáp che miệng thì không đếm được.
+- Người lái đổ hẳn ra khỏi khung hình: chỉ có 2 nhóm bíp dài, vì máy không phân biệt được với rời ghế.
 
 ## Phần cứng
 
 | Thành phần | Chi tiết |
 |---|---|
-| Vi điều khiển | ESP32-S3 module N16R8 (16 MB flash, 8 MB PSRAM octal) |
-| Camera | OV3660 |
-| Loa cảnh báo | Loa hai dây ở GPIO2, nối tiếp 200 Ω, âm 2 kHz (PWM). Chỉ dùng trên bàn thử; bản trong xe cần mạch đệm cho còi lớn (D-013) |
-| LED trạng thái | GPIO3, nối tiếp 200 Ω, mức 1 là sáng |
+| Vi điều khiển | ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM octal) |
+| Camera | OV3660, 320×240 RGB565, XCLK 20 MHz |
+| Loa | Loa hai dây ở GPIO2, nối tiếp 200 Ω, âm 2 kHz |
+| Đèn | LED ở GPIO3, nối tiếp 200 Ω |
+| Nút | Nút BOOT có sẵn trên board (GPIO0) |
 
-Board thực tế có khe microSD nhưng feature 001 không dùng. Bảng chân camera
-đã chạy trên board. Chân loa và LED đã được xác nhận bằng phép thử có người quan sát
-(`reports/002-alert/01-pin-probe-check.md`).
+## Dựng, nạp, kiểm tra
 
-## Chạy feature 001 trên bàn thử
-
-Theo lựa chọn của người dùng, firmware hiện dùng cấu hình khoảng **29,6 FPS**:
-QVGA RGB565, toàn vùng cảm biến, binning 2x như bản gốc, PLL SYSCLK khoảng
-53,33 MHz, PCLK khoảng 17,78 MHz, HTS 2300/VTS 783. Mức 85,03 FPS là kết quả
-thử nghiệm giảm mẫu mạnh hơn, không phải cấu hình dùng thường.
-Chưa đánh giá độ chính xác nhận diện mắt. Xem [báo cáo FPS](reports/001-camera/20-fps-result.md).
-Bản đo qua COM4 dùng USB Serial/JTAG làm console chính;
-với cổng này thêm `--usb-jtag` vào lệnh capture. Mặc định repo vẫn dùng UART.
-
-- ESP-IDF **v5.5.2**, target `esp32s3`; `espressif/esp32-camera` **2.1.9**
-  được ghim trong `main/idf_component.yml` và `dependencies.lock`.
-- Gắn sẵn FFC khi chưa cấp điện. Dùng cổng **USB-UART/CH343** để nạp và đọc
-  Serial 115200 baud; số COM có thể thay đổi.
-- Trong terminal đã kích hoạt ESP-IDF v5.5.2, chạy:
+ESP-IDF **v5.5.2**, target `esp32s3`. Cổng USB gốc của board (USB Serial/JTAG) dùng để nạp và xem log.
 
 ```powershell
-idf.py set-target esp32s3
 idf.py build
-idf.py -p COM5 flash
-python tools/capture_serial.py --port COM5 --seconds 125 --output reports/001-camera/local-final.log
-./tests/host/run_tests.ps1
+idf.py -p COM4 flash
+python tools/capture_serial.py --port COM4 --seconds 125 --output build/board-run/log.txt --usb-jtag
+./tests/host/run_tests.ps1                                    # bài kiểm tra trên PC
+python tools/check_production_binary.py build/ov3660_bringup.elf build/ov3660_bringup.map sdkconfig
 ```
 
-Thay `COM5` bằng cổng hiện tại. Bản thường phải có
-`CONFIG_BRINGUP_FAULT_INJECTION` tắt. Kỳ vọng thứ tự
-`BOOT_INFO` → `PSRAM_TEST result=PASS` → `CAMERA_INIT phase=boot` →
-`FRAME_REPORT` mỗi khoảng 5 giây. Log chỉ ghi metadata, không ghi ảnh.
-Ở cấu hình trước khi tối ưu, QVGA RGB565, XCLK yêu cầu 24 MHz, hai framebuffer
-và PSRAM 80 MHz, board đã đo ổn định **14,81 FPS** trong 125 giây
-([kết quả đo](reports/001-camera/09-fps-optimization.md)).
-Thử CPU 240 MHz cùng PSRAM DMA vẫn cho 14,81 FPS. Yêu cầu XCLK 24 và 26 MHz
-đều chọn bộ chia 6 từ nguồn 160 MHz, tức cùng xung danh định khoảng 26,67 MHz;
-phép thử này chưa xác định FPS tối đa. Xem
-[báo cáo đính chính](reports/001-camera/14-fps-followup.md).
-Hướng dẫn kiểm tra và giải thích các trường Serial ở
-[`quickstart.md`](specs/001-bringup-ov3660-camera/quickstart.md) và
-[`serial.md`](specs/001-bringup-ov3660-camera/contracts/serial.md).
+Mở `tools/board_run.bat` thì cửa sổ đó tự dựng, nạp và ghi log mỗi khi có tệp `build/board-run/go.flag`.
+Log chỉ ghi số, không có hình.
 
-## Cách hoạt động (dự kiến)
+| Bản dành cho bàn thử (`idf.py menuconfig` → Camera bring-up diagnostics) | Dùng để |
+|---|---|
+| `BRINGUP_DETECT_EVAL` + lịch EYES, POSTURE, YAWN, POSES | Đo có nhãn: board phát bíp hướng dẫn, ghi số từng khung |
+| `BRINGUP_DETECT_EVAL_CAPTURE` | Lấy ô mắt và miệng để huấn luyện (có gửi ảnh qua USB, chỉ khi người dùng đồng ý, D-024) |
+| `BRINGUP_DETECT_INJECT` | Bơm ảnh công khai từ PC vào board để đo cả chuỗi nhận diện, không cần ai ngồi trước camera |
+| `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027), chưa bật |
+| `BRINGUP_SILENT_BENCH` | Không kêu loa, để thử ban đêm. Không bao giờ dùng trong xe |
+
+## Thư mục
 
 ```
-Camera → phát hiện mặt → cắt vùng mắt → phân loại mắt mở/nhắm
-       → bộ đếm thời gian nhắm → máy trạng thái → còi
-```
-
-Các trạng thái dự kiến: `TỈNH` → `NGHI NGỜ` (bíp nhẹ) → `BÁO ĐỘNG` (còi lớn),
-cùng hai trạng thái đặc biệt `LỖI CAMERA` và `KHÔNG THẤY MẶT`.
-
-## Phạm vi phiên bản 1
-
-- Có: phát hiện nhắm mắt ban ngày, báo động hai mức, xử lý lỗi camera rõ ràng.
-- Không có: hoạt động ban đêm (cần camera NoIR và đèn hồng ngoại), lưu ảnh/video,
-  kết nối mạng, nguồn 12 V trên xe (giai đoạn đầu cấp nguồn qua USB).
-
-## Lộ trình (mỗi mục là một feature nhỏ trong Spec Kit)
-
-1. Bring-up camera: khởi tạo OV3660, lấy khung hình, báo lỗi rõ ràng.
-2. Còi + máy trạng thái với đầu vào giả lập (nút bấm / lệnh Serial).
-3. Spike nhận diện mắt mở/nhắm: đo FPS và độ chính xác trên board.
-4. Ghép nhận diện vào máy trạng thái và còi.
-5. Hiệu chuẩn theo từng người, xử lý "không thấy mặt".
-6. Ghi log chuyển trạng thái (Serial, sau đó microSD nếu board hỗ trợ).
-
-## Công cụ
-
-- Framework: ESP-IDF (cài qua tiện ích Espressif IDF cho VS Code).
-- Quy trình: Spec Kit (`constitution → specify → clarify → plan → tasks → implement`).
-
-## Cấu trúc thư mục (dự kiến)
-
-```
-README.md
-docs/DECISIONS.md      # nhật ký quyết định
-.specify/              # Spec Kit (constitution, template)
-specs/                 # mỗi feature một thư mục
-main/, components/     # firmware ESP-IDF và logic thuần
-tests/host/            # test PC cho máy trạng thái
-reports/001-camera/    # bằng chứng build, cấu hình và Serial trên board
+main/              khởi động, giám sát camera, dịch vụ nhận diện, còi, nút
+components/        logic thuần C (có bài kiểm tra trên PC), camera, nhận diện mặt và mắt, mô hình .espdl
+tests/host/        bài kiểm tra trên PC, gồm cả chuỗi khung hình → còi với mã thật
+tools/             chạy board, kịch bản, kiểm tra và chạy lại log
+spikes/            thử nghiệm và script huấn luyện mô hình
+specs/             mỗi tính năng một thư mục (Spec Kit)
+reports/           bằng chứng đo trên board
+docs/DECISIONS.md  nhật ký quyết định
+constitution.md    nguyên tắc của dự án
 ```

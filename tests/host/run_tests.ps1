@@ -74,6 +74,12 @@ $buttonExe = Join-Path $outputDir 'test_button_logic.exe'
 if ($LASTEXITCODE -ne 0) { throw 'button_logic test compilation failed' }
 & $buttonExe
 if ($LASTEXITCODE -ne 0) { throw 'button_logic assertions failed' }
+$viewDir = Join-Path $testDir '../../components/view_frame'
+$viewExe = Join-Path $outputDir 'test_view_frame.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $viewDir 'include') (Join-Path $testDir 'test_view_frame.c') (Join-Path $viewDir 'view_frame.c') -lm -o $viewExe
+if ($LASTEXITCODE -ne 0) { throw 'view_frame test compilation failed' }
+& $viewExe
+if ($LASTEXITCODE -ne 0) { throw 'view_frame assertions failed' }
 $drowsySource = Join-Path $testDir '../../components/drowsy_monitor/drowsy_monitor.c'
 $drowsyInclude = Join-Path $testDir '../../components/drowsy_monitor/include'
 $drowsyExe = Join-Path $outputDir 'test_drowsy_monitor.exe'

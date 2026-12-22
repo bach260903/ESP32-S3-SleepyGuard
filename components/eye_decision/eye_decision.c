@@ -198,11 +198,22 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
     return eye_change(d, frame->p_closed, at_ms);
 }
 
+float eye_decision_open_below(const eye_decision_t *d)
+{
+    return d->config.closed_thr - d->config.hyst;
+}
+
 bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)
+{
+    return d != NULL && eye_decision_set_levels(d, closed_thr, d->config.hyst);
+}
+
+bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst)
 {
     if (d == NULL) return false;
     eye_decision_config_t k = d->config;
     k.closed_thr = closed_thr;
+    k.hyst = hyst;
     if (!eye_decision_config_valid(&k)) return false;
     d->config = k;
     d->eye = EYE_STATE_UNKNOWN; /* the next readable frame reports the eye state under the new threshold */

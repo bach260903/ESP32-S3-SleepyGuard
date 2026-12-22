@@ -16,7 +16,7 @@ static int s_fail = 0;
 
 static const eye_calib_config_t CFG = {
     1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.80f, 3U, 2000U, 1000U,
-    0.35f, 0.15f, 0.25f,
+    0.35f, 0.15f, 0.25f, 400U, 20000U, 0.10f,
 };
 
 #define FRAME_MS 60U /* about 17 fps */
@@ -170,7 +170,7 @@ static void test_give_up(void)
     CHECK(feed(&c, t, t + 1500U, true, 0.05f, &at) == CALIB_EV_MONITOR, "monitoring after the grace");
     CHECK(eye_calib_done(&c), "done with the default");
     /* restart gives a fresh budget */
-    eye_calib_restart(&c, at + 100U);
+    eye_calib_restart(&c, false, at + 100U);
     CHECK(c.phase == CALIB_WAIT_FACE && c.attempt == 0U && !c.used_default && !eye_calib_done(&c), "restart");
     t = at + 200U;
     CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
@@ -239,7 +239,7 @@ static void test_fallback(void)
     for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.05f, 0.05f, 0U);
     CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "margin 0: 0.80");
     /* a restart forgets the open eyes of the driver before */
-    eye_calib_restart(&c, t);
+    eye_calib_restart(&c, false, t);
     CHECK(!c.have_open && !c.used_fallback, "restart clears the fallback");
 }
 
@@ -308,7 +308,7 @@ static void test_posture_baseline(void)
     feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.95f, NULL);
     CHECK(eye_calib_done(&c) || c.phase == CALIB_GRACE, "calibrated");
     CHECK(!c.posture.valid, "under min_open_frames posture samples: no baseline");
-    eye_calib_restart(&c, at + 9500U);
+    eye_calib_restart(&c, false, at + 9500U);
     CHECK(!c.posture.valid && c.n_pose == 0U, "restart clears the baseline");
 }
 
@@ -317,15 +317,103 @@ static void test_face_and_time(void)
     eye_calib_t c;
     eye_calib_init(&c, &CFG, 0);
     feed(&c, 0, 900, true, 0.05f, NULL);
-    CHECK(eye_calib_frame(&c, false, 0.0f, 900) == CALIB_EV_NONE, "face lost while waiting");
-    CHECK(eye_calib_frame(&c, true, 0.05f, 1000) == CALIB_EV_NONE, "steady timer restarted at 1000");
-    CHECK(feed(&c, 1060, 1960, true, 0.05f, NULL) == CALIB_EV_NONE, "still under 1 s");
-    CHECK(eye_calib_frame(&c, true, 0.05f, 2000) == CALIB_EV_CUE_OPEN, "steady 1 s from 1000: OPEN at 2000");
-    CHECK(eye_calib_frame(&c, true, 0.05f, 1500) == CALIB_EV_NONE && c.last_ms == 2000, "frame from the past ignored");
+    CHECK(feed(&c, 900, 1300, false, 0.0f, NULL) == CALIB_EV_NONE, "face lost while waiting");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 1300) == CALIB_EV_NONE, "gone for more than 400 ms: steady timer restarted at 1300");
+    CHECK(feed(&c, 1360, 2260, true, 0.05f, NULL) == CALIB_EV_NONE, "still under 1 s");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 2300) == CALIB_EV_CUE_OPEN, "steady 1 s from 1300: OPEN at 2300");
+    CHECK(eye_calib_frame(&c, true, 0.05f, 1500) == CALIB_EV_NONE && c.last_ms == 2300, "frame from the past ignored");
+}
+
+/* D-028: a face that is found only now and then */
+static eye_calib_event_t flicker(eye_calib_t *c, uint64_t t0, uint64_t len, uint32_t on_ms, uint32_t off_ms, float p,
+                                 uint64_t *ev_ms)
+{
+    for (uint64_t t = t0; t < t0 + len; t += FRAME_MS) {
+        const bool ok = (t - t0) % (on_ms + off_ms) < on_ms;
+        const eye_calib_event_t ev = eye_calib_frame(c, ok, ok ? p : 0.0f, t);
+        if (ev != CALIB_EV_NONE) {
+            *ev_ms = t;
+            return ev;
+        }
+    }
+    return CALIB_EV_NONE;
+}
+
+static void test_waiting_ends(void)
+{
+    eye_calib_config_t bad = CFG;
+    bad.steady_gap_ms = 1000U;
+    CHECK(!eye_calib_config_valid(&bad), "gap as long as the steady time");
+    bad = CFG;
+    bad.max_hyst = 0.2f;
+    CHECK(!eye_calib_config_valid(&bad), "hysteresis as large as the lowest threshold");
+
+    eye_calib_t c;
+    uint64_t at = 0;
+    /* every second or third picture has a face: that is steady enough */
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(flicker(&c, 0, 3000, 60U, 180U, 0.05f, &at) == CALIB_EV_CUE_OPEN && at < 1300U, "single missed pictures: starts");
+    /* gaps of 600 ms are not; after 20 s of that the default threshold monitors */
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(flicker(&c, 0, 19900, 300U, 600U, 0.05f, &at) == CALIB_EV_NONE, "unsteady: waits");
+    CHECK(flicker(&c, 19980, 3000, 300U, 600U, 0.05f, &at) == CALIB_EV_DEFAULT && c.used_default && !c.used_fallback &&
+              c.threshold == 0.80f && strcmp(c.fail_reason, "unsteady") == 0,
+          "but not for ever: default threshold");
+    CHECK(feed(&c, at + FRAME_MS, at + 1500U, true, 0.05f, &at) == CALIB_EV_MONITOR && eye_calib_done(&c), "and monitoring starts");
+    /* nobody there: no limit; the time starts with the first face */
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(feed(&c, 0, 600000, false, 0.0f, NULL) == CALIB_EV_NONE && c.phase == CALIB_WAIT_FACE, "empty seat: waits 10 min");
+    CHECK(flicker(&c, 600000, 15000, 300U, 600U, 0.05f, &at) == CALIB_EV_NONE, "somebody comes: own 20 s");
+    CHECK(feed(&c, 615000, 625000, false, 0.0f, NULL) == CALIB_EV_NONE, "leaves again");
+    CHECK(flicker(&c, 625000, 15000, 300U, 600U, 0.05f, &at) == CALIB_EV_NONE, "the next one starts at zero");
+
+    /* asked for later: whatever the reason, it ends after 20 s and the caller keeps its threshold */
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(attempt(&c, &t, 0.05f, 0.85f, true) == CALIB_EV_CUE_DONE, "calibrated");
+    CHECK(feed(&c, t, t + 2000U, true, 0.05f, &at) == CALIB_EV_MONITOR, "monitoring");
+    eye_calib_restart(&c, true, 100000);
+    CHECK(feed(&c, 100000, 119900, false, 0.0f, NULL) == CALIB_EV_NONE, "asked for with nobody in view");
+    CHECK(feed(&c, 119940, 121000, false, 0.0f, &at) == CALIB_EV_KEEP && eye_calib_done(&c), "given up after 20 s");
+    CHECK(feed(&c, 121020, 140000, true, 0.05f, NULL) == CALIB_EV_NONE, "and stays over");
+    eye_calib_restart(&c, true, 200000);
+    CHECK(flicker(&c, 200000, 30000, 300U, 600U, 0.05f, &at) == CALIB_EV_KEEP, "unsteady: keep as well");
+    /* a failed attempt first: the wait of the next one is counted from its own start */
+    eye_calib_restart(&c, true, 300000);
+    t = 300000;
+    CHECK(attempt(&c, &t, 0.05f, 0.05f, true) == CALIB_EV_CUE_FAIL, "eyes not closed: fails");
+    CHECK(feed(&c, t, t + 21000U, false, 0.0f, NULL) == CALIB_EV_NONE, "pause 2 s, then 20 s");
+    CHECK(feed(&c, t + 21000U, t + 23000U, false, 0.0f, &at) == CALIB_EV_KEEP, "then given up");
+    /* without a threshold to keep (first calibration still running) the button starts it again in full */
+    eye_calib_restart(&c, false, 400000);
+    CHECK(feed(&c, 400000, 460000, false, 0.0f, NULL) == CALIB_EV_NONE, "no KEEP without something to keep");
+}
+
+static void test_hysteresis(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(c.hyst == 0.10f, "default hysteresis");
+    CHECK(attempt(&c, &t, 0.05f, 0.85f, true) == CALIB_EV_CUE_DONE && fabsf(c.hyst - 0.10f) < 1e-6f, "far apart: the usual one");
+    t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(attempt(&c, &t, 0.30f, 0.46f, true) == CALIB_EV_CUE_DONE, "just far enough apart");
+    CHECK(c.threshold - c.hyst > 0.30f + 0.03f && fabsf(c.hyst - 0.04f) < 1e-5f, "back to OPEN above the open eyes");
+    /* the D-025 fallback measures from the 90 % point */
+    t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    for (int i = 0; i < 3; i++) {
+        (void)attempt(&c, &t, 0.40f, 0.42f, true);
+        t += 1500U;
+    }
+    CHECK(c.used_fallback && fabsf(c.threshold - 0.55f) < 1e-5f && fabsf(c.hyst - 0.075f) < 1e-5f, "fallback: half the margin");
 }
 
 int main(void)
 {
+    test_waiting_ends();
+    test_hysteresis();
     test_config();
     test_happy_path();
     test_medians_and_clamp();

@@ -278,6 +278,16 @@ private:
     }
 };
 
+// Feature 008: the length the eye crops are measured in: the eye distance d, or (eye line to mouth line) / RATIO
+// when that is longer. A turned head shortens d but not the eyes' height; a crop by d alone cuts into the eye.
+float eye_crop_size(const FaceObs &o, float d, float angle)
+{
+    const float dx = 0.5f * (float)(o.kp[2] + o.kp[8] - o.kp[0] - o.kp[6]);
+    const float dy = 0.5f * (float)(o.kp[3] + o.kp[9] - o.kp[1] - o.kp[7]);
+    const float em = cosf(angle) * dy - sinf(angle) * dx; // along the face, whatever its roll
+    return std::min(FACE_EYE_CROP_MAX_GROW * d, std::max(d, em / FACE_EYE_MOUTH_RATIO));
+}
+
 FacePipe *s_pipe = nullptr;
 EyeCnn s_cnn;
 MouthCnn s_mouth; // feature 006
@@ -294,6 +304,19 @@ face_eye_capture_t *s_cap = nullptr; // PSRAM, allocated on the first request
 #endif
 
 } // namespace
+
+#if CONFIG_BRINGUP_DETECT_INJECT
+static int s_last_kp[10];
+#endif
+
+extern "C" void face_eye_last_keypoints(int kp[10])
+{
+#if CONFIG_BRINGUP_DETECT_INJECT
+    memcpy(kp, s_last_kp, sizeof(s_last_kp));
+#else
+    memset(kp, 0, 10 * sizeof(int));
+#endif
+}
 
 extern "C" void face_eye_capture_request(void)
 {
@@ -332,15 +355,13 @@ extern "C" bool face_eye_init(face_eye_status_t *status)
     // with SPIRAM_RODATA, keep the console's warning lines for real problems
     esp_log_level_set("FbsLoader", ESP_LOG_ERROR);
     esp_log_level_set("dl::Model", ESP_LOG_ERROR);
-    // bench fault (T009): the load code stays compiled and is skipped at run time
 #if CONFIG_BRINGUP_DETECT_FAULT_MODEL_INIT
-    static volatile bool skip_models = true;
+    static volatile bool load_models = false; // bench fault (T009): the load code stays compiled, skipped at run time
+    ESP_LOGW(TAG, "DETECT_FAULT_SCENARIO name=MODEL_INIT (bench build: models not loaded)");
 #else
-    static volatile bool skip_models = false;
+    constexpr bool load_models = true;
 #endif
-    if (skip_models) {
-        ESP_LOGW(TAG, "DETECT_FAULT_SCENARIO name=MODEL_INIT (bench build: models not loaded)");
-    } else {
+    if (load_models) {
         s_pipe = new FacePipe();
         // blank grey QVGA frame: the detectors must load and run, and find nothing
         const size_t bytes = (size_t)BRINGUP_FRAME_WIDTH * BRINGUP_FRAME_HEIGHT * 2U;
@@ -363,6 +384,7 @@ extern "C" bool face_eye_init(face_eye_status_t *status)
         if (s_mouth.init()) { // optional: decisions work without it
             st.yawn_selftest_err = s_mouth.self_test();
             st.yawn_model_ok = st.yawn_selftest_err >= 0.0f && st.yawn_selftest_err < FACE_EYE_SELFTEST_MAX_ERR;
+            if (!st.yawn_model_ok) s_mouth.disable();
         }
     }
     st.load_ms = (unsigned)((now_us() - t0) / 1000);
@@ -405,6 +427,9 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
     img.height = (uint16_t)H;
     img.pix_type = PIX;
     const FaceObs o = s_pipe->step(img);
+#if CONFIG_BRINGUP_DETECT_INJECT
+    memcpy(s_last_kp, o.kp, sizeof(s_last_kp));
+#endif
     out->face = o.has_kp;
     out->mode = (uint8_t)o.mode;
     if (o.has_kp) {
@@ -421,8 +446,8 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
         }
         out->roll_deg = atan2f(dy, dx) * 57.29578f; // degrees
         if (s_cnn.ok() && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
-            const float side = FACE_EYE_CROP_K * out->eye_dist_px;
             const float angle = atan2f(dy, dx); // head roll: rotate the crops so the eyes are level
+            const float side = FACE_EYE_CROP_K * eye_crop_size(o, out->eye_dist_px, angle);
             out->p_left = s_cnn.p_closed(rgb565, W, H, o.kp[0], o.kp[1], side, angle);
             out->p_right = s_cnn.p_closed(rgb565, W, H, o.kp[6], o.kp[7], side, angle);
             out->p_closed = 0.5f * (out->p_left + out->p_right);

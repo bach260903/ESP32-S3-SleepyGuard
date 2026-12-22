@@ -37,6 +37,24 @@ config BRINGUP_ALERT_MOCK_INPUT
         Bench input for the alert controller (contracts/serial.md). Text commands
         only; no image data. The alert task and outputs run either way.
 
+config BRINGUP_FACE_ZOOM
+    bool "Feature 008: the sensor reads only a window around the driver's face (1.6 x more pixels per eye)"
+    default n
+    help
+        D-027, off until it has been compared with a person in front of the camera. The picture shows the
+        whole field until a face is steady, then 1280 x 960 of the 2048 x 1536 sensor pixels around it. It
+        goes back to the whole field when the face is lost, so the field of view is not reduced for good.
+        Same frame size, frame rate and computing time.
+
+config BRINGUP_VIEW_BENCH
+    bool "Bench only: check the zoom window against the whole picture (numbers only)"
+    default n
+    depends on BRINGUP_FACE_ZOOM
+    help
+        For the first 40 s after the start the worker sets fixed windows and compares a small grey copy of
+        each with the same part of the whole picture, for a mirrored and flipped window too. Logs
+        VIEW_CHECK lines with correlations; no picture leaves the board.
+
 config BRINGUP_SILENT_BENCH
     bool "Bench only: never drive the speaker (LED and log still show every beep)"
     default n
@@ -167,6 +185,15 @@ config BRINGUP_DETECT_EVAL
         Bench only. Plays an open/closed cue schedule on the speaker and logs EVAL_FRAME
         lines (numbers only) for tools/check_detect_log.py. The alert service does not run.
 
+config BRINGUP_DETECT_INJECT
+    bool "Bench only: analyse pictures sent by the PC over USB instead of the camera"
+    default n
+    depends on !BRINGUP_LIVE_PREVIEW && !BRINGUP_PIN_PROBE && !BRINGUP_FPS_BENCHMARK && !BRINGUP_FAULT_INJECTION && !BRINGUP_DETECT_EVAL
+    help
+        Measures the face detectors, crops and models on public pictures (tools/make_inject_set.py and the
+        INJECT step of tools/serial_scenario.py). The camera is not started; pictures only come in, the
+        answers are numbers.
+
 choice BRINGUP_DETECT_EVAL_SCHEDULE
     prompt "Labelled run schedule"
     depends on BRINGUP_DETECT_EVAL
@@ -180,6 +207,9 @@ config BRINGUP_DETECT_EVAL_POSTURE
 
 config BRINGUP_DETECT_EVAL_YAWN
     bool "Yawn (feature 006): yawns, talking and smiling between mouth-closed steps"
+
+config BRINGUP_DETECT_EVAL_POSES
+    bool "Head poses (feature 008): eyes open and closed straight, turned, tilted; talking, smiling, glancing"
 
 config BRINGUP_DETECT_EVAL_CAPTURE
     bool "Training capture (D-024): eye and mouth crops over USB, labelled (sends image data)"

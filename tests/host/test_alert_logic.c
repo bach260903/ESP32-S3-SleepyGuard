@@ -224,8 +224,17 @@ static void test_us2_fault(void)
     CHECK(s.muted_episode && !alert_pattern(&s, 6700).buzzer_on, "ACK: buzzer quiet");
     CHECK(alert_pattern(&s, 6700).led_on, "ACK: LED pattern continues");
     /* cause update during the same fault keeps the mute */
-    fault(&s, 9000, ALERT_SRC_CAMERA, "RECOVERY_EXHAUSTED", "budget_empty");
-    CHECK(s.muted_episode && strcmp(s.fault_code, "RECOVERY_EXHAUSTED") == 0, "same episode: code updated, still muted");
+    fault(&s, 9000, ALERT_SRC_CAMERA, "CAMERA_RECOVERING", "frame_timeout");
+    CHECK(s.muted_episode && strcmp(s.fault_code, "CAMERA_RECOVERING") == 0, "same episode: code updated, still muted");
+    /* D-028: but "the camera will not come back by itself" is news and must be heard once more */
+    fault(&s, 9020, ALERT_SRC_CAMERA, "RECOVERY_EXHAUSTED", "budget_empty");
+    CHECK(!s.muted_episode && s.phase == ALERT_PHASE_CAMERA_FAULT && alert_pattern(&s, 11700).buzzer_on,
+          "permanent fault after a silenced short one: audible again");
+    obs(&s, ALERT_OBS_ACK, 9040, ALERT_SRC_BUTTON, &t);
+    fault(&s, 9060, ALERT_SRC_CAMERA, "RECOVERY_EXHAUSTED", "budget_empty");
+    CHECK(s.muted_episode && !alert_pattern(&s, 11700).buzzer_on, "silenced itself, reported again: stays quiet");
+    fault(&s, 9080, ALERT_SRC_CAMERA, "WORKER_STOP_TIMEOUT", "stop");
+    CHECK(!s.muted_episode, "the other permanent fault is news too");
     /* recovery: mock cannot clear a real fault, camera can */
     CHECK(obs(&s, ALERT_OBS_CAMERA_RECOVERED, 9100, ALERT_SRC_MOCK_SERIAL, &t) == ALERT_REJECTED_SOURCE,
           "mock RECOVERED rejected for a real fault");

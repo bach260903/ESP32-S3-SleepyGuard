@@ -15,8 +15,10 @@ cả thiết bị. Không cần mua thêm gì, và thực hiện phần "nút v�
 
 - **FR-001:** Nhấn (lọc rung 30 ms) → ACK như D-006: còi báo động, còi mất mặt hoặc còi lỗi camera im đến hết đợt đó.
   Có tác dụng ngay khi nhấn xuống, không chờ thả tay.
-- **FR-002:** Giữ 2 giây → hiệu chỉnh mắt lại từ đầu, một lần cho mỗi lần giữ. Báo động đang kêu được kết thúc, trong lúc
-  hiệu chỉnh không có báo động mắt (như D-019), các tiếng bíp hướng dẫn luôn nghe được.
+- **FR-002:** Giữ 2 giây → hiệu chỉnh mắt lại từ đầu, một lần cho mỗi lần giữ. Còi đã im từ lúc nhấn; báo động được kết
+  thúc ở tiếng bíp đầu tiên, nên các tiếng bíp hướng dẫn luôn nghe được. Báo động mắt chỉ nghỉ trong lúc đo (khoảng
+  9 giây mỗi lần thử); trước đó và giữa hai lần thử, ngưỡng cũ vẫn canh. Không bắt đầu được trong 20 giây thì bỏ và giữ
+  ngưỡng cũ, phát 1 bíp dài (D-028).
 - **FR-003:** Hiệu chỉnh lại **không xoá** lịch sử chuyến đi (D-021): thời gian lái, số lần ngủ gật, chớp dài, ngáp và
   bậc 2 đã có vẫn giữ. Chỉ PERCLOS đếm lại vì ngưỡng nhắm đã đổi; mức riêng của người lái chỉ lấy lại nếu còn trong
   15 phút đầu.
@@ -34,5 +36,5 @@ cả thiết bị. Không cần mua thêm gì, và thực hiện phần "nút v�
 ## Giới hạn
 
 - GPIO0 là chân chọn chế độ khởi động: đang giữ nút mà cấp điện hoặc bấm RESET thì board vào chế độ nạp, không chạy.
-- Hiệu chỉnh lại khi xe đã đỗ: khoảng 10 giây đó không có báo động mắt.
+- Hiệu chỉnh lại khi xe đã đỗ: khoảng 9 giây đang đo không có báo động mắt.
 - Mở cổng USB-UART bằng phần mềm điều khiển DTR/RTS có thể kéo GPIO0 xuống như nhấn nút; cổng USB gốc (COM4) thì không.

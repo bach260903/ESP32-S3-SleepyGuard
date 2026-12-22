@@ -1,6 +1,6 @@
 /* Feature 004 US3 (T010, T017): labelled bench run. The board first calibrates the eye threshold like
  * the normal firmware (D-019: 1 long beep = eyes open, 2 beeps = eyes closed, 3 beeps = done), then
- * plays its own cue schedule (1 beep = open the eyes, 2 beeps = close them, 3 beeps at the end) and logs
+ * plays its own cue schedule (1 beep = open the eyes, 2 beeps = close them, 3 beeps = read the screen, or the end) and logs
  * one EVAL_FRAME line of numbers per analysed frame with the current label (K during the calibration),
  * for tools/check_detect_log.py. The alert service does not run; after the calibration the same eye
  * decision (with the D-020 posture gate) and alert logic as the normal firmware run silently on the same
@@ -84,39 +84,41 @@ static const cue_t CUES[] = {
     {'O', 6000, 1, "13 Nhin camera, ngam mieng"},
 };
 #define EVAL_SETTLE_MS 1500U
-#elif CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
-/* D-024 training capture for the eyes, second version (2026-12-22, for glasses): two rounds of head poses
- * with the eyes open (O) and closed (C), then the open eyes that are easily read as closed: talking (T),
- * smiling (S), glancing sideways and down with the head still, squinting (all labelled open). 2 beeps =
- * close the eyes, 1 beep = open them and read the next step. About 2.5 min with the calibration. Run it
- * with and without glasses, day, evening, in the car. */
+#elif CONFIG_BRINGUP_DETECT_EVAL_CAPTURE || CONFIG_BRINGUP_DETECT_EVAL_POSES
+/* Eyes open (O) and closed (C) in several head poses, then the open eyes that are easily read as closed: talking
+ * (T), smiling (S), glancing down and squinting. CAPTURE (D-024) also sends the training crops; POSES (feature
+ * 008) sends numbers only and is shorter: to compare two builds on the same person, one run after the other.
+ *
+ * Third version (2026-12-23). Before, every step had its own text: the person looked at the screen first and closed
+ * the eyes about 3 s late, so many "closed" pictures showed open eyes. Now the screen is read only in the B steps
+ * (3 beeps: read, take the pose, look at the camera); during a measurement there is nothing to read: 2 beeps =
+ * close the eyes, 1 beep = open them and look at the camera. */
+#define POSE_BLOCK(name) \
+    {'C', 4000, 2, name ": nham 1"}, {'O', 4000, 1, name ": mo 1"}, \
+    {'C', 4000, 2, name ": nham 2"}, {'O', 4000, 1, name ": mo 2"}
 static const cue_t CUES[] = {
-    {'B', 3000, 0, "Hieu chinh xong. 2 bip = NHAM HAN mat, 1 bip = MO mat"},
-    {'O', 5000, 1, "1 MO mat, nhin thang camera"},
-    {'C', 5000, 2, "2 NHAM mat"},
-    {'O', 5000, 1, "3 MO mat, quay dau nhe sang TRAI"},
-    {'C', 5000, 2, "4 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "5 MO mat, quay dau nhe sang PHAI"},
-    {'C', 5000, 2, "6 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "7 MO mat, CUI dau nhe"},
-    {'C', 5000, 2, "8 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "9 MO mat, NGUA dau nhe"},
-    {'C', 5000, 2, "10 Giu nguyen, NHAM mat"},
-    {'T', 7000, 1, "11 MO mat, nhin thang, DEM TO tu 1 den 10"},
-    {'S', 6000, 1, "12 CUOI tuoi, mat van mo"},
-    {'O', 5000, 1, "13 Dau giu yen, LIEC mat sang trai roi sang phai"},
-    {'O', 5000, 1, "14 Dau giu yen, LIEC mat xuong duoi"},
-    {'O', 5000, 1, "15 NHEO mat nhu bi nang choi (khong nham han)"},
-    {'C', 5000, 2, "16 NHAM mat"},
-    {'O', 5000, 1, "17 MO mat, quay dau nhe sang TRAI"},
-    {'C', 5000, 2, "18 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "19 MO mat, quay dau nhe sang PHAI"},
-    {'C', 5000, 2, "20 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "21 MO mat, CUI dau nhe"},
-    {'C', 5000, 2, "22 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "23 MO mat, NGUA dau nhe"},
-    {'C', 5000, 2, "24 Giu nguyen, NHAM mat"},
-    {'O', 5000, 1, "25 MO mat, nhin thang. Sap xong"},
+    {'B', 6000, 0, "Hieu chinh xong. Tu day CHI NGHE BIP, khong can doc: 2 bip = NHAM HAN mat, 1 bip = MO mat, nhin camera"},
+    POSE_BLOCK("Thang"),
+    {'B', 7000, 3, "DOC: quay dau nhe sang TRAI, giu nguyen, roi nhin camera va nghe bip"},
+    POSE_BLOCK("Trai"),
+    {'B', 7000, 3, "DOC: quay dau nhe sang PHAI, giu nguyen, roi nhin camera va nghe bip"},
+    POSE_BLOCK("Phai"),
+    {'B', 7000, 3, "DOC: CUI dau nhe, giu nguyen, roi nhin camera va nghe bip"},
+    POSE_BLOCK("Cui"),
+#if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
+    {'B', 7000, 3, "DOC: NGUA dau nhe, giu nguyen, roi nhin camera va nghe bip"},
+    POSE_BLOCK("Ngua"),
+    {'B', 6000, 3, "DOC: nhin thang. Nghe 1 bip thi NHEO mat nhu bi nang choi, khong nham han"},
+    {'O', 5000, 1, "Nheo mat"},
+#endif
+    {'B', 6000, 3, "DOC: nhin thang. Nghe 1 bip thi DEM TO tu 1 den 10"},
+    {'T', 8000, 1, "Dem to"},
+    {'B', 6000, 3, "DOC: nghe 1 bip thi CUOI tuoi, mat van mo"},
+    {'S', 5000, 1, "Cuoi"},
+    {'B', 6000, 3, "DOC: nghe 1 bip thi LIEC mat xuong duoi, dau giu yen"},
+    {'O', 5000, 1, "Liec mat xuong duoi"},
+    {'B', 5000, 3, "DOC: nhin thang camera, mat mo binh thuong. Sap xong"},
+    {'O', 5000, 1, "Thang: mo cuoi"},
 };
 #define EVAL_SETTLE_MS 1500U
 #else
@@ -139,6 +141,7 @@ static eye_decision_t s_dec;
 static alert_state_t s_alert;
 static drowsy_monitor_t s_drowsy; /* D-021 */
 static yawn_detect_t s_yawn;      /* feature 006 */
+static posture_model_t s_posture; /* D-020 / D-028 */
 static int s_drowsy_level;
 
 static atomic_char s_label = 'K'; /* K: calibration, not scored */
@@ -285,8 +288,8 @@ static bool calib_step(eye_calib_t *calib, const bringup_frame_analysis_t *a, ui
                  (unsigned)calib->n_open, (unsigned)calib->n_closed, (unsigned)calib->attempt,
                  (unsigned long long)at_ms);
     } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
-        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f at_ms=%llu",
-                 (double)calib->threshold, (double)calib->median_open, (double)calib->median_closed,
+        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f hyst=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f at_ms=%llu",
+                 (double)calib->threshold, (double)calib->hyst, (double)calib->median_open, (double)calib->median_closed,
                  (unsigned)calib->n_open, (unsigned)calib->n_closed, (unsigned)calib->attempt,
                  calib->used_default ? 1 : 0, calib->used_fallback ? 1 : 0, (double)calib->best_open_p90,
                  (unsigned long long)at_ms);
@@ -294,12 +297,13 @@ static bool calib_step(eye_calib_t *calib, const bringup_frame_analysis_t *a, ui
     return ev == CALIB_EV_MONITOR;
 }
 
-static void shadow_start(float thr, uint64_t at_ms)
+static void shadow_start(const eye_calib_t *c, uint64_t at_ms)
 {
     eye_decision_init(&s_dec, detect_service_eye_config(), at_ms);
-    if (!eye_decision_set_threshold(&s_dec, thr)) {
-        ESP_LOGE(TAG, "EVAL_SHADOW threshold refused thr=%.3f", (double)thr);
+    if (!eye_decision_set_levels(&s_dec, c->threshold, c->hyst)) {
+        ESP_LOGE(TAG, "EVAL_SHADOW threshold refused thr=%.3f", (double)c->threshold);
     }
+    posture_model_init(&s_posture, &c->posture);
     const alert_config_t cfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
                                 ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     alert_init(&s_alert, &cfg, at_ms);
@@ -319,9 +323,9 @@ static void shadow_log(const alert_transition_t *t, uint64_t at_ms)
     }
 }
 
-static void shadow_frame(const bringup_frame_analysis_t *a, posture_class_t pc, uint64_t at_ms)
+static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_t *pf, uint64_t at_ms)
 {
-    const eye_frame_t f = {a->broken, a->face, a->eye_ok, a->p_closed, pc == POSTURE_AWAY};
+    const eye_frame_t f = {a->broken, a->face, a->eye_ok && pf->use_eyes, a->p_closed, pf->cls == POSTURE_AWAY};
     const uint32_t cancels_before = s_dec.away_cancels;
     const uint32_t expiries_before = s_dec.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_dec, &f, at_ms);
@@ -357,12 +361,12 @@ static void shadow_frame(const bringup_frame_analysis_t *a, posture_class_t pc, 
         drowsy_eye_uncount(&s_drowsy);
     }
     uint32_t yawn_ms = 0;
-    if (a->p_yawn >= 0.0f && yawn_frame(&s_yawn, a->broken ? -1.0f : a->p_yawn, at_ms, &yawn_ms)) {
+    if (yawn_frame(&s_yawn, a->broken || !pf->use_eyes ? -1.0f : a->p_yawn, at_ms, &yawn_ms)) {
         drowsy_yawn(&s_drowsy, at_ms);
         ESP_LOGI(TAG, "EVAL_YAWN ms=%u count=%u t=%llu", (unsigned)yawn_ms, (unsigned)s_yawn.yawns,
                  (unsigned long long)at_ms);
     }
-    drowsy_frame(&s_drowsy, at_ms, a->face, a->face && a->eye_ok && !a->broken && pc != POSTURE_AWAY,
+    drowsy_frame(&s_drowsy, at_ms, a->face, a->face && a->eye_ok && !a->broken && pf->cls != POSTURE_AWAY,
                  s_dec.eye == EYE_STATE_CLOSED);
     const drowsy_advice_t adv = drowsy_update(&s_drowsy, at_ms, s_dec.eye != EYE_STATE_CLOSED);
     if (adv.cue != DROWSY_CUE_NONE || adv.level != s_drowsy_level) {
@@ -419,26 +423,31 @@ void detect_eval_run(void)
                      calib.posture.valid ? 1 : 0, (double)calib.posture.base.d, (double)calib.posture.base.cx,
                      (double)calib.posture.base.cy, (double)calib.posture.base.pitch,
                      (double)calib.posture.base.roll_deg, (unsigned long long)ev.at_ms);
-            shadow_start(calib.threshold, ev.at_ms);
+            shadow_start(&calib, ev.at_ms);
             xTaskCreate(cue_task, "eval_cue", 3072, NULL, 4, NULL);
         }
-        /* D-020 class on the board, with the same rule as the normal firmware: N normal, A away, D nod, - none */
+        /* D-020 class on the board, with the same rule as the normal firmware: N normal, A away, D nod, X somebody
+         * else's face (D-028), - none */
         char pose_c = '-';
-        posture_class_t pc = POSTURE_NORMAL;
+        posture_frame_t pf = {POSTURE_NORMAL, true, false};
         if (calibrated && a->face && !a->broken && posture_gate_config_valid(detect_service_posture_config())) {
             const posture_t pose = detect_service_posture_of(a);
-            pc = posture_classify(detect_service_posture_config(), &calib.posture, &pose);
-            pose_c = pc == POSTURE_AWAY ? 'A' : (pc == POSTURE_NOD ? 'D' : 'N');
+            pf = posture_model_frame(&s_posture, detect_service_posture_config(), detect_service_posture_learn_config(),
+                                     &pose, a->eye_ok, a->p_closed < eye_decision_open_below(&s_dec), ev.at_ms);
+            pose_c = !pf.use_eyes ? 'X' : (pf.cls == POSTURE_AWAY ? 'A' : (pf.cls == POSTURE_NOD ? 'D' : 'N'));
+            if (pf.use_eyes && pf.cls != POSTURE_AWAY) {
+                bringup_camera_set_driver_place(s_posture.known[0].valid, a->eye_cx, a->eye_cy, a->eye_dist_px);
+            }
         }
         const char lab = label_at(ev.at_ms);
         ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.1f "
-                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f",
+                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f z=%.2f",
                  (unsigned long long)ev.at_ms, lab, a->face ? 1 : 0, a->eye_ok ? 1 : 0, (double)a->p_closed,
                  (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px,
                  (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->mouth, (double)a->yaw,
-                 (double)a->roll_deg, pose_c, (double)a->p_yawn);
+                 (double)a->roll_deg, pose_c, (double)a->p_yawn, (double)a->zoom);
         if (calibrated) {
-            shadow_frame(a, pc, ev.at_ms); /* after EVAL_FRAME, so a frame's line comes before its decision */
+            shadow_frame(a, &pf, ev.at_ms); /* after EVAL_FRAME, so a frame's line comes before its decision */
 #if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
             capture_step(ev.at_ms);
 #endif

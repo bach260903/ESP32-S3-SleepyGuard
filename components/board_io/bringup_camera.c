@@ -13,6 +13,7 @@
 #include "board_pins.h"
 #include "bringup_config.h"
 #include "bringup_log.h"
+#include "camera_view.h"
 
 static QueueHandle_t camera_events;
 static atomic_bool stop_requested = ATOMIC_VAR_INIT(false);
@@ -57,6 +58,40 @@ static void worker_finish(bringup_camera_event_kind_t kind, int raw_error,
              (unsigned long long)terminal.at_ms);
     send_event(&terminal);
     vTaskDelete(NULL);
+}
+
+/* feature 004: face/eye analysis while this worker still owns the frame buffer. Feature 008: with the face zoom
+ * the first pictures after a new window are not analysed (the frame event stays valid). Returns true when the
+ * models ran: they keep this core busy. */
+static bool analyse_frame(sensor_t *sensor, const camera_fb_t *frame, unsigned worker_index,
+                          bringup_camera_event_t *event)
+{
+#if CONFIG_BRINGUP_FACE_ZOOM
+    (void)worker_index; /* camera_view_epoch() changes with the worker too */
+    if (!camera_view_ok()) {
+        event->valid = false; /* unknown sensor window: invalid frames make the supervisor restart the camera */
+        event->reason = BRINGUP_FRAME_REASON_INVALID_SIZE;
+        return false;
+    }
+    if (camera_view_drop(frame)) {
+        return false;
+    }
+    frame_analyzer(frame->buf, frame->width, frame->height, camera_view_epoch(), &event->analysis);
+#if CONFIG_BRINGUP_VIEW_BENCH
+    /* with the models running: torn pictures appear only under their memory load (D-017) */
+    if (camera_view_bench(sensor, frame, event->analysis.broken)) {
+        event->analysis = (bringup_frame_analysis_t){0};
+        return true;
+    }
+#endif
+    camera_view_analysed(sensor, &event->analysis, event->at_ms);
+#else
+    (void)sensor;
+    frame_analyzer(frame->buf, frame->width, frame->height, worker_index, &event->analysis);
+    event->analysis.zoom = 1.0f;
+#endif
+    event->analysis.analyzed = true;
+    return true;
 }
 
 static void camera_worker(void *argument)
@@ -168,6 +203,9 @@ static void camera_worker(void *argument)
              (unsigned)LCD_CAM.cam_ctrl.cam_clkm_div_num,
              (unsigned)LCD_CAM.cam_ctrl.cam_clkm_div_a,
              (unsigned)LCD_CAM.cam_ctrl.cam_clkm_div_b);
+#if CONFIG_BRINGUP_FACE_ZOOM
+    camera_view_start(sensor, now_ms());
+#endif
     bringup_log_camera_init(phase, worker_index, attempt, true, "OV3660", 0);
     log_heap("init_success", worker_index);
     const bringup_camera_event_t ready = { .kind = BRINGUP_CAMERA_READY, .at_ms = now_ms() };
@@ -184,6 +222,7 @@ static void camera_worker(void *argument)
         if (atomic_load(&stop_requested)) {
             break;
         }
+        bool busy = false;
         const uint64_t fb_get_started_ms = now_ms();
         camera_fb_t *frame = esp_camera_fb_get();
         const uint64_t fb_get_elapsed_ms = now_ms() - fb_get_started_ms;
@@ -210,9 +249,7 @@ static void camera_worker(void *argument)
             if (!event.valid) {
                 event.reason = BRINGUP_FRAME_REASON_INVALID_SIZE;
             } else if (frame_analyzer != NULL && !atomic_load(&stop_requested)) {
-                /* feature 004: face/eye analysis while this worker still owns the frame buffer */
-                frame_analyzer(frame->buf, frame->width, frame->height, worker_index, &event.analysis);
-                event.analysis.analyzed = true;
+                busy = analyse_frame(sensor, frame, worker_index, &event);
             }
 #if CONFIG_BRINGUP_FAULT_INJECTION && CONFIG_BRINGUP_FAULT_SCENARIO_HOLD_FRAME
             if (fault_selected && event.valid && first_valid_seen && !delayed_once &&
@@ -288,7 +325,7 @@ static void camera_worker(void *argument)
             vTaskDelay(pdMS_TO_TICKS(BRINGUP_CAMERA_NULL_RETRY_MS));
         }
         send_event(&event);
-        if (event.analysis.analyzed) {
+        if (busy) {
             vTaskDelay(1); /* the analysis keeps this core busy: let the idle task run (task watchdog) */
         }
     }
@@ -319,6 +356,18 @@ QueueHandle_t bringup_camera_start(unsigned attempt, bool recovery_phase)
         return NULL;
     }
     return camera_events;
+}
+
+void bringup_camera_set_driver_place(bool known, float cx, float cy, float eye_dist)
+{
+#if CONFIG_BRINGUP_FACE_ZOOM
+    camera_view_set_home(known, cx, cy, eye_dist);
+#else
+    (void)known;
+    (void)cx;
+    (void)cy;
+    (void)eye_dist;
+#endif
 }
 
 void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer)

@@ -3,6 +3,7 @@
 #include "alert_logic.h"
 
 #include <stddef.h>
+#include <string.h>
 
 /* ---- output patterns (research R3), all relative to the phase entry time ---- */
 #define SUSPECT_PERIOD_MS 1000U /* buzzer and LED: 100 ms on every 1000 ms */
@@ -100,6 +101,13 @@ static bool is_face_lost_phase(alert_phase_t phase)
     return phase == ALERT_PHASE_NO_FACE || phase == ALERT_PHASE_FACE_LOST_ALARM;
 }
 
+/* D-028: these say that the camera will not come back by itself (components/bringup_logic). A driver who silenced
+ * a short camera fault before must still hear them once. */
+static bool is_final_fault(const char *code)
+{
+    return strcmp(code, "RECOVERY_EXHAUSTED") == 0 || strcmp(code, "WORKER_STOP_TIMEOUT") == 0;
+}
+
 static bool is_alert_phase(alert_phase_t phase)
 {
     return phase == ALERT_PHASE_SUSPECT || phase == ALERT_PHASE_ALARM;
@@ -174,8 +182,13 @@ alert_result_t alert_observe(alert_state_t *state, const alert_observation_t *ob
             state->lost_during_alert = false;
             state->fault_source = obs->source;
             enter(state, ALERT_PHASE_CAMERA_FAULT, at, "camera_fault", &t);
-        } else if (obs->source == ALERT_SRC_CAMERA) {
-            state->fault_source = ALERT_SRC_CAMERA; /* a real fault takes over a bench fault */
+        } else {
+            if (obs->source == ALERT_SRC_CAMERA) {
+                state->fault_source = ALERT_SRC_CAMERA; /* a real fault takes over a bench fault */
+            }
+            if (is_final_fault(obs->fault_code) && strcmp(state->fault_code, obs->fault_code) != 0) {
+                state->muted_episode = false;
+            }
         }
         state->fault_code = obs->fault_code;
         state->last_cause = obs->cause != NULL && obs->cause[0] != '\0' ? obs->cause : obs->fault_code;

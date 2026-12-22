@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#define CALIB_ABSENT_MS 5000U /* no readable eyes this long: whoever comes next starts a new wait */
+#define CALIB_MIN_HYST 0.02f
+
 bool eye_calib_config_valid(const eye_calib_config_t *k)
 {
     if (k == NULL) return false;
@@ -16,13 +19,17 @@ bool eye_calib_config_valid(const eye_calib_config_t *k)
     if (!(k->max_open > 0.0f && k->max_open <= 1.0f)) return false;
     if (!(k->fallback_margin >= 0.0f && k->fallback_margin < 1.0f)) return false;
     if (!(k->fallback_min > 0.0f && k->fallback_min <= k->default_thr)) return false;
+    if (k->steady_gap_ms >= k->face_steady_ms || k->wait_ms <= k->face_steady_ms) return false;
+    if (!(k->max_hyst >= CALIB_MIN_HYST && k->max_hyst < k->thr_min)) return false;
     return k->max_attempts > 0U;
 }
 
-static void begin_attempt(eye_calib_t *c)
+static void begin_attempt(eye_calib_t *c, uint64_t at_ms)
 {
     c->phase = CALIB_WAIT_FACE;
+    c->phase_ms = at_ms;
     c->steady = false;
+    c->present = false;
     c->n_open = 0U;
     c->n_closed = 0U;
     c->n_pose = 0U;
@@ -33,17 +40,18 @@ void eye_calib_init(eye_calib_t *c, const eye_calib_config_t *config, uint64_t n
     memset(c, 0, sizeof(*c));
     c->config = *config;
     c->last_ms = now_ms;
-    c->phase_ms = now_ms;
     c->threshold = config->default_thr;
+    c->hyst = config->max_hyst;
     c->fail_reason = "none";
-    begin_attempt(c);
+    begin_attempt(c, now_ms);
 }
 
-void eye_calib_restart(eye_calib_t *c, uint64_t now_ms)
+void eye_calib_restart(eye_calib_t *c, bool keep, uint64_t now_ms)
 {
     const eye_calib_config_t k = c->config;
     const uint64_t last = now_ms > c->last_ms ? now_ms : c->last_ms;
     eye_calib_init(c, &k, last);
+    c->redo = keep;
 }
 
 /* s = the n values of v in rising order (insertion sort, n <= EYE_CALIB_MAX_OPEN) */
@@ -77,6 +85,13 @@ static float p90(const float *v, uint32_t n)
     return s[i < n ? i : n - 1U];
 }
 
+/* D-028: the way back to OPEN lies between the threshold and the open eyes, else a blink would never end */
+static float fit_hyst(const eye_calib_config_t *k, float thr, float open_level)
+{
+    const float half = 0.5f * (thr - open_level);
+    return half >= k->max_hyst ? k->max_hyst : (half > CALIB_MIN_HYST ? half : CALIB_MIN_HYST);
+}
+
 /* D-025: nobody closed the eyes on cue (or the model did not see it): the open eyes of this driver say
  * more than a fixed 0.80, which misses most closures behind glasses */
 static void give_up(eye_calib_t *c)
@@ -84,10 +99,12 @@ static void give_up(eye_calib_t *c)
     const eye_calib_config_t *k = &c->config;
     c->used_default = true;
     c->threshold = k->default_thr;
+    c->hyst = k->max_hyst;
     c->used_fallback = c->have_open && k->fallback_margin > 0.0f;
     if (c->used_fallback) {
         const float thr = c->best_open_p90 + k->fallback_margin;
         c->threshold = thr < k->fallback_min ? k->fallback_min : (thr > k->default_thr ? k->default_thr : thr);
+        c->hyst = fit_hyst(k, c->threshold, c->best_open_p90);
     }
 }
 
@@ -124,6 +141,7 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
         float thr = 0.5f * (c->median_open + c->median_closed);
         thr = thr < k->thr_min ? k->thr_min : (thr > k->thr_max ? k->thr_max : thr);
         c->threshold = thr;
+        c->hyst = fit_hyst(k, thr, c->median_open);
         c->used_default = false;
         c->used_fallback = false;
         c->phase = CALIB_GRACE;
@@ -147,6 +165,42 @@ void eye_calib_posture(eye_calib_t *c, const posture_t *pose, uint64_t at_ms)
     c->pose[c->n_pose++] = *pose;
 }
 
+/* waits until the eyes are readable for face_steady_ms, short gaps allowed: a weak detection gives a frame here
+ * and there, and must neither start the clock again each time nor wait for ever */
+static eye_calib_event_t wait_face(eye_calib_t *c, bool eye_ok, uint64_t at_ms)
+{
+    const eye_calib_config_t *k = &c->config;
+    if (eye_ok) {
+        if (!c->present || at_ms - c->seen_ms > CALIB_ABSENT_MS) {
+            c->present = true;
+            c->present_since_ms = at_ms;
+            c->steady = false;
+        }
+        if (!c->steady || at_ms - c->seen_ms > k->steady_gap_ms) {
+            c->steady = true;
+            c->steady_since_ms = at_ms;
+        }
+        c->seen_ms = at_ms;
+        if (at_ms - c->steady_since_ms >= k->face_steady_ms) {
+            c->phase = CALIB_OPEN;
+            c->phase_ms = at_ms;
+            return CALIB_EV_CUE_OPEN;
+        }
+    }
+    if (c->redo) {
+        if (at_ms - c->phase_ms < k->wait_ms) return CALIB_EV_NONE;
+        c->fail_reason = "unsteady";
+        c->phase = CALIB_DONE;
+        return CALIB_EV_KEEP;
+    }
+    if (!eye_ok || at_ms - c->present_since_ms < k->wait_ms) return CALIB_EV_NONE;
+    c->fail_reason = "unsteady";
+    give_up(c);
+    c->phase = CALIB_GRACE;
+    c->phase_ms = at_ms;
+    return CALIB_EV_DEFAULT;
+}
+
 eye_calib_event_t eye_calib_frame(eye_calib_t *c, bool eye_ok, float p, uint64_t at_ms)
 {
     if (c == NULL || at_ms < c->last_ms) return CALIB_EV_NONE;
@@ -156,22 +210,11 @@ eye_calib_event_t eye_calib_frame(eye_calib_t *c, bool eye_ok, float p, uint64_t
 
     if (c->phase == CALIB_PAUSE) {
         if (in_phase < k->retry_pause_ms) return CALIB_EV_NONE;
-        begin_attempt(c); /* this frame already counts towards a steady face */
+        begin_attempt(c, at_ms); /* this frame already counts towards a steady face */
     }
     switch (c->phase) {
     case CALIB_WAIT_FACE:
-        if (!eye_ok) {
-            c->steady = false;
-            return CALIB_EV_NONE;
-        }
-        if (!c->steady) {
-            c->steady = true;
-            c->steady_since_ms = at_ms;
-        }
-        if (at_ms - c->steady_since_ms < k->face_steady_ms) return CALIB_EV_NONE;
-        c->phase = CALIB_OPEN;
-        c->phase_ms = at_ms;
-        return CALIB_EV_CUE_OPEN;
+        return wait_face(c, eye_ok, at_ms);
     case CALIB_OPEN:
         if (in_phase >= k->open_ms) {
             c->phase = CALIB_CLOSED;
@@ -212,6 +255,7 @@ const char *eye_calib_event_name(eye_calib_event_t ev)
     case CALIB_EV_CUE_FAIL: return "CUE_FAIL";
     case CALIB_EV_DEFAULT: return "DEFAULT";
     case CALIB_EV_MONITOR: return "MONITOR";
+    case CALIB_EV_KEEP: return "KEEP";
     }
     return "UNKNOWN";
 }

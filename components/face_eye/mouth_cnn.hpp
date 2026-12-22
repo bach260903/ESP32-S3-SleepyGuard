@@ -9,6 +9,7 @@ class MouthCnn {
 public:
     bool init();
     bool ok() const { return m_ok; }
+    void disable() { m_ok = false; } // the self-test failed: no readings instead of wrong ones
     // p(yawning) of the mouth crop centred at (cx, cy), side x side, rotated by `angle` (eye line)
     float p_yawn(const uint8_t *rgb565, int width, int height, float cx, float cy, float side, float angle);
     // training-time test vectors; worst |logit error| (negative: not loaded)

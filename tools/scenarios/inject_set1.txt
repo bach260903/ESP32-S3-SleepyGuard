@@ -1,0 +1,3 @@
+# Feature 008 bench (CONFIG_BRINGUP_DETECT_INJECT): public test pictures through the detectors and models of the board.
+# tools/make_inject_set.py writes the set. Nobody needs to be there. The run ends by itself.
+0 INJECT build/board-run/inj/set1.bin

@@ -32,6 +32,7 @@ const drowsy_config_t *detect_service_drowsy_config(void);
 
 /* D-020 posture gate settings from bringup_config.h, and the posture numbers of an analysed frame. */
 const posture_gate_config_t *detect_service_posture_config(void);
+const posture_learn_config_t *detect_service_posture_learn_config(void); /* D-028 */
 posture_t detect_service_posture_of(const bringup_frame_analysis_t *a);
 
 /* Supervisor, for each FRAME event while the camera is RUNNING. */

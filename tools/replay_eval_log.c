@@ -51,7 +51,8 @@ int main(int argc, char **argv)
                                      CALIB_CLOSED_SETTLE_MS, CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES,
                                      CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX, EYE_CLOSED_THRESHOLD,
                                      CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS, CALIB_MAX_OPEN,
-                                     CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN};
+                                     CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN, CALIB_STEADY_GAP_MS, CALIB_WAIT_MS,
+                                     EYE_HYSTERESIS};
     eye_decision_config_t ecfg = {EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT,
                                   EYE_BROKEN_CLEAR_MS, EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS};
     if (!gate) {
@@ -59,6 +60,8 @@ int main(int argc, char **argv)
     }
     const posture_gate_config_t pcfg = {POSTURE_MAX_DY, POSTURE_MAX_DX, POSTURE_MIN_SCALE, POSTURE_MAX_SCALE,
                                         POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG};
+    const posture_learn_config_t lcfg = {POSTURE_KEEP_MS, POSTURE_GAP_MS, POSTURE_SAME, POSTURE_MIN_OPEN,
+                                         POSTURE_FAR_DIST, POSTURE_FAR_MS};
     const alert_config_t acfg = {ALERT_SUSPECT_MS, ALERT_ALARM_MS, ALERT_FAULT_REPEAT_MS, ALERT_TICK_MS,
                                  ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     const drowsy_config_t dcfg = {DROWSY_PERCLOS_WINDOW_S, DROWSY_MIN_COVERAGE, DROWSY_PERCLOS_L1, DROWSY_PERCLOS_L1_DELTA,
@@ -66,12 +69,13 @@ int main(int argc, char **argv)
                                   DROWSY_LONG_CLOSURE_MS, DROWSY_LONG_WINDOW_MS, DROWSY_LONG_L1_COUNT, ALERT_ALARM_MS,
                                   DROWSY_MICRO_WINDOW_MS, DROWSY_MICRO_L2_COUNT, DROWSY_DRIVE_BREAK_MS, DROWSY_REST_MS,
                                   DROWSY_L1_REPEAT_MS, DROWSY_L2_REPEAT_MS, DROWSY_YAWN_WINDOW_MS, DROWSY_YAWN_L1_COUNT};
-    if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !alert_config_valid(&acfg) ||
+    if (!eye_decision_config_valid(&ecfg) || !posture_gate_config_valid(&pcfg) || !posture_learn_config_valid(&lcfg) || !alert_config_valid(&acfg) ||
         !drowsy_config_valid(&dcfg)) {
         fprintf(stderr, "invalid settings in bringup_config.h\n");
         return 2;
     }
     static eye_calib_t calib;
+    static posture_model_t pm;
     eye_decision_t dec;
     alert_state_t al;
     static drowsy_monitor_t dm;
@@ -114,17 +118,22 @@ int main(int argc, char **argv)
                        (double)calib.threshold, calib.posture.valid ? 1 : 0, (double)calib.posture.base.d,
                        (double)calib.posture.base.pitch, gate ? 1 : 0, (unsigned long long)t);
                 eye_decision_init(&dec, &ecfg, t);
-                (void)eye_decision_set_threshold(&dec, calib.threshold);
+                (void)eye_decision_set_levels(&dec, calib.threshold, calib.hyst);
+                posture_model_init(&pm, &calib.posture);
                 alert_init(&al, &acfg, t);
                 drowsy_init(&dm, &dcfg, t);
             }
             continue;
         }
-        posture_class_t pc = POSTURE_NORMAL;
+        posture_frame_t pf = {POSTURE_NORMAL, true, false};
         char pose_c = '-';
         if (face && !broken) {
-            pc = posture_classify(&pcfg, &calib.posture, &pose);
-            pose_c = pc == POSTURE_AWAY ? 'A' : (pc == POSTURE_NOD ? 'D' : 'N');
+            pf = posture_model_frame(&pm, &pcfg, &lcfg, &pose, eye_ok, p < eye_decision_open_below(&dec), t);
+            pose_c = !pf.use_eyes ? 'X' : (pf.cls == POSTURE_AWAY ? 'A' : (pf.cls == POSTURE_NOD ? 'D' : 'N'));
+            if (pf.learned) {
+                printf("%s | I (0) eval: REPLAY_POSTURE_LEARNED n=%u t=%llu\n", pre, (unsigned)pm.learned,
+                       (unsigned long long)t);
+            }
         }
         /* a recorded pose= (eval build with D-020) is replaced by the one of today's settings */
         char *old = strstr(line, " pose=");
@@ -132,7 +141,7 @@ int main(int argc, char **argv)
             *old = '\0';
         }
         printf("%s pose=%c\n", line, pose_c);
-        const eye_frame_t ef = {broken, face, eye_ok, p, pc == POSTURE_AWAY};
+        const eye_frame_t ef = {broken, face, eye_ok && pf.use_eyes, p, pf.cls == POSTURE_AWAY};
         const uint32_t cancels = dec.away_cancels, expiries = dec.away_hold_expiries;
         const eye_out_t out = eye_decision_frame(&dec, &ef, t);
         if (out != EYE_OUT_NONE) {
@@ -165,7 +174,7 @@ int main(int argc, char **argv)
         } else if (dec.away_hold_expiries != expiries) {
             drowsy_eye_uncount(&dm);
         }
-        drowsy_frame(&dm, t, face, face && eye_ok && !broken && pc != POSTURE_AWAY, dec.eye == EYE_STATE_CLOSED);
+        drowsy_frame(&dm, t, face, face && eye_ok && !broken && pf.cls != POSTURE_AWAY, dec.eye == EYE_STATE_CLOSED);
         const drowsy_advice_t adv = drowsy_update(&dm, t, dec.eye != EYE_STATE_CLOSED);
         if (adv.cue != DROWSY_CUE_NONE || adv.level != dm_level) {
             printf("%s | I (0) eval: EVAL_DROWSY level=%d reasons=0x%02x cue=%s perclos=%.3f base=%.3f coverage=%.2f long=%u micro=%u t=%llu\n",

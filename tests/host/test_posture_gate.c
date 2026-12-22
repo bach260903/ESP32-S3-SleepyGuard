@@ -126,11 +126,179 @@ static void test_classify(void)
           "names");
 }
 
+/* ---------------------------------------------------------------- D-028: the driving postures of a trip */
+static const posture_learn_config_t LEARN = {30000U, 3000U, 0.35f, 0.80f, 3.0f, 20000U}; /* bringup_config.h */
+
+typedef struct {
+    posture_model_t m;
+    uint64_t t;
+    posture_frame_t r; /* of the last frame */
+    unsigned away, unused, learned, frames;
+} trip_t;
+
+static trip_t trip(void)
+{
+    trip_t d;
+    memset(&d, 0, sizeof d);
+    const posture_baseline_t b = base();
+    posture_model_init(&d.m, &b);
+    return d;
+}
+
+/* ms of frames at (dx, dy) eye distances from the calibration, eyes open for `open` of every 10 frames */
+static void drive(trip_t *d, uint64_t ms, float scale, float dx, float dy, unsigned open)
+{
+    d->away = d->unused = d->frames = 0;
+    for (const uint64_t end = d->t + ms; d->t < end; d->t += 60U) {
+        const posture_t p = at(scale, dx, dy, 1.0f, 0.0f);
+        d->r = posture_model_frame(&d->m, &CFG, &LEARN, &p, true, d->frames % 10U < open, d->t);
+        d->frames++;
+        d->away += d->r.cls == POSTURE_AWAY;
+        d->unused += !d->r.use_eyes;
+        d->learned += d->r.learned;
+        CHECK(!d->r.learned || d->r.cls == POSTURE_NORMAL, "the frame that completes a posture is NORMAL already");
+    }
+}
+
+static void test_model(void)
+{
+    CHECK(posture_learn_config_valid(&LEARN) && !posture_learn_config_valid(NULL), "learn config");
+    posture_learn_config_t bad = LEARN;
+    bad.min_open = 1.2f;
+    CHECK(!posture_learn_config_valid(&bad), "open share above 1");
+    bad = LEARN;
+    bad.gap_ms = 40000U;
+    CHECK(!posture_learn_config_valid(&bad), "gap longer than the posture");
+
+    trip_t d = trip();
+    drive(&d, 5000, 1.0f, 0.0f, 0.1f, 10);
+    CHECK(d.away == 0 && d.unused == 0, "driving posture: NORMAL");
+    /* sits 3 cm lower for the rest of the trip */
+    drive(&d, 29000, 1.0f, 0.0f, 0.45f, 9);
+    CHECK(d.away == d.frames && d.learned == 0, "a new posture is AWAY at first");
+    drive(&d, 5000, 1.0f, 0.0f, 0.45f, 9); /* 3 s more: a glance is not a new posture */
+    CHECK(d.learned == 1 && d.r.cls == POSTURE_NORMAL, "after 30 s with open eyes it is a driving posture");
+    drive(&d, 60000, 1.0f, 0.0f, 0.45f, 0);
+    CHECK(d.away == 0, "eyes closed there: no gate any more");
+    drive(&d, 5000, 1.0f, 0.0f, 0.0f, 10);
+    CHECK(d.away == 0, "the calibrated posture stays known");
+    drive(&d, 5000, 1.0f, 0.0f, 1.2f, 0);
+    CHECK(d.away == d.frames, "looking down at a phone is still AWAY");
+
+    /* on the edge of the gate: frames flicker between NORMAL and AWAY */
+    d = trip();
+    for (int i = 0; i < 340; i++) drive(&d, 120, 1.0f, 0.0f, i % 2 ? 0.36f : 0.46f, 10);
+    CHECK(d.learned == 1 && d.r.cls == POSTURE_NORMAL, "a posture on the edge is learned too");
+    /* sleepy: 5 s closed out of every 30 s */
+    d = trip();
+    for (int i = 0; i < 2; i++) {
+        drive(&d, 25000, 1.0f, 0.0f, 0.5f, 10);
+        drive(&d, 5000, 1.0f, 0.0f, 0.5f, 0);
+    }
+    CHECK(d.learned == 1, "closures now and then do not prevent it");
+    /* mirror checks */
+    d = trip();
+    for (int i = 0; i < 4; i++) {
+        drive(&d, 8000, 1.0f, 0.0f, 0.5f, 10);
+        drive(&d, 2000, 1.0f, 1.2f, 0.3f, 10);
+    }
+    CHECK(d.learned == 1, "short glances elsewhere do not start it again");
+    /* driving posture, then away for longer: the new place counts from its own start */
+    d = trip();
+    drive(&d, 25000, 1.0f, 0.0f, 0.5f, 10);
+    drive(&d, 8000, 1.0f, 0.0f, 1.3f, 10);
+    drive(&d, 22000, 1.0f, 0.0f, 1.3f, 10);
+    CHECK(d.learned == 0, "two postures do not add up");
+    drive(&d, 3000, 1.0f, 0.0f, 1.3f, 10);
+    CHECK(d.learned == 1, "the second one after its own 30 s");
+
+    /* a phone: the lowered eyes read as closed, or half the time */
+    d = trip();
+    drive(&d, 120000, 1.0f, 0.0f, 1.2f, 0);
+    CHECK(d.learned == 0 && d.away == d.frames, "phone for 2 min: never a driving posture");
+    drive(&d, 120000, 1.0f, 0.0f, 1.2f, 6);
+    CHECK(d.learned == 0, "nor with the eyes open 6 of 10 frames");
+    drive(&d, 5000, 1.0f, 0.0f, 0.0f, 0);
+    CHECK(d.away == 0, "asleep in the calibrated posture: NORMAL");
+
+    /* no eyes readable: nothing is learned */
+    d = trip();
+    for (; d.t < 60000U; d.t += 60U) {
+        const posture_t p = at(1.0f, 0.0f, 0.8f, 1.0f, 0.0f);
+        d.r = posture_model_frame(&d.m, &CFG, &LEARN, &p, false, false, d.t);
+        d.learned += d.r.learned;
+    }
+    CHECK(d.learned == 0 && d.r.cls == POSTURE_AWAY, "unreadable eyes teach nothing");
+    d = trip();
+    for (; d.t < 60000U; d.t += 1000U) {
+        const posture_t p = at(1.0f, 0.0f, 0.8f, 1.0f, 0.0f);
+        d.learned += posture_model_frame(&d.m, &CFG, &LEARN, &p, true, true, d.t).learned;
+    }
+    CHECK(d.learned == 0, "nor does one frame a second");
+
+    /* at most two learned postures, the calibrated one is never lost */
+    d = trip();
+    drive(&d, 32000, 1.0f, 0.0f, 0.8f, 10);
+    drive(&d, 36000, 1.0f, 0.0f, 1.8f, 10);
+    drive(&d, 36000, 1.0f, 1.5f, 0.0f, 10);
+    CHECK(d.learned == 3, "three postures learned");
+    drive(&d, 600, 1.0f, 0.0f, 0.0f, 10);
+    CHECK(d.away == 0, "the calibrated one is still known");
+    drive(&d, 600, 1.0f, 1.5f, 0.0f, 10);
+    CHECK(d.away == 0, "and the newest");
+    drive(&d, 600, 1.0f, 0.0f, 1.8f, 10);
+    CHECK(d.away == 0, "and the one before");
+    drive(&d, 600, 1.0f, 0.0f, 0.8f, 10);
+    CHECK(d.away == d.frames, "the oldest learned one has made room");
+
+    /* another person's face: its eyes are not used, for a while */
+    d = trip();
+    drive(&d, 3000, 1.0f, 0.0f, 0.0f, 10);
+    drive(&d, 15000, 0.8f, 5.0f, 0.5f, 10);
+    CHECK(d.away == d.frames && d.unused == d.frames, "a passenger: AWAY, eyes not used");
+    drive(&d, 1000, 1.0f, 0.0f, 0.0f, 10);
+    CHECK(d.unused == 0 && d.away == 0, "the driver is back");
+    drive(&d, 15000, 0.8f, 5.0f, 0.5f, 10);
+    CHECK(d.unused == d.frames, "the time of the first visit does not count");
+    drive(&d, 6000, 0.8f, 5.0f, 0.5f, 10);
+    CHECK(d.r.cls == POSTURE_NORMAL && d.r.use_eyes, "only that face for 20 s: the camera was moved, judge it");
+    drive(&d, 60000, 0.8f, 5.0f, 0.5f, 0);
+    CHECK(d.away == 0 && d.unused == 0 && d.learned == 0, "and keep judging it");
+    drive(&d, 1000, 1.0f, 0.0f, 0.0f, 10);
+    drive(&d, 1000, 0.8f, 5.0f, 0.5f, 10);
+    CHECK(d.unused == d.frames, "a known posture seen: the other face is somebody else again");
+    /* very small face in the driver's place */
+    d = trip();
+    drive(&d, 1000, 0.4f, 0.0f, 0.0f, 10);
+    CHECK(d.unused == d.frames, "a face half the size is somebody further back");
+    d = trip();
+    posture_t other = at(0.8f, 5.0f, 0.5f, 0.7f, 25.0f);
+    const posture_frame_t o = posture_model_frame(&d.m, &CFG, &LEARN, &other, true, true, 0);
+    CHECK(!o.use_eyes && o.cls == POSTURE_AWAY, "another face whose head looks tipped is still another face");
+
+    /* a dropping head stays a nod, whatever has been learned */
+    d = trip();
+    drive(&d, 32000, 1.0f, 0.0f, 0.5f, 10);
+    posture_t p = at(0.9f, 0.0f, 0.9f, 0.75f, 0.0f);
+    CHECK(posture_model_frame(&d.m, &CFG, &LEARN, &p, true, false, d.t).cls == POSTURE_NOD, "head drops: NOD");
+    p = at(1.0f, 0.0f, 0.5f, 1.0f, 30.0f);
+    CHECK(posture_model_frame(&d.m, &CFG, &LEARN, &p, true, false, d.t).cls == POSTURE_NOD, "head tilts: NOD");
+
+    /* without a baseline the gate is off */
+    posture_model_t m;
+    const posture_baseline_t none = {false, {0, 0, 0, 0, 0}};
+    posture_model_init(&m, &none);
+    p = at(1.0f, 5.0f, 2.0f, 1.0f, 0.0f);
+    const posture_frame_t f = posture_model_frame(&m, &CFG, &LEARN, &p, true, true, 1000);
+    CHECK(f.cls == POSTURE_NORMAL && f.use_eyes && !f.learned, "no calibration posture: NORMAL");
+}
+
 int main(void)
 {
     test_config();
     test_baseline();
     test_classify();
+    test_model();
     printf("POSTURE_GATE_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;
 }

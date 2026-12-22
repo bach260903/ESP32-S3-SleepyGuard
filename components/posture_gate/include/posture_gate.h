@@ -50,6 +50,52 @@ posture_class_t posture_classify(const posture_gate_config_t *config, const post
                                  const posture_t *sample);
 const char *posture_class_name(posture_class_t cls);
 
+/* ---------------------------------------------------------------- D-028: postures change during a trip
+ * With the calibrated posture alone, a driver who sits 3 cm lower (or a camera that was nudged) is AWAY for the
+ * rest of the trip, and every closure is held back for 5 s. So the driving postures of this trip are kept:
+ *   - a posture kept for keep_ms with the eyes open joins the calibrated one. Looking at a phone does not: the
+ *     lowered eyes read as closed;
+ *   - a frame is AWAY only when it is away from every known posture;
+ *   - a face far from all of them is somebody else: its eyes are not used, so a passenger cannot end the alarm
+ *     of a driver who slumped out of view. When no other face has been seen for far_ms, the camera or the driver
+ *     has moved for good: the gate stays open (NORMAL) until a known posture is seen again. */
+#define POSTURE_KNOWN_MAX 3U /* the calibrated posture and the last two learned ones */
+
+typedef struct {
+    uint32_t keep_ms; /* a posture kept this long is learned (30000) */
+    uint32_t gap_ms;  /* leaving it for less than this does not count: mirror, speedometer (3000) */
+    float same;       /* kept: eyes within this many eye distances of its mean (0.35) */
+    float min_open;   /* this share of its readable frames must read open (0.80) */
+    float far_dist;   /* this many eye distances from every known posture: another face (3.0) */
+    uint32_t far_ms;  /* (20000) */
+} posture_learn_config_t;
+
+typedef struct {
+    posture_baseline_t known[POSTURE_KNOWN_MAX]; /* [0]: calibrated, never replaced */
+    uint32_t next;       /* learned slot to fill next (1 or 2) */
+    uint32_t learned;    /* postures learned since the calibration (for the log) */
+    bool run;            /* a posture is being watched */
+    posture_t mean;
+    uint64_t run_ms;     /* since */
+    uint64_t in_ms;      /* last frame in it */
+    uint32_t n, n_open;  /* its readable frames, and those with open eyes */
+    bool far_run;        /* only far faces since far_since_ms */
+    uint64_t far_since_ms;
+} posture_model_t;
+
+typedef struct {
+    posture_class_t cls;
+    bool use_eyes; /* false: another person's face, its eyes say nothing about the driver */
+    bool learned;  /* this frame completed a new driving posture */
+} posture_frame_t;
+
+bool posture_learn_config_valid(const posture_learn_config_t *k);
+/* A new calibration. An invalid baseline switches the gate off (every frame NORMAL). */
+void posture_model_init(posture_model_t *m, const posture_baseline_t *calibrated);
+/* One frame with a face. readable: the eyes were read; open: and they are open. */
+posture_frame_t posture_model_frame(posture_model_t *m, const posture_gate_config_t *g, const posture_learn_config_t *k,
+                                    const posture_t *p, bool readable, bool open, uint64_t at_ms);
+
 #ifdef __cplusplus
 }
 #endif

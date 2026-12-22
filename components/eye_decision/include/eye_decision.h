@@ -71,6 +71,10 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
  * so the next readable frame sends OPEN or CLOSED; face and garbled-frame tracking are kept. Returns
  * false (nothing changed) when the threshold would make the config invalid. */
 bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr);
+/* D-028: the same with the hysteresis that fits this driver's open eyes (eye_calib_t.hyst). */
+bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst);
+/* p(closed) below this is open. */
+float eye_decision_open_below(const eye_decision_t *d);
 const char *eye_out_name(eye_out_t out);
 
 #ifdef __cplusplus

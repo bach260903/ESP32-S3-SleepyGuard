@@ -429,6 +429,44 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   - D-001 khuyên tránh chân strapping cho còi; ở đây GPIO0 chỉ được đọc, có điện trở kéo lên, nên không ảnh hưởng khởi động
     trừ khi người dùng đang giữ nút lúc cấp điện.
 - **Hệ quả:** spec 007; lệnh `CALIBRATE` trên bàn thử đi cùng một đường với nút.
+- **Sửa bởi D-028 (2026-12-23):** báo động đang kêu im ngay khi nhấn (ACK), và được kết thúc ở tiếng bíp hiệu chỉnh đầu
+  tiên; tới lúc đó và giữa các lần thử, ngưỡng cũ vẫn canh.
+
+## D-028 – Sửa sau đánh giá độc lập: những tình huống người lái ngủ mà máy không báo
+- **Trạng thái:** Accepted · 2026-12-23 (làm trong đêm theo yêu cầu "làm từ đầu đến cuối"; người dùng xem lại sau); sửa
+  D-019, D-020, D-026
+- **Bối cảnh:** Một lượt đánh giá độc lập toàn bộ thay đổi của 006–008 tìm ra 14 điểm, phần lớn dựng lại được bằng mã
+  thật trên PC. Nặng nhất: sau hiệu chỉnh, người lái ngồi thấp xuống khoảng 3 cm (hoặc camera bị chạm lệch vài độ) thì cả
+  chuyến đi bị coi là RỜI TƯ THẾ: 40 lần nhắm mắt 5 giây trong 20 phút không kêu lần nào.
+- **Quyết định:**
+  - **Tư thế lái đi theo chuyến đi** (`posture_model` trong `components/posture_gate`): tư thế được giữ 30 giây mà ít nhất
+    80 % số khung đọc là mắt mở thì cũng là tư thế lái. Nhớ tư thế lúc hiệu chỉnh và hai tư thế mới nhất; chỉ RỜI TƯ THẾ
+    khi rời tất cả. Liếc gương dưới 3 giây không làm đếm lại. Cúi xem điện thoại không được học vì mắt cụp xuống đọc là
+    nhắm.
+  - **Mặt người khác:** mặt cách mọi tư thế đã biết quá 3 lần khoảng cách hai mắt (khoảng 19 cm), hoặc nhỏ hơn một nửa,
+    thì mắt của người đó không được dùng: hành khách mở mắt không tắt được báo động của người lái đã đổ người ra khỏi
+    khung hình, hành khách ngủ không gây báo động. Nếu 20 giây liền chỉ thấy mặt ở chỗ lạ thì coi như camera đã bị dịch
+    và đọc mắt bình thường, không giữ lại.
+  - **Báo động mắt chỉ nghỉ khi đang đo:** hiệu chỉnh lại (giữ nút) thì ngưỡng cũ vẫn canh cho tới tiếng bíp đầu tiên, và
+    canh cả giữa hai lần thử. Không bắt đầu được trong 20 giây (mặt chập chờn, không có ai) thì bỏ, giữ ngưỡng cũ và phát
+    1 bíp dài. Lần hiệu chỉnh đầu tiên mà thấy mặt chập chờn quá 20 giây thì canh bằng ngưỡng mặc định, không chờ mãi.
+    Mất khung lẻ dưới 0,4 giây không làm đếm lại; cần ít nhất 12 khung mở và 5 khung nhắm (trước là 20 và 8).
+  - **Độ trễ theo người lái:** mắt được coi là mở lại khi p xuống dưới ngưỡng − min(0,10; nửa khoảng cách tới mức mắt
+    mở). Trước đây khi mắt mở 0,30 và nhắm 0,46, một cái chớp mắt làm máy kẹt ở trạng thái nhắm.
+  - **Lỗi camera vĩnh viễn luôn phải nghe được:** đã nhấn nút tắt tiếng một lỗi ngắn, sau đó camera hỏng hẳn
+    (`RECOVERY_EXHAUSTED`, `WORKER_STOP_TIMEOUT`) thì còi kêu lại. Nhấn lần nữa mới im.
+  - Giữ nút trong lúc lỗi camera không còn gây một lượt hiệu chỉnh bất ngờ khi camera chạy lại.
+  - Ngáp: khung không đọc được miệng cũng được tính vào thời gian hụt, nên hai khung há miệng rời nhau không thành một
+    cái ngáp. Mô hình ngáp không qua tự kiểm tra thì bị tắt hẳn.
+  - `tools/check_production_binary.py` kiểm tra mọi tuỳ chọn chỉ dành cho bàn thử, không chỉ phần tạo lỗi.
+- **Đã kiểm tra:** mỗi điểm có bài kiểm tra chạy mã thật của `detect_service.c`: 21 chỗ hỏng trên bản cũ, xanh trên bản
+  mới (ASan/UBSan); cố tình cài lỗi vào mã thì bài kiểm tra đều bắt được. Chạy lại 9 log có nhãn với cùng ngưỡng: số lần
+  bắt được và báo nhầm giống hệt bản cũ (32/41 và 20/85), tức là không đổi cách xử lý những gì đã đo.
+- **Rủi ro còn lại:**
+  - Trong 30 giây đầu ở tư thế mới, lần nhắm vẫn bị giữ lại tối đa 5 giây như D-020.
+  - Tư thế mới mà mắt mở đọc cao hơn ngưỡng (đầu quay nhiều, kính loá) thì không được học.
+  - Người lái đổ người ra khỏi khung hình khi không có ai khác trong hình: vẫn chỉ có 2 nhóm bíp của D-018/D-023. Cần
+    người dùng quyết định.
 
 ---
 

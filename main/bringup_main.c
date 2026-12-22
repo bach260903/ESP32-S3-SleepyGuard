@@ -150,6 +150,11 @@ void app_main(void)
     fps_benchmark_run();
     return;
 #endif
+#if CONFIG_BRINGUP_DETECT_INJECT
+    extern void detect_inject_run(void);
+    detect_inject_run(); /* feature 008 bench: pictures from the PC, no camera, no alert service */
+    return;
+#endif
 #if CONFIG_BRINGUP_DETECT_EVAL
     extern void detect_eval_run(void);
     detect_eval_run(); /* feature 004 US3: labelled bench run, no alert service */

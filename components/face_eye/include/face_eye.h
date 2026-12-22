@@ -62,6 +62,10 @@ void face_eye_reset(void);
 /* Analyses one RGB565 (big-endian) frame. Always fills out. */
 void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned height, face_eye_result_t *out);
 
+/* Keypoints of the last analysed frame (left eye, left mouth corner, nose, right eye, right mouth corner: x, y);
+ * zeros without a face, or outside the picture injection bench (CONFIG_BRINGUP_DETECT_INJECT). */
+void face_eye_last_keypoints(int kp[10]);
+
 /* D-024: grey crops for training, only in the labelled capture build (CONFIG_BRINGUP_DETECT_EVAL_CAPTURE;
  * elsewhere request does nothing and ready returns NULL). FACE_CAP_N x FACE_CAP_N pixels at 1.5 x the model
  * crop side, same centre and rotation: the central 32 x 32 is exactly what the model sees. One capture at a

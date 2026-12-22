@@ -1,0 +1,6 @@
+# Feature 008: labelled head-pose run (CONFIG_BRINGUP_DETECT_EVAL_POSES), numbers only, no pictures. The board plays
+# its own steps; their texts appear in this window (EVAL_CUE). About 2.5 min with the calibration. Run for 170 s.
+# Seconds after EVAL_START. ASCII only. To compare two builds: same seat, same light, same glasses, one after the other.
+0 SAY - Ngoi truoc camera nhu khi lai xe, nhin thang camera, MO mat.
+1 SAY - Hieu chinh truoc: 1 bip = MO mat, 2 bip = NHAM HAN mat den khi nghe 3 bip.
+2 SAY - Sau do: 3 bip = DOC man hinh. 2 bip = NHAM HAN mat. 1 bip = MO mat, nhin CAMERA.
