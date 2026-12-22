@@ -10,7 +10,8 @@
   ASan/UBSan; toàn bộ test PC xanh trên máy người dùng.
 - [ ] T007 Build bản thường và bản thử 0 cảnh báo; board: nghe các tiếng nhắc và pha mất mặt (SC-002).
 - [ ] T008 Người dùng tải YawDD → `train_yawn.bat` → kiểm tra báo cáo (SC-003 phần PC) → build với mô hình.
-- [ ] T009 Bài thử có nhãn kiểu YAWN trên board (SC-003 phần board); chỉnh ngưỡng.
+- [x] T009 Bài thử có nhãn kiểu YAWN trên board (SC-003 phần board): lượt 1 đạt 3/3, 0 nhầm
+  (`reports/006-yawn/02-yawn-run1.md`).
 - [x] T010 D-024: hàm cắt chung `crop_gray.hpp` (giống hệt ô cũ, đã so trên PC); bản thử kiểu CAPTURE gửi ô 48×48
   có nhãn; `serial_scenario.py` hiện các bước của board; `tools/crops_from_log.py` (test PC); `train_eye.py` và
   `train_yawn.py` nhận `--board`; `train_eye_board.bat`.
@@ -22,3 +23,6 @@
   `mouth_data.py` (dữ liệu) và `train_yawn.py` (huấn luyện, int8, test vector). Đã chạy thử cả quy trình với ngáp giả.
 - [x] T014 Chạy `train_yawn.bat` trên PC (bản đầu, chưa có YawDD): `reports/006-yawn/01-train-synthetic.md`; mô hình đã vào
   firmware, tự kiểm tra trên board lệch 0,000. Bản thường, YAWN, CAPTURE đều build 0 cảnh báo.
+- [ ] T015 Mắt nheo khi cười bị đọc là nhắm (báo động giả ở lượt 1): huấn luyện mắt với ô chụp từ board, gồm bước cười
+  mắt vẫn mở; đo lại bằng bản YAWN.
+- [ ] T016 Hiệu chỉnh mắt nhận kết quả xấu (med_open 0,385, med_closed 0,618, ngưỡng 0,501): từ chối khi mắt mở có p quá cao.

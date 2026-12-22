@@ -106,7 +106,7 @@ static const cue_t CUES[] = {
     {'O', 5000, 1, "13 Ngam mieng, nhin camera"},
     {'T', 7000, 1, "14 Dem to tu 1 den 10"},
     {'Y', 7000, 1, "15 Ngap that to (that hoac gia), giu mieng ha den bip sau"},
-    {'S', 6000, 1, "16 Cuoi tuoi, cuoi thanh tieng"},
+    {'S', 6000, 1, "16 Cuoi tuoi nhung mat van mo, nhin camera"},
     {'O', 5000, 1, "17 Ngam mieng, nhin camera"},
     {'Y', 7000, 1, "18 Ha mieng that to, giu den bip sau"},
     {'T', 7000, 1, "19 Doc to ten 5 mon an"},
