@@ -58,7 +58,7 @@ def main() -> int:
     ap.add_argument("--scenario", required=True, type=Path)
     ap.add_argument("--seconds", required=True, type=float)
     ap.add_argument("--output", required=True, type=Path)
-    ap.add_argument("--ready", default="ALERT_READY", help="marker that starts the scenario clock")
+    ap.add_argument("--ready", default="ALERT_READY|EVAL_START", help="markers ('|' between) that start the clock")
     ap.add_argument("--ready-timeout", type=float, default=20.0)
     a = ap.parse_args()
     import serial
@@ -126,7 +126,7 @@ def main() -> int:
                         # labelled runs: show the board's own step text to the person in front of the camera
                         step = text.split('text="', 1)[1].rstrip('"')
                         print("\n>>> " + step + "\n", flush=True)
-                    if t0 is None and a.ready in text:
+                    if t0 is None and any(m in text for m in a.ready.split("|")):
                         t0 = time.monotonic()
                         emit(f"SCENARIO_START steps={len(steps)}")
                 if t0 is None and time.monotonic() - start > a.ready_timeout:

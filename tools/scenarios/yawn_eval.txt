@@ -1,0 +1,6 @@
+# Feature 006 T009: labelled yawn run (CONFIG_BRINGUP_DETECT_EVAL_YAWN). The board plays its own steps; their
+# texts appear in this window (EVAL_CUE). About 100 s after the calibration. Run for 150 s.
+# Seconds after EVAL_START. ASCII only.
+0 SAY - Ngoi truoc camera 40-60 cm, nhin thang, MO mat, ngam mieng.
+1 SAY - Hieu chinh: 1 bip = MO mat, 2 bip = NHAM mat, 3 bip = xong (1 bip dai = lam lai).
+2 SAY - Sau do lam theo tung buoc hien o day (moi buoc 1 bip). Khong lay tay che mieng khi ngap.

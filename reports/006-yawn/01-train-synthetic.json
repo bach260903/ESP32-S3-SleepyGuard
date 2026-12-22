@@ -1,0 +1,46 @@
+{
+  "params": 60465,
+  "threshold": 0.6,
+  "best_val": 0.9964500000000001,
+  "sources": {
+    "coe": [
+      8382,
+      1814,
+      1776
+    ],
+    "hf": [
+      1938,
+      444,
+      423
+    ]
+  },
+  "float_test": {
+    "coe": {
+      "n_yawn": 0,
+      "n_not": 1776,
+      "yawn_seen": null,
+      "not_yawn_ok": 0.9994
+    },
+    "hf": {
+      "n_yawn": 277,
+      "n_not": 146,
+      "yawn_seen": 1.0,
+      "not_yawn_ok": 1.0
+    }
+  },
+  "int8_test": {
+    "coe": {
+      "n_yawn": 0,
+      "n_not": 1776,
+      "yawn_seen": null,
+      "not_yawn_ok": 0.9994
+    },
+    "hf": {
+      "n_yawn": 277,
+      "n_not": 146,
+      "yawn_seen": 1.0,
+      "not_yawn_ok": 1.0
+    }
+  },
+  "espdl_bytes": 69840
+}

@@ -30,7 +30,7 @@ if (-not (Test-Path $mpy)) {
 & $mpy -c "import mediapipe as mp, huggingface_hub, pyarrow, truststore; mp.solutions.face_mesh" 2>$null
 if ($LASTEXITCODE -ne 0) {
   Say 'SETUP: installing MediaPipe 0.10.21'
-  & $uv pip install --python $mpy "mediapipe==0.10.21" huggingface_hub pyarrow truststore 2>&1 | Tee-Object -FilePath $slog -Append
+  & $uv pip install --python $mpy "mediapipe==0.10.21" "numpy<2" "pyarrow==25.0.1" huggingface_hub truststore 2>&1 | Tee-Object -FilePath $slog -Append
   & $mpy -c "import mediapipe as mp, huggingface_hub, pyarrow, truststore; mp.solutions.face_mesh; print('mediapipe', mp.__version__)" 2>&1 | Tee-Object -FilePath $slog -Append
   if ($LASTEXITCODE -ne 0) { Say 'FAILED: MediaPipe (see setup.log)'; exit 1 }
 }
