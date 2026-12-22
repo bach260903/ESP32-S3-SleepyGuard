@@ -279,10 +279,11 @@ static bool calib_step(eye_calib_t *calib, const bringup_frame_analysis_t *a, ui
                  (unsigned)calib->n_open, (unsigned)calib->n_closed, (unsigned)calib->attempt,
                  (unsigned long long)at_ms);
     } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
-        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d at_ms=%llu",
+        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f at_ms=%llu",
                  (double)calib->threshold, (double)calib->median_open, (double)calib->median_closed,
                  (unsigned)calib->n_open, (unsigned)calib->n_closed, (unsigned)calib->attempt,
-                 calib->used_default ? 1 : 0, (unsigned long long)at_ms);
+                 calib->used_default ? 1 : 0, calib->used_fallback ? 1 : 0, (double)calib->best_open_p90,
+                 (unsigned long long)at_ms);
     }
     return ev == CALIB_EV_MONITOR;
 }

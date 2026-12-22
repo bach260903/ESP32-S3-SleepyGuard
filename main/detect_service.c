@@ -61,6 +61,7 @@ static const eye_calib_config_t CALIB_CFG = {
     CALIB_FACE_STEADY_MS, CALIB_OPEN_MS, CALIB_OPEN_SETTLE_MS, CALIB_CLOSED_MS, CALIB_CLOSED_SETTLE_MS,
     CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES, CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX,
     EYE_CLOSED_THRESHOLD, CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS,
+    CALIB_MAX_OPEN, CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN,
 };
 
 /* camera worker context: runs before esp_camera_fb_return */
@@ -187,9 +188,10 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
                  c->fail_reason, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
                  (unsigned)c->n_closed, (unsigned)c->attempt, (unsigned long long)at_ms);
     } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
-        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d reason=%s at_ms=%llu",
+        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f reason=%s at_ms=%llu",
                  (double)c->threshold, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
                  (unsigned)c->n_closed, (unsigned)c->attempt, c->used_default ? 1 : 0,
+                 c->used_fallback ? 1 : 0, (double)c->best_open_p90,
                  c->used_default ? c->fail_reason : "ok", (unsigned long long)at_ms);
     } else if (ev == CALIB_EV_MONITOR) {
         if (!eye_decision_set_threshold(&s_decision, c->threshold)) {

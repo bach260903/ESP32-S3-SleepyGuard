@@ -13,6 +13,9 @@ bool eye_calib_config_valid(const eye_calib_config_t *k)
     if (!(k->thr_min > 0.0f && k->thr_min < k->thr_max && k->thr_max < 1.0f)) return false;
     if (!(k->default_thr >= k->thr_min && k->default_thr <= k->thr_max)) return false;
     if (!(k->min_separation > 0.0f && k->min_separation < 1.0f)) return false;
+    if (!(k->max_open > 0.0f && k->max_open <= 1.0f)) return false;
+    if (!(k->fallback_margin >= 0.0f && k->fallback_margin < 1.0f)) return false;
+    if (!(k->fallback_min > 0.0f && k->fallback_min <= k->default_thr)) return false;
     return k->max_attempts > 0U;
 }
 
@@ -43,10 +46,9 @@ void eye_calib_restart(eye_calib_t *c, uint64_t now_ms)
     eye_calib_init(c, &k, last);
 }
 
-/* median of n values (n > 0); sorts a copy (insertion sort, n <= 160) */
-static float median(const float *v, uint32_t n)
+/* s = the n values of v in rising order (insertion sort, n <= EYE_CALIB_MAX_OPEN) */
+static void sorted_copy(float *s, const float *v, uint32_t n)
 {
-    float s[EYE_CALIB_MAX_OPEN];
     for (uint32_t i = 0; i < n; i++) {
         float x = v[i];
         uint32_t j = i;
@@ -56,7 +58,37 @@ static float median(const float *v, uint32_t n)
         }
         s[j] = x;
     }
+}
+
+/* median of n values (n > 0) */
+static float median(const float *v, uint32_t n)
+{
+    float s[EYE_CALIB_MAX_OPEN];
+    sorted_copy(s, v, n);
     return (n % 2U) ? s[n / 2U] : 0.5f * (s[n / 2U - 1U] + s[n / 2U]);
+}
+
+/* the value that 90 % of the n values (n > 0) do not exceed */
+static float p90(const float *v, uint32_t n)
+{
+    float s[EYE_CALIB_MAX_OPEN];
+    sorted_copy(s, v, n);
+    const uint32_t i = (9U * n) / 10U;
+    return s[i < n ? i : n - 1U];
+}
+
+/* D-025: nobody closed the eyes on cue (or the model did not see it): the open eyes of this driver say
+ * more than a fixed 0.80, which misses most closures behind glasses */
+static void give_up(eye_calib_t *c)
+{
+    const eye_calib_config_t *k = &c->config;
+    c->used_default = true;
+    c->threshold = k->default_thr;
+    c->used_fallback = c->have_open && k->fallback_margin > 0.0f;
+    if (c->used_fallback) {
+        const float thr = c->best_open_p90 + k->fallback_margin;
+        c->threshold = thr < k->fallback_min ? k->fallback_min : (thr > k->default_thr ? k->default_thr : thr);
+    }
 }
 
 static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
@@ -72,11 +104,18 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
             c->posture = b;
         }
     }
+    if (c->n_open >= k->min_open_frames && (!c->have_open || c->median_open < c->best_open_median)) {
+        c->have_open = true;
+        c->best_open_median = c->median_open;
+        c->best_open_p90 = p90(c->open_p, c->n_open);
+    }
     const char *reason = NULL;
     if (c->n_open < k->min_open_frames) {
         reason = "open_frames";
     } else if (c->n_closed < k->min_closed_frames) {
         reason = "closed_frames";
+    } else if (c->median_open > k->max_open) {
+        reason = "open_high"; /* D-025: the eyes were not open, or cannot be read: a midpoint means nothing */
     } else if (c->median_closed - c->median_open < k->min_separation) {
         reason = "separation";
     }
@@ -86,13 +125,13 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
         thr = thr < k->thr_min ? k->thr_min : (thr > k->thr_max ? k->thr_max : thr);
         c->threshold = thr;
         c->used_default = false;
+        c->used_fallback = false;
         c->phase = CALIB_GRACE;
         return CALIB_EV_CUE_DONE;
     }
     c->fail_reason = reason;
     if (c->attempt >= k->max_attempts) {
-        c->threshold = k->default_thr;
-        c->used_default = true;
+        give_up(c);
         c->phase = CALIB_GRACE;
         return CALIB_EV_DEFAULT;
     }

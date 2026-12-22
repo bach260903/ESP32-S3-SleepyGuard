@@ -16,6 +16,7 @@ static int s_fail = 0;
 
 static const eye_calib_config_t CFG = {
     1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.80f, 3U, 2000U, 1000U,
+    0.35f, 0.15f, 0.25f,
 };
 
 #define FRAME_MS 60U /* about 17 fps */
@@ -59,6 +60,12 @@ static void test_config(void)
     bad = CFG;
     bad.max_attempts = 0U;
     CHECK(!eye_calib_config_valid(&bad), "no attempts");
+    bad = CFG;
+    bad.fallback_min = 0.9f;
+    CHECK(!eye_calib_config_valid(&bad), "fallback above the default threshold");
+    bad = CFG;
+    bad.max_open = 0.0f;
+    CHECK(!eye_calib_config_valid(&bad), "max_open 0");
     eye_calib_init(&c, &CFG, 0);
     CHECK(c.phase == CALIB_WAIT_FACE && !eye_calib_done(&c), "starts waiting for a face");
 }
@@ -100,7 +107,9 @@ static void test_medians_and_clamp(void)
     t = 0;
     CHECK(attempt(&c, &t, 0.0f, 0.30f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.20f) < 1e-6f,
           "low closed level: clamped up to 0.20");
-    eye_calib_init(&c, &CFG, 0);
+    eye_calib_config_t loose = CFG;
+    loose.max_open = 1.0f;
+    eye_calib_init(&c, &loose, 0);
     t = 0;
     CHECK(attempt(&c, &t, 0.70f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.80f) < 1e-6f,
           "high open level: clamped down to 0.80");
@@ -155,7 +164,8 @@ static void test_give_up(void)
     CHECK(attempt(&c, &t, 0.05f, 0.08f, true) == CALIB_EV_CUE_FAIL, "attempt 2 fails");
     t += 2100U;
     CHECK(attempt(&c, &t, 0.05f, 0.08f, true) == CALIB_EV_DEFAULT, "attempt 3 fails: DEFAULT");
-    CHECK(c.used_default && fabsf(c.threshold - 0.80f) < 1e-6f && c.attempt == 3U, "default threshold 0.80");
+    CHECK(c.used_default && c.used_fallback && c.attempt == 3U, "gave up: threshold from the open eyes");
+    CHECK(fabsf(c.threshold - 0.25f) < 1e-6f, "open 0.05 + 0.15 is below the fallback minimum: 0.25");
     uint64_t at = 0;
     CHECK(feed(&c, t, t + 1500U, true, 0.05f, &at) == CALIB_EV_MONITOR, "monitoring after the grace");
     CHECK(eye_calib_done(&c), "done with the default");
@@ -165,6 +175,85 @@ static void test_give_up(void)
     t = at + 200U;
     CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
           "restart calibrates again");
+}
+
+/* an open phase with a share of high frames (noise, blinks), then eyes that stay open: attempt fails */
+static eye_calib_event_t noisy_open(eye_calib_t *c, uint64_t *t, float low, float high, unsigned high_of_10)
+{
+    uint64_t at = 0;
+    eye_calib_event_t ev = feed(c, *t, *t + 6000U, true, low, &at);
+    if (ev != CALIB_EV_CUE_OPEN) return ev;
+    unsigned n = 0;
+    for (uint64_t ts = at + FRAME_MS; ts < at + 5000U; ts += FRAME_MS, n++) {
+        eye_calib_frame(c, true, n % 10U < high_of_10 ? high : low, ts);
+    }
+    ev = eye_calib_frame(c, true, low, at + 5000U);
+    if (ev != CALIB_EV_CUE_CLOSE) return ev;
+    ev = feed(c, at + 5000U + FRAME_MS, at + 9000U, true, low, &at);
+    *t = at + FRAME_MS;
+    return ev;
+}
+
+static void test_fallback(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    /* D-025: noisy open eyes (glasses, talking): the 90 % point counts, not the median */
+    eye_calib_init(&c, &CFG, 0);
+    for (int i = 0; i < 2; i++) CHECK(noisy_open(&c, &t, 0.10f, 0.40f, 3U) == CALIB_EV_CUE_FAIL, "noisy attempt fails");
+    CHECK(noisy_open(&c, &t, 0.10f, 0.40f, 3U) == CALIB_EV_DEFAULT, "third noisy attempt: give up");
+    CHECK(c.used_default && c.used_fallback && fabsf(c.threshold - 0.55f) < 1e-6f, "threshold 0.40 + 0.15");
+    /* few blinks (under 10 %) do not raise it */
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.15f, 1.0f, 0U);
+    CHECK(fabsf(c.threshold - 0.30f) < 1e-6f, "quiet open eyes 0.15: 0.30");
+    /* the attempt with the calmest open eyes is used, whichever it was */
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    (void)noisy_open(&c, &t, 0.02f, 0.30f, 2U);
+    (void)noisy_open(&c, &t, 0.20f, 0.60f, 4U);
+    (void)noisy_open(&c, &t, 0.25f, 0.70f, 4U);
+    CHECK(c.used_fallback && fabsf(c.threshold - 0.45f) < 1e-6f, "from attempt 1: 0.30 + 0.15");
+    /* never above the default */
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.30f, 0.95f, 3U);
+    CHECK(c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "capped at the default 0.80");
+    /* no readable open phase at all, or the fallback switched off: the default */
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    for (int i = 0; i < 3; i++) {
+        uint64_t at = 0;
+        CHECK(feed(&c, t, t + 6000U, true, 0.05f, &at) == CALIB_EV_CUE_OPEN, "OPEN cue");
+        const eye_calib_event_t ev = feed(&c, at + FRAME_MS, at + 5100U, false, 0.0f, &at);
+        CHECK(ev == CALIB_EV_CUE_CLOSE, "CLOSE cue");
+        (void)feed(&c, at + FRAME_MS, at + 4000U, true, 0.9f, &at);
+        t = at + FRAME_MS;
+    }
+    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "no open frames: 0.80");
+    eye_calib_config_t off = CFG;
+    off.fallback_margin = 0.0f;
+    eye_calib_init(&c, &off, 0);
+    t = 0;
+    for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.05f, 0.05f, 0U);
+    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "margin 0: 0.80");
+    /* a restart forgets the open eyes of the driver before */
+    eye_calib_restart(&c, t);
+    CHECK(!c.have_open && !c.used_fallback, "restart clears the fallback");
+}
+
+/* D-025: the board accepted open 0.385 / closed 0.618 (threshold 0.50) from a person not following the cues */
+static void test_open_high(void)
+{
+    eye_calib_t c;
+    uint64_t t = 0;
+    eye_calib_init(&c, &CFG, 0);
+    CHECK(attempt(&c, &t, 0.385f, 0.618f, true) == CALIB_EV_CUE_FAIL && strcmp(c.fail_reason, "open_high") == 0,
+          "open eyes read as half closed: refused");
+    t += 2100U;
+    CHECK(attempt(&c, &t, 0.02f, 0.60f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.31f) < 1e-6f &&
+              !c.used_default && !c.used_fallback, "the next good attempt counts as usual");
 }
 
 static void test_posture_baseline(void)
@@ -242,6 +331,8 @@ int main(void)
     test_medians_and_clamp();
     test_failures();
     test_give_up();
+    test_fallback();
+    test_open_high();
     test_face_and_time();
     test_posture_baseline();
     printf("EYE_CALIB_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);

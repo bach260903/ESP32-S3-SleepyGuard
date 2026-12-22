@@ -4,8 +4,9 @@
 /* Feature 004, D-019: per-driver eye threshold from a two-state calibration at start-up.
  * Face steady -> cue OPEN (1 long beep, eyes open 5 s) -> cue CLOSE (2 beeps, eyes closed) -> cue DONE
  * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, clamped.
- * A failed attempt (too few frames, too little separation) plays cue FAIL and starts again; after
- * max_attempts the default threshold is used. Pure C, monotonic milliseconds from the caller, frame
+ * A failed attempt (too few frames, open eyes read as closed, too little separation) plays cue FAIL and
+ * starts again. After max_attempts (D-025) the threshold comes from the open eyes alone: the 90 % point of
+ * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default. Pure C, monotonic milliseconds from the caller, frame
  * driven (call it for every analysed frame), host tested. */
 
 #include <stdbool.h>
@@ -35,6 +36,9 @@ typedef struct {
     uint32_t max_attempts;      /* (3) */
     uint32_t retry_pause_ms;    /* after a FAIL cue, before waiting for a steady face again (2000) */
     uint32_t grace_ms;          /* after the DONE (or final FAIL) cue, before monitoring (1000) */
+    float max_open;             /* D-025: open median above this: the attempt fails, open_high (0.35) */
+    float fallback_margin;      /* D-025: threshold after giving up = open 90 % point + this; 0 = default_thr (0.15) */
+    float fallback_min;         /* D-025: that threshold is at least this, at most default_thr (0.25) */
 } eye_calib_config_t;
 
 typedef enum {
@@ -74,8 +78,12 @@ typedef struct {
     uint32_t n_pose;
     posture_baseline_t posture; /* of the last finished attempt with enough samples (D-020) */
     float threshold;        /* valid from CALIB_EV_CUE_DONE / CALIB_EV_DEFAULT on */
-    bool used_default;
-    const char *fail_reason; /* of the last failed attempt: open_frames, closed_frames, separation */
+    bool used_default;       /* gave up: threshold not from both states */
+    bool used_fallback;      /* D-025: gave up, but the threshold comes from the open eyes (used_default too) */
+    bool have_open;          /* D-025: an attempt had enough open frames */
+    float best_open_median;  /* the lowest open median of the attempts so far */
+    float best_open_p90;     /* 90 % point of the open frames of that attempt */
+    const char *fail_reason; /* of the last failed attempt: open_frames, closed_frames, open_high, separation */
 } eye_calib_t;
 
 bool eye_calib_config_valid(const eye_calib_config_t *config);

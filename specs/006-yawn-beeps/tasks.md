@@ -15,7 +15,8 @@
 - [x] T010 D-024: hàm cắt chung `crop_gray.hpp` (giống hệt ô cũ, đã so trên PC); bản thử kiểu CAPTURE gửi ô 48×48
   có nhãn; `serial_scenario.py` hiện các bước của board; `tools/crops_from_log.py` (test PC); `train_eye.py` và
   `train_yawn.py` nhận `--board`; `train_eye_board.bat`.
-- [ ] T011 Build bản CAPTURE; lượt chụp đầu (`tools/scenarios/capture.txt`, 200 s), kiểm tra số ô.
+- [x] T011 Build bản CAPTURE; lượt chụp đầu (2026-12-22 22:49, có kính, tối, đèn sáng): 502 ô mắt (128 nhắm), 308 ô miệng
+  (57 há to), 0 dòng cắt.
 - [ ] T012 Thêm lượt chụp: có kính / không kính, ngày / tối, trong xe; huấn luyện mắt (SC-004) và ngáp; thử trên
   board trước khi thay mô hình; xoá log và `.npz`.
 - [x] T013 Sửa huấn luyện ngáp (2026-12-22): MediaPipe ghim 0.10.21 trong `venv-mp` riêng (bản mới bỏ Face Mesh "solutions");
@@ -25,4 +26,5 @@
   firmware, tự kiểm tra trên board lệch 0,000. Bản thường, YAWN, CAPTURE đều build 0 cảnh báo.
 - [ ] T015 Mắt nheo khi cười bị đọc là nhắm (báo động giả ở lượt 1): huấn luyện mắt với ô chụp từ board, gồm bước cười
   mắt vẫn mở; đo lại bằng bản YAWN.
-- [ ] T016 Hiệu chỉnh mắt nhận kết quả xấu (med_open 0,385, med_closed 0,618, ngưỡng 0,501): từ chối khi mắt mở có p quá cao.
+- [x] T016 D-025: từ chối hiệu chỉnh khi mắt mở có trung vị > 0,35 (`open_high`); sau 3 lần hỏng lấy ngưỡng từ mức 90 % của
+  mắt mở + 0,15 thay cho 0,80; test PC đỏ/xanh, chạy lại 7 log, build 0 cảnh báo.

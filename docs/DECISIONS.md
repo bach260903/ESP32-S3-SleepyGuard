@@ -400,6 +400,22 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Rủi ro còn lại:** dữ liệu của một người nên mô hình có thể quen người đó; luôn so trên tập công khai và thử
   trên board trước khi thay mô hình đang dùng.
 
+## D-025 – Hiệu chỉnh hỏng thì lấy ngưỡng từ mắt mở của người lái, không dùng 0,80 cố định
+- **Trạng thái:** Accepted · 2026-12-22 (người dùng chọn: "làm thứ tự 1 2"); sửa D-019
+- **Bối cảnh:** Sau 3 lần hiệu chỉnh hỏng, D-019 dùng 0,80. Với người đeo kính buổi tối, mắt nhắm chỉ đạt p khoảng
+  0,4–0,6 nên 0,80 gần như không báo động được. Ngày 22/12 còn thấy một lần hiệu chỉnh được nhận dù "mắt mở" có trung vị
+  0,385 và "mắt nhắm" 0,618 (người thử không làm theo tiếng bíp), cho ngưỡng 0,501 vô nghĩa.
+- **Quyết định:**
+  - Sau 3 lần hỏng: ngưỡng = mức 90 % của p trong bước mở mắt + 0,15, kẹp trong [0,25; 0,80]. Lấy lần thử có mắt mở êm
+    nhất (trung vị thấp nhất). Dùng mức 90 % chứ không dùng trung vị để người có mắt mở hay nhảy (kính loá, nói chuyện)
+    được ngưỡng cao hơn. Không lần nào đủ khung mắt mở thì vẫn 0,80.
+  - Trung vị mắt mở trên 0,35 thì lần hiệu chỉnh đó hỏng (`open_high`).
+  - Vẫn phát 1 bíp dài: người lái nên khởi động lại để hiệu chỉnh đủ hai trạng thái.
+- **Chạy lại 7 log có nhãn, giả sử hiệu chỉnh hỏng** (một người, đa số có kính; số bước nhắm bắt được / số bước mắt mở bị
+  báo động): 0,80 cố định 8/30 và 2/55; trung vị + 0,25: 25/30 và 10/55; **mức 90 % + 0,15: 23/30 và 4/55**.
+- **Giới hạn:** các số này chọn trên chính 7 log đó; cần đo lại trên lượt mới. Nhãn theo giờ ra hiệu nên một số "bước
+  nhắm" có thể người thử chưa nhắm.
+
 ---
 
 ## Câu hỏi còn mở

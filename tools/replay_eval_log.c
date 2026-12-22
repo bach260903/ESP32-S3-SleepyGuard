@@ -50,7 +50,8 @@ int main(int argc, char **argv)
     const eye_calib_config_t ccfg = {CALIB_FACE_STEADY_MS, CALIB_OPEN_MS, CALIB_OPEN_SETTLE_MS, CALIB_CLOSED_MS,
                                      CALIB_CLOSED_SETTLE_MS, CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES,
                                      CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX, EYE_CLOSED_THRESHOLD,
-                                     CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS};
+                                     CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS, CALIB_MAX_OPEN,
+                                     CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN};
     eye_decision_config_t ecfg = {EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT,
                                   EYE_BROKEN_CLEAR_MS, EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS};
     if (!gate) {

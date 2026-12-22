@@ -113,7 +113,10 @@
 #define CALIB_MIN_SEPARATION 0.15f   /* median closed - median open needed */
 #define CALIB_THR_MIN 0.20f
 #define CALIB_THR_MAX 0.80f
-#define CALIB_MAX_ATTEMPTS 3U        /* then EYE_CLOSED_THRESHOLD is used */
+#define CALIB_MAX_ATTEMPTS 3U        /* then the D-025 fallback below, or EYE_CLOSED_THRESHOLD */
+#define CALIB_MAX_OPEN 0.35f         /* D-025: open eyes above this: attempt refused (open_high) */
+#define CALIB_FALLBACK_MARGIN 0.15f  /* D-025: after 3 failures threshold = open eyes 90 % point + this */
+#define CALIB_FALLBACK_MIN 0.25f
 #define CALIB_RETRY_PAUSE_MS 2000U
 #define CALIB_GRACE_MS 1000U         /* monitoring starts this long after the 3 beeps */
 
