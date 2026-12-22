@@ -1,5 +1,6 @@
 # D-024 training capture (CONFIG_BRINGUP_DETECT_EVAL_CAPTURE): the board plays its own steps; their texts
 # appear in this window (EVAL_CUE). One person, about 2.5 min with the calibration. Run for 200 s.
-# Seconds after start. ASCII only. The log holds face crops: it stays in build\ and is deleted after training.
+# Seconds after EVAL_START. ASCII only. The log holds face crops: it stays in build\ and is deleted after training.
 0 SAY - Ngoi truoc camera nhu khi lai xe, nhin thang camera, MO mat. Lam theo cac buoc hien o day.
-5 SAY - Hieu chinh truoc: 1 bip = mo mat, 2 bip = nham mat, 3 bip = xong. Sau do cac buoc tu hien ra.
+1 SAY - Hieu chinh truoc: 1 bip = MO mat, 2 bip = NHAM HAN mat den khi nghe 3 bip.
+2 SAY - Sau do: 2 bip = NHAM HAN mat, 1 bip = MO mat va doc buoc tiep theo. Dung nhan tin trong luc chup.

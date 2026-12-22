@@ -85,32 +85,38 @@ static const cue_t CUES[] = {
 };
 #define EVAL_SETTLE_MS 1500U
 #elif CONFIG_BRINGUP_DETECT_EVAL_CAPTURE
-/* D-024 training capture: varied head poses with the eyes open (O) and closed (C), then the mouth: closed
- * (O), held wide open like a yawn (Y), talking (T), smiling (S). 2 beeps = close the eyes; every step after
- * a closed step starts with 1 beep = open them, so nobody has to read with the eyes closed. About 2 min.
- * Run it several times: with and without glasses, day, evening, in the car. */
+/* D-024 training capture for the eyes, second version (2026-12-22, for glasses): two rounds of head poses
+ * with the eyes open (O) and closed (C), then the open eyes that are easily read as closed: talking (T),
+ * smiling (S), glancing sideways and down with the head still, squinting (all labelled open). 2 beeps =
+ * close the eyes, 1 beep = open them and read the next step. About 2.5 min with the calibration. Run it
+ * with and without glasses, day, evening, in the car. */
 static const cue_t CUES[] = {
-    {'B', 3000, 0, "Hieu chinh xong, chuan bi buoc 1. 2 bip = NHAM mat, 1 bip = MO mat"},
-    {'O', 6000, 1, "1 Nhin camera, mat mo, ngam mieng"},
-    {'C', 5000, 2, "2 Nham mat"},
-    {'O', 6000, 1, "3 Mo mat, quay dau nhe sang trai"},
-    {'C', 5000, 2, "4 Van quay trai, nham mat"},
-    {'O', 6000, 1, "5 Mo mat, quay dau nhe sang phai"},
-    {'C', 5000, 2, "6 Van quay phai, nham mat"},
-    {'O', 6000, 1, "7 Mo mat, cui dau nhe nhu nhin dong ho xe"},
-    {'C', 5000, 2, "8 Van cui nhe, nham mat"},
-    {'O', 6000, 1, "9 Mo mat, ngua dau nhe"},
-    {'C', 5000, 2, "10 Ngoi thang, nham mat"},
-    {'O', 5000, 1, "11 Mo mat, nhin camera, ngam mieng"},
-    {'Y', 7000, 1, "12 Ha mieng that to nhu ngap, giu den bip sau"},
-    {'O', 5000, 1, "13 Ngam mieng, nhin camera"},
-    {'T', 7000, 1, "14 Dem to tu 1 den 10"},
-    {'Y', 7000, 1, "15 Ngap that to (that hoac gia), giu mieng ha den bip sau"},
-    {'S', 6000, 1, "16 Cuoi tuoi nhung mat van mo, nhin camera"},
-    {'O', 5000, 1, "17 Ngam mieng, nhin camera"},
-    {'Y', 7000, 1, "18 Ha mieng that to, giu den bip sau"},
-    {'T', 7000, 1, "19 Doc to ten 5 mon an"},
-    {'O', 5000, 1, "20 Nhin camera, mat mo"},
+    {'B', 3000, 0, "Hieu chinh xong. 2 bip = NHAM HAN mat, 1 bip = MO mat"},
+    {'O', 5000, 1, "1 MO mat, nhin thang camera"},
+    {'C', 5000, 2, "2 NHAM mat"},
+    {'O', 5000, 1, "3 MO mat, quay dau nhe sang TRAI"},
+    {'C', 5000, 2, "4 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "5 MO mat, quay dau nhe sang PHAI"},
+    {'C', 5000, 2, "6 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "7 MO mat, CUI dau nhe"},
+    {'C', 5000, 2, "8 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "9 MO mat, NGUA dau nhe"},
+    {'C', 5000, 2, "10 Giu nguyen, NHAM mat"},
+    {'T', 7000, 1, "11 MO mat, nhin thang, DEM TO tu 1 den 10"},
+    {'S', 6000, 1, "12 CUOI tuoi, mat van mo"},
+    {'O', 5000, 1, "13 Dau giu yen, LIEC mat sang trai roi sang phai"},
+    {'O', 5000, 1, "14 Dau giu yen, LIEC mat xuong duoi"},
+    {'O', 5000, 1, "15 NHEO mat nhu bi nang choi (khong nham han)"},
+    {'C', 5000, 2, "16 NHAM mat"},
+    {'O', 5000, 1, "17 MO mat, quay dau nhe sang TRAI"},
+    {'C', 5000, 2, "18 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "19 MO mat, quay dau nhe sang PHAI"},
+    {'C', 5000, 2, "20 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "21 MO mat, CUI dau nhe"},
+    {'C', 5000, 2, "22 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "23 MO mat, NGUA dau nhe"},
+    {'C', 5000, 2, "24 Giu nguyen, NHAM mat"},
+    {'O', 5000, 1, "25 MO mat, nhin thang. Sap xong"},
 };
 #define EVAL_SETTLE_MS 1500U
 #else

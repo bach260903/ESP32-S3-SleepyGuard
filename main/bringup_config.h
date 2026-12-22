@@ -97,7 +97,7 @@
 #define YAWN_MIN_MS 1500U
 #define YAWN_MAX_MS 8000U
 #define YAWN_GAP_MS 400U
-#define CROP_CAPTURE_EVERY_MS 250U /* D-024 capture build: eye and mouth crops at most 4 times a second */
+#define CROP_CAPTURE_EVERY_MS 150U /* D-024 capture build: eye and mouth crops at most about 6 times a second */
 #define FRAME_BROKEN_DIFF 18        /* mean |luma change| vs the previous frame (80x60) = garbled */
 #define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */
 #define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
