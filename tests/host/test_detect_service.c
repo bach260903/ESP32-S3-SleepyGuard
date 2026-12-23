@@ -3,6 +3,7 @@
  * (face_eye), the alert task (alert_service: observations go straight into alert_logic) and ESP-IDF headers
  * (tests/host/fakes). gcc -std=c11 -Wall -Wextra -Werror. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "alert_logic.h"
@@ -275,8 +276,10 @@ static void test_trip(void)
     calibrate(0.10f, 0.90f);
     run(2000, true, 0.28f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "new threshold 0.58: 0.28 is open now");
-    run(1700, true, 0.70f, 0.0f);
-    CHECK(s_al.phase == ALERT_PHASE_ALARM && s_alarms == 2, "0.70 alarms under the new threshold");
+    run(3900, true, 0.70f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_SUSPECT && s_alarms == 1, "D-035: 0.70 is closed under the new threshold, but not surely (0.77)");
+    run(200, true, 0.70f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_ALARM && s_alarms == 2, "it alarms after 4 s");
     run(1000, true, 0.05f, 0.0f);
 
     /* eyes closed at the very moment the monitoring starts: the alarm still comes */
@@ -402,7 +405,7 @@ static void test_start(void)
     run(4000, true, 0.05f, 0.0f);
     run_at(15000, 0.95f, 5.0f, 0.0f);
     run(300, true, 0.05f, 0.0f);
-    CHECK(closure_alarms(1800, 0.70f, 0.0f, 0.0f), "closed eyes that read 0.70 alarm");
+    CHECK(closure_alarms(4200, 0.70f, 0.0f, 0.0f), "closed eyes that read 0.70 alarm");
 
     /* asleep with closed eyes that read only 0.70: the alarm goes on for its whole minute */
     run(120000, true, 0.05f, 0.0f);
@@ -427,6 +430,55 @@ static void test_start(void)
     run(4000, true, 0.05f, 0.0f);
     CHECK(count(ALERT_CUE_DONE, 0, true) == 1, "then it starts by itself");
     CHECK(closure_alarms(1800, 0.95f, 0.0f, 0.0f), "watching all the same");
+}
+
+/* D-035: readings above the threshold that are not those of closed eyes */
+static void test_doubt(void)
+{
+    boot();
+    run(30000, true, 0.05f, 0.0f);
+    /* half-open eyes behind glasses, the driver leans back: 0.66, the threshold is 0.57 and sure is 0.78 */
+    CHECK(!closure_alarms(3900, 0.66f, 0.0f, 0.0f), "0.66 for 3.9 s: no alarm");
+    CHECK(closure_alarms(4200, 0.66f, 0.0f, 0.0f), "for 4.1 s: ALARM");
+    CHECK(closure_alarms(1600, 0.95f, 0.0f, 0.0f), "closed eyes: ALARM after 1.5 s as ever");
+    run(3000, true, 0.66f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "in doubt for 3 s: not even the short beeps");
+    run(2000, true, 0.05f, 0.0f);
+    /* one eye reads closed and the other open, both jump about: 0.4 to 0.95, 0.68 in the mean (live log of 2026-12-23) */
+    const int before = s_alarms;
+    int beeps = 0;
+    srand(35);
+    for (int i = 0; i < 100; i++) {
+        for (int k = 0; k < 40; k++) {
+            run(FRAME_MS, true, 0.50f + 0.36f * (float)(rand() % 1000) / 1000.0f, 0.0f);
+            beeps += s_al.phase == ALERT_PHASE_SUSPECT;
+        }
+        run(600, true, 0.05f, 0.0f);
+    }
+    CHECK(s_alarms == before && beeps == 0, "2.4 s of it, a hundred times: not a sound");
+    /* the open eyes read higher and higher: the sure level goes up with the threshold */
+    run(150000, true, 0.45f, 0.0f);
+    CHECK(!closure_alarms(3000, 0.82f, 0.0f, 0.0f), "open eyes read 0.45: 0.82 is in doubt now (0.73, sure from 0.84 on)");
+    CHECK(closure_alarms(1700, 0.93f, 0.0f, 0.0f), "closed eyes are not");
+    /* they are no signs of drowsiness either */
+    boot();
+    run(60000, true, 0.05f, 0.0f);
+    for (int i = 0; i < 40; i++) {
+        run(1200, true, 0.66f, 0.0f);
+        run(5000, true, 0.05f, 0.0f);
+    }
+    for (int i = 0; i < 40; i++) {
+        run(360, true, 0.90f, 0.0f);
+        run(840, true, 0.62f, 0.0f);
+        run(5000, true, 0.05f, 0.0f);
+    }
+    CHECK(count(ALERT_CUE_REST1, 0, false) + count(ALERT_CUE_REST2, 0, false) == 0,
+          "40 of 1.2 s each, 40 more that begin like a blink: no rest advice");
+    for (int i = 0; i < 6; i++) {
+        run(1200, true, 0.95f, 0.0f);
+        run(5000, true, 0.05f, 0.0f);
+    }
+    CHECK(count(ALERT_CUE_REST1, 0, false) + count(ALERT_CUE_REST2, 0, false) > 0, "6 real ones: rest advice");
 }
 
 /* D-028, review of 2026-12-23 */
@@ -830,6 +882,7 @@ int main(void)
 {
     test_trip();
     test_start();
+    test_doubt();
     const int alarms = s_alarms, cues = s_ncues;
     test_new_posture();
     test_turned_head();

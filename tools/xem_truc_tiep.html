@@ -227,7 +227,7 @@ function dong(s) {
   if (m) {
     const o = {};
     for (const x of m[1].trim().split(/\s+/)) { const i = x.indexOf("="); o[x.slice(0, i)] = x.slice(i + 1); }
-    for (const k of ["t", "mon", "f", "e", "p", "l", "r", "th", "op", "y", "yb", "d", "x", "yy", "z", "lv", "pc", "pb", "lo", "mi", "yw", "dr"]) o[k] = Number(o[k]);
+    for (const k of ["t", "mon", "f", "e", "p", "l", "r", "th", "op", "y", "yb", "d", "x", "yy", "z", "lv", "pc", "pb", "lo", "mi", "yw", "dr", "lk"]) o[k] = Number(o[k]);
     if (!Number.isFinite(o.t) || !o.st) return;
     if (song && o.t < song.t) truoc = []; // board vừa khởi động lại
     song = o;
@@ -296,6 +296,7 @@ function trangThai() {
   if (o.lv === 2) return ["vang", MAT_NHAM, "Nên dừng xe nghỉ", "Nhiều dấu hiệu buồn ngủ trong mấy phút qua."];
   if (o.ps === "OTHER") return ["la", DAU_HOI, "Đang canh", "Thấy mặt ở chỗ lạ, máy không dùng mắt của người này."];
   if (o.ps === "AWAY") return ["la", MAT_MO, "Đang canh", "Bạn đang rời tư thế lái hoặc quay đầu, nên máy chờ thêm tối đa 5 giây trước khi báo."];
+  if (o.lk > 500) return ["la", MAT_MO, "Đang canh", "Mắt như sắp nhắm nhưng chưa chắc (nhìn xuống, kính loá). Máy chờ tới 4 giây rồi mới báo."];
   return ["la", MAT_MO, "Đang canh", o.f && !o.e ? "Thấy mặt nhưng chưa đọc được mắt." : "Mắt mở, mọi thứ bình thường."];
 }
 
@@ -362,8 +363,8 @@ function danhGia() {
   let ten, loi;
   if (o.d < 18) { ten = "Mặt quá nhỏ"; loi = "Ngồi gần camera hơn."; }
   else if (ti > 0.9 && cach > 0.6 && lung < 0.08) { ten = "Rõ"; loi = "Mắt mở cách xa ngưỡng, máy khó nhầm."; }
-  else if (ti > 0.7 && cach > 0.35 && lung < 0.25) { ten = "Tạm được"; loi = "Thỉnh thoảng mắt mở đọc gần mức nhắm. Nhìn thẳng hơn, hoặc cho đèn chiếu từ phía trước."; }
-  else { ten = "Khó đọc"; loi = "Dễ báo nhầm. Kính có thể đang loá: hạ camera thấp hơn mắt một chút, hoặc đổi chỗ đèn."; }
+  else if (ti > 0.7 && cach > 0.35 && lung < 0.25) { ten = "Tạm được"; loi = "Thỉnh thoảng mắt mở đọc gần mức nhắm. " + (o.d < 28 ? "Đặt camera gần hơn, cách mặt khoảng 40 đến 50 cm." : "Nhìn thẳng hơn, hoặc cho đèn chiếu từ phía trước."); }
+  else { ten = "Khó đọc"; loi = o.d < 28 ? "Dễ báo nhầm. Mặt đang xa: đặt camera gần hơn, cách mặt khoảng 40 đến 50 cm." : "Dễ báo nhầm. Kính có thể đang loá: hạ camera thấp hơn mắt một chút, hoặc đổi chỗ đèn."; }
   $("ro").textContent = ten; $("ro-loi").textContent = loi;
   $("ro-so").textContent = "Mắt mở đọc " + so(giua, 2) + ", ngưỡng " + so(th, 2) + (fps ? ", " + so(fps, 0) + " ảnh mỗi giây" : "") + ".";
 }

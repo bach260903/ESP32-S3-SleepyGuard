@@ -331,7 +331,8 @@ static void shadow_start(const eye_calib_t *c, uint64_t at_ms)
     if (!c->used_default) {
         eye_auto_measured(&s_auto, c->median_open, c->median_closed, c->posture.valid, at_ms); /* as in detect_service.c */
     }
-    if (!eye_decision_set_levels(&s_dec, c->threshold, c->hyst)) {
+    /* as in detect_service.c: the levels of the calibration, or its fallback where nothing is in doubt */
+    if (!eye_decision_set_levels(&s_dec, c->threshold, c->hyst, c->used_default ? c->threshold : s_auto.sure)) {
         ESP_LOGE(TAG, "EVAL_SHADOW threshold refused thr=%.3f", (double)c->threshold);
     }
     posture_model_init(&s_posture, &c->posture);
@@ -360,16 +361,16 @@ static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_
     if (a->face && a->eye_ok && !a->broken && pf->use_eyes) { /* D-034: the threshold follows the driver */
         const posture_t pose = detect_service_posture_of(a);
         (void)eye_auto_frame(&s_auto, &pose, a->p_closed, s_dec.eye == EYE_STATE_CLOSED, at_ms);
-        (void)eye_decision_adjust(&s_dec, s_auto.thr, s_auto.hyst);
+        (void)eye_decision_adjust(&s_dec, s_auto.thr, s_auto.hyst, s_auto.sure);
     }
     const eye_frame_t f = {a->broken, a->face && pf->face, a->eye_ok && pf->use_eyes, a->p_closed,
                            pf->cls == POSTURE_AWAY};
-    const uint32_t cancels_before = s_dec.away_cancels;
+    const uint32_t cancels_before = s_dec.cancels;
     const uint32_t expiries_before = s_dec.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_dec, &f, at_ms);
     if (out != EYE_OUT_NONE) {
         ESP_LOGI(TAG, "EVAL_EYE obs=%s cancel=%d expired=%d t=%llu", eye_out_name(out),
-                 s_dec.away_cancels != cancels_before ? 1 : 0, s_dec.away_hold_expiries != expiries_before ? 1 : 0,
+                 s_dec.cancels != cancels_before ? 1 : 0, s_dec.away_hold_expiries != expiries_before ? 1 : 0,
                  (unsigned long long)at_ms);
         alert_observation_t obs = {ALERT_OBS_OPEN, at_ms, ALERT_SRC_CAMERA, NULL, NULL};
         switch (out) {
@@ -394,7 +395,7 @@ static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_
     if (out == EYE_OUT_CLOSED) {
         drowsy_eye_closed(&s_drowsy, at_ms, s_dec.away_hold_expiries == expiries_before);
     } else if (out == EYE_OUT_OPEN || out == EYE_OUT_NO_FACE || out == EYE_OUT_FAULT_GARBLED) {
-        drowsy_eye_opened(&s_drowsy, at_ms, s_dec.away_cancels != cancels_before);
+        drowsy_eye_opened(&s_drowsy, at_ms, s_dec.cancels != cancels_before);
     } else if (s_dec.away_hold_expiries != expiries_before) {
         drowsy_eye_uncount(&s_drowsy);
     }

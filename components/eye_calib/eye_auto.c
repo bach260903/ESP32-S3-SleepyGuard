@@ -19,6 +19,7 @@ bool eye_auto_config_valid(const eye_auto_config_t *k)
     if (!(k->same > 0.0f && k->start_max > 0.0f && k->start_max <= 1.0f)) return false;
     if (!(k->quantile > 0.0f && k->quantile < 1.0f && k->closed_weight > 0.0f && k->closed_weight <= 1.0f)) return false;
     if (!(k->closed_level > 0.0f && k->closed_level <= 1.0f && k->at > 0.0f && k->at < 1.0f)) return false;
+    if (!(k->sure_at >= 0.0f && k->sure_at < 1.0f)) return false;
     if (!(k->thr_min > 0.0f && k->thr_min < k->thr_max && k->thr_max < 1.0f)) return false;
     return k->max_hyst >= AUTO_MIN_HYST && k->max_hyst < k->thr_min;
 }
@@ -31,6 +32,7 @@ static void set_levels(eye_auto_t *a)
     thr = thr < k->thr_min ? k->thr_min : (thr > k->thr_max ? k->thr_max : thr);
     const float half = 0.5f * (thr - a->level);
     a->thr = thr;
+    a->sure = k->closed_level > thr ? thr + k->sure_at * (k->closed_level - thr) : thr;
     a->hyst = half >= k->max_hyst ? k->max_hyst : (half > AUTO_MIN_HYST ? half : AUTO_MIN_HYST);
 }
 

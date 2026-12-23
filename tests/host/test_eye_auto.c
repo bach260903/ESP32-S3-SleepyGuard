@@ -17,7 +17,7 @@ static int s_fail = 0;
     } while (0)
 
 /* main/bringup_config.h */
-static const eye_auto_config_t CFG = {3000U, 400U, 15000U, 0.35f, 0.60f, 60000U, 0.40f, 0.25f, 0.92f, 0.60f, 0.20f, 0.80f, 0.10f};
+static const eye_auto_config_t CFG = {3000U, 400U, 15000U, 0.35f, 0.60f, 60000U, 0.40f, 0.25f, 0.92f, 0.60f, 0.60f, 0.20f, 0.80f, 0.10f};
 #define FRAME 70U /* 14 pictures a second, as on the board with both eye models */
 
 static eye_auto_t s_a;
@@ -84,6 +84,13 @@ static void test_config(void)
     b = CFG;
     b.closed_weight = 0.0f;
     CHECK(!eye_auto_config_valid(&b), "closures that never count: a wrong threshold would stay for ever");
+    b = CFG;
+    b.sure_at = 1.0f;
+    CHECK(!eye_auto_config_valid(&b), "a sure level that no closed eyes reach");
+    b.sure_at = -0.1f;
+    CHECK(!eye_auto_config_valid(&b), "a sure level below the threshold");
+    b.sure_at = 0.0f;
+    CHECK(eye_auto_config_valid(&b), "sure from the threshold on: allowed");
 }
 
 static void test_start(void)
@@ -98,6 +105,7 @@ static void test_start(void)
               fabsf(s_a.posture.base.cy - 80.0f) < 0.1f && fabsf(s_a.posture.base.pitch - 0.45f) < 0.01f &&
               fabsf(s_a.posture.base.yaw - 0.02f) < 0.01f, "in this posture");
     CHECK(fabsf(s_a.level - 0.05f) < 0.012f && fabsf(s_a.thr - 0.57f) < 0.01f && s_a.hyst == 0.10f, "threshold 0.57");
+    CHECK(fabsf(s_a.sure - 0.78f) < 0.01f, "D-035: sure from 0.78 on, 60 % of the way from there to closed eyes");
     run(60000, 0.05f, 0.0f, 0.0f);
     CHECK(s_nev == 1, "once");
 
@@ -210,6 +218,7 @@ static void test_level(void)
     begin();
     for (int i = 0; i < 900; i++) frame(0.30f + 0.30f * noise(), 0.0f, 0.0f, 24.0f);
     CHECK(s_a.level > 0.38f && s_a.level < 0.47f && s_a.thr > 0.70f && s_a.thr < 0.76f, "the threshold makes room for them");
+    CHECK(fabsf(s_a.sure - (s_a.thr + 0.60f * (0.92f - s_a.thr))) < 1e-5f && s_a.sure > 0.83f, "the sure level goes along");
     run(2000, 0.93f, 0.0f, 0.0f);
     CHECK(s_closed, "closed eyes are still closed");
     /* the light changes: the open eyes read above the old threshold. Not stuck */
@@ -251,6 +260,7 @@ static void test_measured(void)
     run(2000, 0.05f, 0.0f, 0.0f);
     eye_auto_measured(&s_a, 0.02f, 0.42f, true, s_t);
     CHECK(s_a.started && fabsf(s_a.thr - 0.26f) < 1e-5f && s_a.hyst == 0.10f, "measured 0.02 and 0.42: 0.26");
+    CHECK(fabsf(s_a.sure - 0.356f) < 1e-5f, "sure for this driver: 0.36");
     run(10000, 0.05f, 0.0f, 0.0f);
     CHECK(s_nev == 0, "the start is over");
     run(120000, 0.11f, 0.0f, 0.0f);
@@ -259,6 +269,7 @@ static void test_measured(void)
     eye_auto_measured(&s_a, 0.10f, 0.30f, true, s_t);
     run(180000, 0.29f, 0.0f, 0.0f);
     CHECK(s_a.thr > s_a.level + 0.08f && !s_closed, "there is always room above the open eyes");
+    CHECK(s_a.thr >= 0.30f && s_a.sure == s_a.thr, "a threshold on the closed eyes: nothing in doubt above it");
     /* measured, but nobody sat still */
     begin();
     eye_auto_measured(&s_a, 0.05f, 0.90f, false, s_t);
@@ -278,7 +289,7 @@ static void test_random(void)
             if (rand() % 50 == 0) s_t += (uint64_t)(rand() % 20000);
             frame(rand() % 40 ? noise() : (rand() % 2 ? 0.0f : 1.0f), 3.0f * noise(), noise(), 14.0f + 30.0f * noise());
             ok = ok && s_a.thr >= 0.20f && s_a.thr <= 0.80f && s_a.hyst >= 0.02f && s_a.hyst <= 0.10f && s_a.level >= 0.0f &&
-                 s_a.level <= 1.0f && isfinite(s_a.total);
+                 s_a.level <= 1.0f && s_a.sure >= s_a.thr && s_a.sure < 1.0f && isfinite(s_a.total);
         }
     }
     CHECK(ok, "300,000 random pictures: the levels stay within their limits");

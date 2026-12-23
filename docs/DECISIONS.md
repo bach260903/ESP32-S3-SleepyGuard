@@ -108,6 +108,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   300 ms), cả 2 lần nhắm 4 s đều bị báo động, tính cả thời gian phản ứng khoảng 2,7–3,0 s sau tiếng bíp.
   Chớp mắt tự do và lần nhắm 1 s (ngày 09/12) không gây báo động. Giữ X = 1,5 s cho phiên bản 1. Tỷ lệ báo
   nhầm mỗi giờ cần đo khi ngồi trong xe.
+- **Bổ sung bởi D-035 (2026-12-24):** 1,5 giây là cho mắt nhắm rõ. Số đọc lưng chừng thì phải kéo dài 4 giây.
 
 ## D-006 – Kiểu báo động
 - **Trạng thái:** Accepted · 2026-11-19
@@ -625,6 +626,33 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   23/26 xuống 6/26. Với cả hai mô hình chưa gặp lại mức thấp như vậy. Vì thế hướng dẫn dùng có bước **thử nhắm mắt 2 giây khi xe còn đỗ**; không
   kêu thì giữ nút BOOT để hiệu chỉnh.
 - **Rủi ro còn lại:** mới một người. Mắt lim dim rất lâu làm ngưỡng nhích lên theo, nhưng không bao giờ quá 0,80.
+- **Buổi tối thật đầu tiên vẫn báo nhầm 12 lần trong 16,5 phút** khi người dùng ngả lưng ra sau: xem D-035.
+
+## D-035 – Chưa chắc là nhắm thì chờ lâu hơn
+- **Trạng thái:** Accepted · 2026-12-24 (người dùng: "việc ngưỡng thấp quá dẫn đến việc hay báo nhầm", "hãy sử dụng phương án bạn cho là tốt
+  nhất tối ưu nhất"); bổ sung D-005, D-020, D-034
+- **Bối cảnh:** Ngay sau khi nạp D-034, người dùng ngồi làm việc buổi tối như thường, đeo kính. Máy ghi chuyến: 4 phút đầu yên, sau đó người dùng
+  ngả lưng ra sau và máy kêu 12 lần. Số đọc từng khung (`tools/live_log.py`) cho thấy vì sao:
+  - Ngồi gần (hai mắt cách nhau từ 32 px trong ảnh), mắt mở đọc 0,04–0,09. Ngả ra xa (dưới 28 px) thì đọc 0,45–0,55, từng mắt nhảy từ 0,2 tới
+    0,95 giữa hai khung liền nhau, và hai mắt lệch nhau 0,3–0,4.
+  - Không ngưỡng nào tách được từng khung như vậy với mắt nhắm thật. Nhưng **trung bình** thì tách được: trong 15 phút ghi từng khung không có
+    1,5 giây nào mắt mở đạt trung bình 0,80, còn cả 5 lần nhắm thật khi nhìn thẳng (ba lượt có nhãn) đạt 0,89–0,99.
+- **Quyết định:**
+  - Mỗi lần mắt vượt ngưỡng nhắm, máy tính số đọc trung bình của lần đó (của giây gần nhất nếu lâu hơn).
+  - **Chắc:** trung bình từ mức "ngưỡng + 60 % quãng đường tới mắt nhắm" trở lên (thường 0,78–0,85). Tính ngay như trước: bíp nhắc ở 0,75 giây,
+    báo động ở 1,5 giây.
+  - **Chưa chắc:** thấp hơn mức đó. Máy giữ lại 2,5 giây; hết 2,5 giây mà mắt vẫn chưa mở thì tính là nhắm, nên báo động ở **4 giây**. Lần chưa
+    chắc mà mắt mở lại thì không kêu gì và không tính vào dấu hiệu buồn ngủ.
+  - Bắt đầu như nhắm rồi trung bình tụt xuống trước 1,5 giây thì quay lại "chưa chắc". Còi đã kêu thì không rút lại.
+  - Cúi nhìn xuống vẫn giữ tối đa 5 giây như D-020, tính từ lúc mắt bắt đầu trông như nhắm; hai lần chờ không cộng vào nhau.
+  - Chỉ số đọc "mở" mới kết thúc một lần chờ, nên luật này làm báo động đến chậm hơn chứ không bao giờ chặn: 600.000 giấc ngủ ngẫu nhiên
+    (tư thế, độ chắc, mất mặt ngắn đổi lung tung) đều được báo trong 6,5 giây.
+- **Số liệu** (`reports/011-auto-start/02-not-sure.md`): chạy lại hai buổi ngồi thật dài nhất: 11 → 1 và 6 → 1 lần báo, lời khuyên nghỉ 21 → 3.
+  Ba lượt có nhãn: báo nhầm 1 → 0/46, bắt được 7 → 6/20 (lần mất: quay đầu sang phải, số đọc 0,75, chỉ nhắm 2,9 giây). Lái giả lập 1.000 giờ:
+  12.703 giấc ngủ, sót 1; mắt nhắm đọc từ 0,88 thì báo sau 1,6 giây, từ 0,70 thì 2,9 giây.
+- **Cái giá:** người có mắt nhắm chỉ đọc 0,6–0,75 (kính loá, quay đầu) được báo chậm hơn 2,5 giây. Ở 60 km/h đó là thêm khoảng 40 m. Hiệu chỉnh
+  bằng nút BOOT đo mức nhắm riêng, khi đó "chắc" được tính theo mức của chính người đó.
+- **Vẫn còn:** mắt hạ hẳn mí xuống để nhìn thứ ở thấp trông giống hệt nhắm mắt. Máy vẫn kêu sau 1,5 giây nếu đầu đứng yên, sau 6,5 giây nếu cúi.
 
 ---
 

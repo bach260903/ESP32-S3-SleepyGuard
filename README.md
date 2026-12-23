@@ -4,7 +4,7 @@ Thiết bị nhỏ đặt trước mặt người lái. Camera nhìn mắt và m
 thì còi kêu; có dấu hiệu buồn ngủ dần thì khuyên dừng xe nghỉ. Mọi thứ chạy **ngay trên mạch**: không cần mạng, không lưu
 và không gửi hình ảnh.
 
-> **Trạng thái (2026-12-23):** đủ chức năng trên bàn thử với một người dùng. Chưa thử trên xe đang chạy, chưa thử với nhiều
+> **Trạng thái (2026-12-24):** đủ chức năng trên bàn thử với một người dùng. Chưa thử trên xe đang chạy, chưa thử với nhiều
 > người. Mọi quyết định và lý do nằm trong [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## An toàn
@@ -14,11 +14,12 @@ và không gửi hình ảnh.
 
 ## Cách dùng
 
-1. Đặt camera cách mặt 40–60 cm, gần ngang mắt, đủ sáng để thấy rõ mặt.
+1. Đặt camera cách mặt 40–50 cm, gần ngang mắt, đủ sáng để thấy rõ mặt. Xa hơn nữa mà đeo kính thì máy đọc mắt kém hẳn. Mở
+   `tools/xem_truc_tiep.html` một lần để xem đã đặt đúng chỗ chưa.
 2. Cấp điện, ngồi vào lái như bình thường. **Không phải làm gì thêm:** khi bạn ngồi yên nhìn đường khoảng 3 giây, máy kêu **3 bíp**
    là bắt đầu canh. Sau đó máy tự chỉnh theo mắt của bạn và ánh sáng.
-3. Thử ngay khi xe còn đỗ: nhắm hẳn mắt 2 giây, còi phải kêu, mở mắt là im. Nếu còi không kêu thì hiệu chỉnh kỹ một lần: **giữ nút
-   BOOT 2 giây** rồi làm theo tiếng bíp.
+3. Thử ngay khi xe còn đỗ: nhắm hẳn mắt, còi phải kêu sau khoảng 2 giây, mở mắt là im. Nếu phải chờ tới 4 giây hoặc không kêu thì đặt
+   camera gần lại, rồi hiệu chỉnh kỹ một lần: **giữ nút BOOT 2 giây** và làm theo tiếng bíp.
 
    | Nghe | Làm |
    |---|---|
@@ -37,6 +38,7 @@ và không gửi hình ảnh.
 | Đang canh, mọi thứ bình thường | im | sáng đều |
 | Mắt nhắm 0,75 giây | 1 bíp ngắn mỗi giây | nháy theo |
 | Mắt nhắm 1,5 giây | bíp nhanh, dày hơn sau 3 giây; tối đa 1 phút, im ngay khi mở mắt | nháy theo |
+| Mắt như nhắm mà chưa chắc (lim dim, kính loá) | im trong 3 giây đầu, sau đó như hai dòng trên: báo động ở giây thứ 4 | sáng đều |
 | Dấu hiệu buồn ngủ, ngáp nhiều, hoặc lái 2 giờ | "bíp-bíp" hai lần | nháy theo |
 | Không đủ tỉnh táo, nên tấp vào nghỉ | "bíp-bíp-bíp-bíp" ba lần | nháy theo |
 | Không thấy mặt (rời ghế) | im | nháy chậm |
@@ -59,6 +61,8 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 
 - **Ngưỡng riêng** đi theo bạn suốt chuyến: máy nhớ mắt mở của bạn đọc bao nhiêu trong khoảng một phút gần nhất (kính, ánh sáng, chỗ
   ngồi) và đặt ngưỡng ở 60 % quãng đường từ đó tới mắt nhắm. Không cần làm theo bíp (D-034).
+- **Chưa chắc thì chờ:** mắt nhắm thật đọc gần kịch trần. Số đọc lưng chừng có thể là mắt lim dim sau kính, nên phải kéo dài 4 giây
+  mới báo động (D-035).
 - **Cúi xem điện thoại, nhìn gương** làm mắt trông như nhắm, nên khi cả người rời tư thế lái hoặc đầu quay sang bên, máy chờ
   thêm tối đa 5 giây rồi mới tính (D-020, D-030). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
 - **Người ngồi bên cạnh** không gây báo động và cũng không tắt được báo động của bạn (D-028).
@@ -69,7 +73,9 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 - **Đeo kính, quay đầu nhiều:** máy đọc mắt kém hẳn, nhất là buổi tối, nên báo động ở tư thế đó đến chậm hơn (tối đa 6,5 giây). Nhìn
   thẳng ban ngày thì đọc đúng khoảng 99 %.
 - Một trong hai mô hình mắt học thêm từ một người đeo kính; người khác dùng thì nên đo trước bằng `tools/do_mat_kinh.bat`.
-- Chỉ liếc mắt xuống (đầu không cúi) quá 1,5 giây sẽ kêu, vì camera thấy giống nhắm mắt. Cười híp mắt cũng có thể gây kêu nhầm.
+- Hạ mí mắt nhìn xuống mà đầu không cúi thì camera thấy giống nhắm mắt: kêu sau 1,5 đến 4 giây. Cười híp mắt cũng có thể gây kêu nhầm.
+- Đeo kính mà ngồi xa hơn khoảng 55 cm, buổi tối: mắt mở đọc lưng chừng. Luật "chưa chắc thì chờ" bớt được phần lớn báo nhầm ở chỗ đó,
+  nhưng nhắm mắt thật cũng được báo chậm hơn. Đặt camera gần lại là tốt nhất.
 - Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
 - Ngáp che miệng, hoặc ngáp trong lúc đang ăn hay nói liên tục, thì không đếm được (D-032).
 - Người lái đổ hẳn ra khỏi khung hình: chỉ có 2 nhóm bíp dài, vì máy không phân biệt được với rời ghế.

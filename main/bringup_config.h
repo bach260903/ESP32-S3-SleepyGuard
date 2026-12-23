@@ -150,6 +150,11 @@
 #define LEVEL_AT 0.60f               /* threshold = open + 0.60 x (closed - open): with it the labelled runs lose no
                                       * closure against the middle, and open eyes behind glasses, lowered to a screen or
                                       * in a turned head (0.3 to 0.6), stay open (reports/011-auto-start) */
+/* D-035: a closure is sure when its readings are near those of closed eyes; else they may be half-open eyes behind glasses,
+ * in bad light or lowered to a screen, and it has to last longer */
+#define SURE_AT 0.60f                /* sure: mean reading from this far on the way from the threshold to the closed eyes */
+#define SURE_MEAN_MS 1000U           /* the mean of this much of the closure */
+#define DOUBT_HOLD_MS 2500U          /* in doubt for this long: a closure too, the alarm comes after 2.5 + 1.5 s */
 #define LEVEL_REPORT 0.05f           /* log and trip recorder: when the threshold has moved this far */
 
 /* Feature 004, D-019: the guided two-state calibration (components/eye_calib), only on request: BOOT button held */

@@ -56,10 +56,11 @@ int main(int argc, char **argv)
                                      CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN, CALIB_STEADY_GAP_MS, CALIB_WAIT_MS,
                                      EYE_HYSTERESIS, CALIB_AT};
     const eye_auto_config_t aucfg = {START_STEADY_MS, START_GAP_MS, START_WAIT_MS, START_SAME, START_MAX_P, LEVEL_TAU_MS,
-                                     LEVEL_QUANTILE, LEVEL_CLOSED_WEIGHT, LEVEL_CLOSED, LEVEL_AT, CALIB_THR_MIN,
+                                     LEVEL_QUANTILE, LEVEL_CLOSED_WEIGHT, LEVEL_CLOSED, LEVEL_AT, SURE_AT, CALIB_THR_MIN,
                                      CALIB_THR_MAX, EYE_HYSTERESIS};
     eye_decision_config_t ecfg = {EYE_CLOSED_THRESHOLD, EYE_HYSTERESIS, EYE_FACE_LOST_MS, EYE_BROKEN_RUN_FAULT,
-                                  EYE_BROKEN_CLEAR_MS, EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS};
+                                  EYE_BROKEN_CLEAR_MS, EYE_AWAY_CANCEL_MS, EYE_AWAY_HOLD_MS, EYE_CLOSED_THRESHOLD,
+                                  SURE_MEAN_MS, DOUBT_HOLD_MS, ALERT_ALARM_MS};
     if (!gate) {
         ecfg.away_cancel_ms = 0U;
     }
@@ -141,7 +142,7 @@ int main(int argc, char **argv)
                        (double)thr, base->valid ? 1 : 0, (double)base->base.d, (double)base->base.pitch, gate ? 1 : 0,
                        (unsigned long long)t);
                 eye_decision_init(&dec, &ecfg, t);
-                (void)eye_decision_set_levels(&dec, thr, hyst);
+                (void)eye_decision_set_levels(&dec, thr, hyst, au.sure > thr ? au.sure : thr);
                 posture_model_init(&pm, base);
                 alert_init(&al, &acfg, t);
                 drowsy_init(&dm, &dcfg, t);
@@ -163,7 +164,7 @@ int main(int argc, char **argv)
             if (eye_auto_frame(&au, &pose, p, dec.eye == EYE_STATE_CLOSED, t) == EYE_AUTO_POSTURE) {
                 posture_model_init(&pm, &au.posture);
             }
-            (void)eye_decision_adjust(&dec, au.thr, au.hyst);
+            (void)eye_decision_adjust(&dec, au.thr, au.hyst, au.sure);
         }
         /* a recorded pose= (eval build with D-020) is replaced by the one of today's settings */
         char *old = strstr(line, " pose=");
@@ -172,11 +173,11 @@ int main(int argc, char **argv)
         }
         printf("%s pose=%c\n", line, pose_c);
         const eye_frame_t ef = {broken, face && pf.face, eye_ok && pf.use_eyes, p, pf.cls == POSTURE_AWAY};
-        const uint32_t cancels = dec.away_cancels, expiries = dec.away_hold_expiries;
+        const uint32_t cancels = dec.cancels, expiries = dec.away_hold_expiries;
         const eye_out_t out = eye_decision_frame(&dec, &ef, t);
         if (out != EYE_OUT_NONE) {
             printf("%s | I (0) eval: EVAL_EYE obs=%s cancel=%d expired=%d t=%llu\n", pre, eye_out_name(out),
-                   dec.away_cancels != cancels ? 1 : 0, dec.away_hold_expiries != expiries ? 1 : 0,
+                   dec.cancels != cancels ? 1 : 0, dec.away_hold_expiries != expiries ? 1 : 0,
                    (unsigned long long)t);
             alert_observation_t obs = {ALERT_OBS_OPEN, t, ALERT_SRC_CAMERA, NULL, NULL};
             switch (out) {
@@ -200,7 +201,7 @@ int main(int argc, char **argv)
         if (out == EYE_OUT_CLOSED) {
             drowsy_eye_closed(&dm, t, dec.away_hold_expiries == expiries);
         } else if (out == EYE_OUT_OPEN || out == EYE_OUT_NO_FACE || out == EYE_OUT_FAULT_GARBLED) {
-            drowsy_eye_opened(&dm, t, dec.away_cancels != cancels);
+            drowsy_eye_opened(&dm, t, dec.cancels != cancels);
         } else if (dec.away_hold_expiries != expiries) {
             drowsy_eye_uncount(&dm);
         }

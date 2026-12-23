@@ -37,6 +37,7 @@ typedef struct {
     float closed_weight; /* weight of a reading during a closure (0.25) */
     float closed_level;  /* (0.92) */
     float at;            /* (0.60) */
+    float sure_at;       /* D-035: from this far on the way from the threshold to the closed eyes nobody doubts a closure (0.60) */
     float thr_min;       /* (0.20) */
     float thr_max;       /* (0.80) */
     float max_hyst;      /* back to OPEN below threshold - hyst: half the way to the open eyes, at most this (0.10) */
@@ -65,6 +66,7 @@ typedef struct {
     uint64_t last_ms;
     float level;             /* how the open eyes read */
     float thr, hyst;
+    float sure;              /* D-035 */
 } eye_auto_t;
 
 bool eye_auto_config_valid(const eye_auto_config_t *config);
