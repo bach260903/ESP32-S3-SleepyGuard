@@ -3,6 +3,7 @@
 # [scenario|-] [config]", for example "125 reports/001-camera/30-d017-copy20-125s.log"; seconds 0 = build only.
 # config = glasses builds build\board-run\sdkconfig.glasses in its own folder build\fw-glasses, so the normal build and
 # the sdkconfig of the repo stay as they are. A scenario that ends in .py is run itself with --port, --seconds, --output.
+# config = "=" leaves the board as it is, no build and no flash: "600 build/board-run/trips.log tools/read_trips.py =".
 # done.flag (or 1 h idle) exits, -Once exits after the queued jobs.
 # A next.flag written while the runner is closed becomes go.flag when it starts.
 # Status lines go to build\board-run\status.txt. ASCII only.
@@ -61,7 +62,8 @@ while ($true) {
   if ($job.Count -ge 2) { $out = $job[1] }
   if ($job.Count -ge 3 -and $job[2] -ne '-') { $scenario = Join-Path $repo $job[2] }
   $config = Join-Path $repo 'sdkconfig'; $own = @()
-  if ($job.Count -ge 4) {
+  $asis = $job.Count -ge 4 -and $job[3] -eq '='
+  if ($job.Count -ge 4 -and -not $asis) {
     $config = Join-Path $root ('sdkconfig.' + $job[3])
     if (-not (Test-Path $config)) { Say "FAILED: missing $config"; continue }
     $own = @('-B', (Join-Path $repo ('build\fw-' + $job[3])), '-D', ('SDKCONFIG=' + ($config -replace '\\', '/')))
@@ -69,21 +71,25 @@ while ($true) {
   $outPath = Join-Path $repo $out
   $base = [System.IO.Path]::ChangeExtension($outPath, $null).TrimEnd('.')
 
-  Say 'BUILD: start'
-  & $py $idfpy @own build 2>&1 | Tee-Object -FilePath "$base-build.txt"
-  if ($LASTEXITCODE -ne 0) { Say "FAILED: build (see $base-build.txt)"; continue }
-  Copy-Item $config "$base-sdkconfig.txt" -Force
-  Say 'BUILD: ok'
+  if (-not $asis) {
+    Say 'BUILD: start'
+    & $py $idfpy @own build 2>&1 | Tee-Object -FilePath "$base-build.txt"
+    if ($LASTEXITCODE -ne 0) { Say "FAILED: build (see $base-build.txt)"; continue }
+    Copy-Item $config "$base-sdkconfig.txt" -Force
+    Say 'BUILD: ok'
+  }
   if ($secs -eq 0) { Say 'BUILD-ONLY: done (seconds = 0, no flash)'; continue }
 
   $ports = [System.IO.Ports.SerialPort]::GetPortNames()
   Say ('PORTS: ' + ($ports -join ','))
   if ($ports -contains 'COM4') { $port = 'COM4' } elseif ($ports.Count -eq 1) { $port = $ports[0] } else { Say 'FAILED: need COM4 or exactly one serial port'; continue }
 
-  Say "FLASH: start on $port"
-  & $py $idfpy @own -p $port flash 2>&1 | Tee-Object -FilePath "$base-flash.txt"
-  if ($LASTEXITCODE -ne 0) { Say 'FAILED: flash (close other serial monitors)'; continue }
-  Say 'FLASH: ok'
+  if (-not $asis) {
+    Say "FLASH: start on $port"
+    & $py $idfpy @own -p $port flash 2>&1 | Tee-Object -FilePath "$base-flash.txt"
+    if ($LASTEXITCODE -ne 0) { Say 'FAILED: flash (close other serial monitors)'; continue }
+    Say 'FLASH: ok'
+  }
 
   if ($scenario -like '*.py') {
     Say "SCRIPT: $($job[2]) to $out"
