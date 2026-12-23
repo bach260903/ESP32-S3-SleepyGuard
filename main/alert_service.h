@@ -24,6 +24,12 @@ void alert_service_request_calibration(void);
 /* True once after a request. */
 bool alert_service_take_calibrate_request(void);
 
+/* Feature 009: true while a PC wants the live numbers (console command LIVE ON, repeated at least every minute;
+ * LIVE OFF ends it at once), so nothing goes on being logged after the page has been closed. */
+bool alert_service_live(void);
+/* The phase of the alert state machine now (for the live numbers). */
+alert_phase_t alert_service_phase(void);
+
 /* Called by the camera supervisor for each valid frame (lets a bench CAMERA RECOVERED be accepted). */
 void alert_service_note_valid_frame(void);
 

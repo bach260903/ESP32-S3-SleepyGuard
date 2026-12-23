@@ -14,7 +14,8 @@ extern "C" {
 
 typedef struct {
     float closed_thr;          /* p(closed) at or above this -> CLOSED (0.80) */
-    float hyst;                /* back to OPEN below closed_thr - hyst (0.10) */
+    float hyst;                /* back to OPEN below closed_thr - hyst (0.10); when it is small (open and closed eyes
+                                * read alike) one open reading may be noise: two in a row end a closure (D-028) */
     uint32_t face_lost_ms;     /* face missing this long -> NO_FACE (2000) */
     uint32_t broken_run_fault; /* consecutive garbled frames -> camera fault FRAME_GARBLED (5) */
     uint32_t broken_clear_ms;  /* clean frames this long after a garbled fault -> recovered (1000) */
@@ -57,6 +58,7 @@ typedef struct {
     uint64_t last_ms;
     uint64_t face_seen_ms;
     bool no_face_sent;
+    uint32_t open_run;        /* D-028: open readings in a row */
     uint32_t broken_run;
     bool garbled_fault;
     bool clean_counting;
@@ -75,6 +77,8 @@ bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr);
 bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst);
 /* p(closed) below this is open. */
 float eye_decision_open_below(const eye_decision_t *d);
+/* How long the running closure has lasted; 0 without one. */
+uint32_t eye_decision_closed_ms(const eye_decision_t *d, uint64_t at_ms);
 const char *eye_out_name(eye_out_t out);
 
 #ifdef __cplusplus

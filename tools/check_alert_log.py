@@ -24,6 +24,7 @@ def parse(path):
             if i >= 0:
                 d = dict(KV.findall(raw[i:]))
                 d["tag"] = tag
+                d["line"] = raw[i:].strip()
                 events.append(d)
                 break
     return events
@@ -46,7 +47,9 @@ def main() -> int:
         print(("PASS " if cond else "FAIL ") + text)
         ok = ok and cond
 
-    sent = [e for e in ev if e["tag"] == "SCENARIO_SENT"]
+    # LIVE and TRIP commands (features 009, 010) answer with numbers, not with a MOCK_INPUT line
+    sent = [e for e in ev if e["tag"] == "SCENARIO_SENT" and
+            not re.search(r"cmd=(LIVE (ON|OFF)|TRIP (LIST|DUMP \d+|ERASE ALL))\s*$", e["line"])]
     mocks = [e for e in ev if e["tag"] == "MOCK_INPUT"]
     print(f"scenario commands sent={len(sent)} mock responses={len(mocks)} "
           f"accepted={sum(m.get('result') == 'accepted' for m in mocks)} "

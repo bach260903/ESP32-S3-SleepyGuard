@@ -1,4 +1,4 @@
-# Feature 008: Mắt đeo kính, phóng to khuôn mặt, và sửa sau đánh giá độc lập (D-027, D-028)
+# Feature 008: Mắt đeo kính, phóng to khuôn mặt, và sửa sau đánh giá độc lập (D-027, D-028, D-030)
 
 **Nhánh:** `feature/008-glasses-eyes` (tách từ `feature/007-boot-button`) · **Ngày:** 2026-12-23
 **Yêu cầu của người dùng:** "mình đang đeo kính nên không biết có thể làm cách nào để cho model mắt tốt hơn với người đeo
@@ -29,6 +29,9 @@ thêm vào"; "bạn hãy làm từ đầu đến cuối, nếu cần đến tôi
   bao giờ có ảnh của người dùng.
 - **FR-006:** Các sửa đổi của D-028: tư thế lái theo chuyến đi, mặt người khác, hiệu chỉnh có giới hạn thời gian, độ trễ
   theo người lái, lỗi camera vĩnh viễn luôn nghe được.
+- **FR-008:** Ngưỡng riêng không cao hơn mắt mở quá 0,30 (D-027): mắt nhắm khi quay đầu đọc thấp hơn lúc hiệu chỉnh.
+- **FR-009:** Quay đầu quá 0,25 so với lúc hiệu chỉnh thì mắt đọc là nhắm được giữ lại tối đa 5 giây như khi rời tư thế lái
+  (D-030).
 - **FR-007:** Lịch đo có nhãn không bắt đọc màn hình trong lúc đo: chỉ đọc ở bước chuẩn bị (3 bíp), lúc đo chỉ nghe bíp.
 
 ## Tiêu chí thành công

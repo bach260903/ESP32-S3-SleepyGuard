@@ -12,6 +12,11 @@ augmentation; both tested on every board run (they never saw one); fine tuning w
 out, tested on that run; then the final model from the better start with all board runs, int8 .espdl.
 The model that is on the board now is scored on the same crops from the p values in its own log.
 
+Crop size: "d" is the rule until now, 0.80 x the eye distance. A turned head shortens the eye distance, so
+the crop shrank to 13 px of the camera picture; "long" takes the longer of the eye distance and the distance
+from the eye line to the mouth line / 1.05 (a tilted head shortens that one). The stored crops cover 1.5 x
+the "d" crop, enough to cut the "long" one out of them, so both rules are tested on the same pictures.
+
 Score on a board run, like the firmware works: mean p of both eyes; threshold = middle of the medians of
 the first open and the first closed step (D-019); balanced accuracy over the later steps. AUC needs no
 threshold. Glancing down is reported but neither trained nor scored: lids nearly cover the eyes.
@@ -53,7 +58,27 @@ def load_public(data_dir):
             "hf": {"x": z["hx"], "y": z["hy"], "split": np.where(h == 0, 1, np.where(h == 1, 2, 0))}}
 
 
-def load_board(folder):
+def longer_crops(x, em, ratio):
+    """the 48 x 48 crops as if the side had been 0.8 * max(d, em / ratio): em in eye distances"""
+    import torch
+    import torch.nn.functional as F
+    k = np.clip(np.where(em > 0, em, 1.0) / ratio, 1.0, MARGIN).astype(np.float32)
+    th = torch.zeros(len(x), 2, 3)
+    th[:, 0, 0] = th[:, 1, 1] = torch.from_numpy(k)
+    grid = F.affine_grid(th, (len(x), 1, BASE, BASE), align_corners=False)
+    y = F.grid_sample(torch.from_numpy(x).float().unsqueeze(1), grid, mode="bilinear", padding_mode="border",
+                      align_corners=False)
+    return y.squeeze(1).round().clamp(0, 255).numpy().astype(np.uint8), k
+
+
+def load_board(folder, crop="d", ratio=1.05, settle=1.5, max_yaw=0.25):
+    """settle: seconds left out at the start of each step, on top of the 1.5 s that the board leaves out itself, for
+    the captures of 2026-12-22. Their steps were read from the screen: with a new pose the person first looked at the
+    text, and closed the eyes (or took the pose) only about 3 s after the beep (p over time in the logs). In the
+    schedule after that ("Trai: nham 1") nothing is read while measuring, and nothing more is left out.
+    A closed step in which both eyes read wide open to the very end was not carried out: left out as well.
+    turned: the head was turned further than max_yaw from the first open step. The firmware holds closures back there
+    (D-030); such crops told open from closed no better than chance with every model so far."""
     runs = {}
     for f in sorted(glob.glob(os.path.join(folder, "*.npz"))):
         z = np.load(f, allow_pickle=False)
@@ -61,9 +86,29 @@ def load_board(folder):
             continue
         steps = z["steps"].tolist()
         skip = np.array([any(s in steps[i].lower() for s in SKIP) if i >= 0 else True for i in z["eye_step"]])
+        wait = 0.0 if any(": nham" in s for s in steps) else settle
+        early = np.zeros(len(skip), bool)
+        for i in sorted(set(z["eye_step"].tolist())):
+            m = z["eye_step"] == i
+            early |= m & (z["eye_t"] < z["eye_t"][m].min() + 1000 * wait)
+            late = m & ~early
+            if late.any() and z["eye_y"][m].all() and np.mean(z["eye_p"][late] < 0.1) > 0.9:
+                log("%s: step '%s' left out, both eyes read open until its end" % (os.path.basename(f), steps[i]))
+                skip = skip | m
+        skip = skip | early
+        turned = np.zeros(len(skip), bool)
+        if "eye_yaw" in z.files:
+            yaw = z["eye_yaw"]
+            first = next(i for i in sorted(set(z["eye_step"].tolist())) if (z["eye_y"][z["eye_step"] == i] == 0).all())
+            turned = ~np.isnan(yaw) & (np.abs(yaw - np.nanmedian(yaw[z["eye_step"] == first])) > max_yaw)
+        x = z["eye_x"]
+        if crop == "long":
+            x, k = longer_crops(x, z["eye_em"], ratio)
+            log("%s: crop side grows on %.0f %% of the pictures, by %.2f there" % (
+                os.path.basename(f), 100 * np.mean(k > 1.02), np.mean(k[k > 1.02]) if (k > 1.02).any() else 1))
         runs[os.path.splitext(os.path.basename(f))[0]] = {
-            "x": z["eye_x"], "y": z["eye_y"].astype(np.int64), "t": z["eye_t"], "part": z["eye_part"],
-            "step": z["eye_step"], "steps": steps, "skip": skip, "p_board": z["eye_p"]}
+            "x": x, "y": z["eye_y"].astype(np.int64), "t": z["eye_t"], "part": z["eye_part"],
+            "step": z["eye_step"], "steps": steps, "skip": skip, "p_board": z["eye_p"], "turned": turned}
     return runs
 
 
@@ -182,20 +227,77 @@ def score_run(run, p):
           for t, ix in sorted(frames.items()) if len(ix) == 2]
     P, Y, S, K = (np.array([f[i] for f in fr]) for i in (1, 2, 3, 4))
     cal = [next(s for s in sorted(set(S.tolist())) if (Y[S == s] == lab).all()) for lab in (0, 1)]
-    mo, mc = float(np.median(P[S == cal[0]])), float(np.median(P[S == cal[1]]))
+    mo, mc = (float(np.median(P[(S == c) & ~K])) for c in cal)
     thr = min(0.8, max(0.2, (mo + mc) / 2))
     use = ~K & (S != cal[0]) & (S != cal[1])
     op, cl = P[use & (Y == 0)], P[use & (Y == 1)]
-    per_step = {run["steps"][s]: [int(Y[S == s][0]), round(float(np.median(P[S == s])), 3),
-                                  round(float(np.mean(P[S == s] >= thr)), 3)] for s in sorted(set(S.tolist()))}
+    kept = lambda s: (S == s) & ~K if ((S == s) & ~K).any() else S == s
+    per_step = {run["steps"][s]: [int(Y[S == s][0]), round(float(np.median(P[kept(s)])), 3),
+                                  round(float(np.mean(P[kept(s)] >= thr)), 3)] for s in sorted(set(S.tolist()))}
     return {"thr": round(thr, 3), "cal_open": round(mo, 3), "cal_closed": round(mc, 3),
             "open_read_closed": round(float(np.mean(op >= thr)), 4), "closed_read_open": round(float(np.mean(cl < thr)), 4),
             "balanced": round(1 - (float(np.mean(op >= thr)) + float(np.mean(cl < thr))) / 2, 4),
             "auc": round(auc(P[use], Y[use]), 4), "frames": int(use.sum()), "steps": per_step}
 
 
+def rule_score(run, p, rise=0.30, ahead=False):
+    """like score_run with the threshold rule of D-027 (middle, at most `rise` above the open eyes):
+    [open read closed, closed read open, balanced accuracy, AUC]. ahead: only frames with the head not turned"""
+    frames = {}
+    for i in np.where(p >= 0)[0]:
+        frames.setdefault(int(run["t"][i]), []).append(i)
+    ix = [v for _, v in sorted(frames.items()) if len(v) == 2]
+    P = np.array([float(np.mean(p[v])) for v in ix])
+    Y, S, K, T = (np.array([run[k][v[0]] for v in ix]) for k in ("y", "step", "skip", "turned"))
+    cal = [next(s for s in sorted(set(S.tolist())) if (Y[S == s] == lab).all()) for lab in (0, 1)]
+    mo, mc = (float(np.median(P[(S == c) & ~K])) for c in cal)
+    thr = min(0.8, max(0.2, min((mo + mc) / 2, mo + rise)))
+    use = ~K & (S != cal[0]) & (S != cal[1]) & (~T if ahead else True)
+    fo, mi = float(np.mean(P[use & (Y == 0)] >= thr)), float(np.mean(P[use & (Y == 1)] < thr))
+    return [round(fo, 3), round(mi, 3), round(1 - (fo + mi) / 2, 3), round(auc(P[use], Y[use]), 3)]
+
+
 def short(r):
     return {k: r[k] for k in ("thr", "balanced", "auc", "open_read_closed", "closed_read_open")}
+
+
+def personal(run, F, L, shrink=1.0):
+    """What a calibration could learn beyond a threshold, from the same two calibration steps (first open, first
+    closed): scores of the later steps as (balanced accuracy at the calibrated threshold, AUC).
+      p         mean p of both eyes: what the firmware does today
+      logit     mean logit of both eyes
+      eye       each eye against its own open/closed middle (glasses hide the two eyes differently)
+      lda       a linear direction on the 64 features of each eye, diagonal covariance, shrunk (few frames)
+      mix25...  (1 - share) * eye + share * lda
+    F: 64 features per crop, L: logit per crop."""
+    frames = {}
+    for i in range(len(L)):
+        frames.setdefault(int(run["t"][i]), {})[int(run["part"][i])] = i
+    fr = [(v[0], v[1]) for t, v in sorted(frames.items()) if 0 in v and 1 in v]
+    A = np.array(fr)
+    Y, S, K = run["y"][A[:, 0]], run["step"][A[:, 0]], run["skip"][A[:, 0]]
+    cal = [next(q for q in sorted(set(S.tolist())) if (Y[S == q] == lab).all()) for lab in (0, 1)]
+    o, c = np.where((S == cal[0]) & ~K)[0], np.where((S == cal[1]) & ~K)[0]
+    use = ~K & (S != cal[0]) & (S != cal[1])
+    sig = 1 / (1 + np.exp(-L))
+    mid = lambda v: (np.median(v[o]) + np.median(v[c])) / 2
+    LE, FE = L[A], F[A]  # frames x 2 eyes (x 64)
+    sep = LE[c].mean(0) - LE[o].mean(0)
+    eye = (LE - (LE[c].mean(0) + LE[o].mean(0)) / 2).sum(1) / max(0.5, float(sep.clip(0).sum()) / 2)
+    z = 0
+    for e in (0, 1):
+        mo, mc = FE[o, e].mean(0), FE[c, e].mean(0)
+        v = (FE[o, e].var(0) * len(o) + FE[c, e].var(0) * len(c)) / (len(o) + len(c))
+        d = (mc - mo) / (v + shrink * v.mean() + 1e-9)
+        z = z + (FE[:, e] - (mo + mc) / 2) @ d / max(1e-9, float(d @ (mc - mo)) / 2) / 2
+    scores = {"p": sig[A].mean(1), "logit": LE.mean(1), "eye": eye, "lda": z}
+    for share in (0.25, 0.5, 0.75):
+        scores["mix%d" % (100 * share)] = (1 - share) * eye + share * z
+    out = {}
+    for k, v in scores.items():
+        op, cl = v[use & (Y == 0)], v[use & (Y == 1)]
+        out[k] = [round(float((np.mean(op < mid(v)) + np.mean(cl >= mid(v))) / 2), 4), round(auc(v[use], Y[use]), 4)]
+    return out
 
 
 # ----------------------------------------------------------------------------- main
@@ -217,6 +319,12 @@ def main():
     ap.add_argument("--ft-steps", type=int, default=250)
     ap.add_argument("--batch", type=int, default=256)
     ap.add_argument("--augs", default="old,g")
+    ap.add_argument("--crops", default="d,long")
+    ap.add_argument("--max-yaw", type=float, default=0.25, help="head turned further than this: see load_board")
+    ap.add_argument("--study", type=int, default=0, help="seeds: compare ways of fine tuning on the unseen runs (g/d), "
+                    "then the final model from the best one with that many seeds, their weights averaged")
+    ap.add_argument("--settle", type=float, default=1.5, help="more seconds to leave out at the start of each step")
+    ap.add_argument("--ratio", type=float, default=1.05, help="eye line to mouth line / eye distance, head straight")
     a = ap.parse_args()
     sys.path.insert(0, a.train_eye)
     import train_eye  # build_model, augment (old)
@@ -224,7 +332,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     torch.set_num_threads(max(1, os.cpu_count() or 1))
     pub = load_public(a.data_dir)
-    runs = load_board(a.board)
+    by_crop = {c: load_board(a.board, c, a.ratio, a.settle, a.max_yaw) for c in a.crops.split(",")}
+    runs = next(iter(by_crop.values()))
     for k, v in runs.items():
         use = ~v["skip"]
         log("board run %s: %d eye crops (closed %d), left out %d" % (k, len(v["y"]), int(v["y"][use].sum()), int(v["skip"].sum())))
@@ -269,9 +378,20 @@ def main():
         x = torch.cat(xb).float().div_(255).unsqueeze(1)
         return (train_eye.augment(x) if aug == "old" else augment_g(x)), torch.cat(yb)
 
+    def features(model, x, bs=1024):
+        model.eval()
+        f, g = [], []
+        with torch.no_grad():
+            for i in range(0, len(x), bs):
+                h = model.pool(model.features(center(x[i:i + bs]))).flatten(1)
+                f.append(h.numpy())
+                g.append(model.head(h).squeeze(1).numpy())
+        return np.concatenate(f), np.concatenate(g)
+
     lossf = torch.nn.BCEWithLogitsLoss()
 
-    def fit(model, epochs, steps, lr, make, val, tag):
+    def fit(model, epochs, steps, lr, make, val, tag, n_pairs=0):
+        """n_pairs: the last so many pictures of a batch are pairs of eyes: loss on the mean of the two outputs too"""
         opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * steps)
         best, state = -1.0, None
@@ -280,7 +400,10 @@ def main():
             t0, tot = time.time(), 0.0
             for _ in range(steps):
                 x, y = make()
-                loss = lossf(model(x).squeeze(1), y * 0.95 + 0.025)
+                z, y = model(x).squeeze(1), y * 0.95 + 0.025
+                loss = lossf(z, y)
+                if n_pairs:
+                    loss = 0.5 * loss + 0.5 * lossf(z[-n_pairs:].view(-1, 2).mean(1), y[-n_pairs:].view(-1, 2)[:, 0])
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -293,6 +416,79 @@ def main():
                 best, state = sc, {k: v.clone() for k, v in model.state_dict().items()}
         model.load_state_dict(state)
         return model
+
+    def export(model, runs):
+        torch.save(model.state_dict(), os.path.join(a.out, "final.pt"))
+        report["final_public_test"] = public_eval(model, 2)
+        report["final_board_seen"] = {k: short(score_run(v, predict(model, v["x"]))) for k, v in runs.items()}
+        log("final: public test", report["final_public_test"], "board (seen in training)", report["final_board_seen"])
+
+        onnx_path = os.path.join(a.out, "eye_state_board.onnx")
+        model.eval()
+        kw = dict(opset_version=13, input_names=["input"], output_names=["logit"], do_constant_folding=True)
+        dummy = torch.zeros(1, 1, NET, NET)
+        try:
+            torch.onnx.export(model, dummy, onnx_path, dynamo=False, **kw)
+        except TypeError:
+            torch.onnx.export(model, dummy, onnx_path, **kw)
+        try:
+            import onnx
+            from onnxsim import simplify
+            m, ok = simplify(onnx.load(onnx_path))
+            if ok:
+                onnx.save(onnx.shape_inference.infer_shapes(m), onnx_path)
+        except Exception as e:
+            log("onnxsim skipped:", e)
+        from esp_ppq import QuantizationSettingFactory
+        from esp_ppq.api import espdl_quantize_onnx
+        from esp_ppq.executor import TorchExecutor
+        rng = np.random.default_rng(0)
+        cal = [v["x"][rng.permutation(np.where(v["split"] == 0)[0])[:384]] for v in pub.values()]
+        cal += [v["x"][rng.permutation(len(v["x"]))[:192]] for v in runs.values()]
+        loader = torch.utils.data.DataLoader(center(np.concatenate(cal)), batch_size=32, shuffle=True)
+        espdl = os.path.join(a.out, "eye_state_board.espdl")
+        graph = espdl_quantize_onnx(
+            onnx_import_file=onnx_path, espdl_export_file=espdl, calib_dataloader=loader, calib_steps=32,
+            input_shape=[1, 1, NET, NET], target="esp32s3", num_of_bits=8, collate_fn=lambda b: b.to("cpu"),
+            setting=QuantizationSettingFactory.espdl_setting(), device="cpu", error_report=True, skip_export=False,
+            export_test_values=False, verbose=0)
+        ex = TorchExecutor(graph=graph, device="cpu")
+
+        def q_logit(x):
+            t = center(x)
+            with torch.no_grad():
+                return np.concatenate([ex(t[i:i + 1])[0].reshape(-1).cpu().numpy() for i in range(len(t))])
+
+        sig = lambda v: 1 / (1 + np.exp(-v))
+        q = {}
+        for k, v in pub.items():
+            i = rng.permutation(np.where(v["split"] == 2)[0])[:1500]
+            p, y = sig(q_logit(v["x"][i])), v["y"][i]
+            q[k] = round(float(np.mean([np.mean((p >= 0.5)[y == c] == c) for c in (0, 1)])), 4)
+        for k, v in runs.items():
+            p = sig(q_logit(v["x"]))
+            q[k] = short(score_run(v, p))
+            q[k]["max_diff_float"] = round(float(np.abs(p - predict(model, v["x"])).max()), 3)
+        report["int8"] = q
+        log("int8:", json.dumps(q))
+
+        mr = pub["mrl"]
+        te = np.where(mr["split"] == 2)[0]
+        pick4 = [i for i in te if mr["y"][i] == 0][:2] + [i for i in te if mr["y"][i] == 1][:2]
+        tq = q_logit(mr["x"][pick4])
+        with open(os.path.join(a.out, "eye_state_board_testvec.h"), "w") as f:
+            f.write("// Generated by train_eye_board.py: 4 MRL test crops (2 open, 2 closed) and the int8 model logit.\n")
+            f.write("#pragma once\n#include <stdint.h>\n#define EYE_TV_N 4\n#define EYE_TV_SIZE %d\n" % NET)
+            f.write("static const int8_t EYE_TV_LABEL[EYE_TV_N] = {%s};\n" % ",".join(str(int(mr["y"][i])) for i in pick4))
+            f.write("static const float EYE_TV_LOGIT[EYE_TV_N] = {%s};\n" % ",".join("%.4ff" % v for v in tq))
+            f.write("static const uint8_t EYE_TV_PIX[EYE_TV_N][EYE_TV_SIZE * EYE_TV_SIZE] = {\n")
+            for t in center(mr["x"][pick4]).numpy():
+                f.write("  {" + ",".join(str(int(round(v * 255))) for v in t.ravel()) + "},\n")
+            f.write("};\n")
+        report["espdl_bytes"] = os.path.getsize(espdl)
+        with open(os.path.join(a.out, "report.json"), "w") as f:
+            json.dump(report, f, indent=1)
+        log("TRAIN_DONE")
 
     # ---------------- public pictures only, tested on the board runs that it never saw
     def pub_val(model):
@@ -312,125 +508,136 @@ def main():
             fit(model, a.epochs, a.steps, 3e-3, lambda: batch(["mrl", "hf"], a.batch, aug), pub_val, "public/" + aug)
             torch.save(model.state_dict(), path)
         r = {"public_test": public_eval(model, 2)}
-        for k, v in runs.items():
-            r[k] = score_run(v, predict(model, v["x"]))
-            log("public/%s on %s: %s" % (aug, k, short(r[k])))
+        for c, rr in by_crop.items():
+            for k, v in rr.items():
+                r["%s|%s" % (c, k)] = score_run(v, predict(model, v["x"]))
+                log("public/%s crop %-4s on %s: %s" % (aug, c, k, short(r["%s|%s" % (c, k)])))
+                r["%s|%s" % (c, k)]["personal"] = personal(v, *features(model, v["x"]))
+                log("   personal calibration:", r["%s|%s" % (c, k)]["personal"])
         log("public/%s public test: %s" % (aug, r["public_test"]))
         report["public_only"][aug] = r
 
     # ---------------- fine tuning: half public, half board crops (as many open as closed)
-    def tune(aug, names, tag):
-        torch.manual_seed(1)
-        random.seed(1)
+    def tune(aug, runs, names, tag, seed=1, ahead=False, pairs=False):
+        """ahead: without the crops of turned heads; pairs: both eyes of a picture together, the loss also on the mean
+        of their two outputs, so that an eye hidden by the frame or a reflection may stay undecided"""
+        torch.manual_seed(seed)
+        random.seed(seed)
         model = train_eye.build_model("v2")
         model.load_state_dict(torch.load(os.path.join(a.out, "public_%s.pt" % aug)))
         pools = []
         for lab in (0, 1):
-            x = np.concatenate([runs[k]["x"][(runs[k]["y"] == lab) & ~runs[k]["skip"]] for k in names])
-            pools.append(torch.from_numpy(x))
+            keep = [(runs[k]["y"] == lab) & ~runs[k]["skip"] & ~(runs[k]["turned"] & ahead) for k in names]
+            pools.append(torch.from_numpy(np.concatenate([runs[k]["x"][m] for k, m in zip(names, keep)])))
+        twos = []
+        for lab in (0, 1):
+            both = []
+            for k in names:
+                r, by = runs[k], {}
+                for i in np.where((r["y"] == lab) & ~r["skip"] & ~(r["turned"] & ahead))[0]:
+                    by.setdefault(int(r["t"][i]), {})[int(r["part"][i])] = i
+                both += [r["x"][[v[0], v[1]]] for v in by.values() if 0 in v and 1 in v]
+            twos.append(torch.from_numpy(np.stack(both)))
 
         def make():
             xp, yp = batch(["mrl", "hf"], a.batch // 2, "g" if aug == "g" else "old")
             q = a.batch // 4
-            xb = torch.cat([p[torch.randint(0, len(p), (q,))] for p in pools]).float().div_(255).unsqueeze(1)
+            if pairs:
+                xb = torch.cat([t[torch.randint(0, len(t), (q // 2,))].flatten(0, 1) for t in twos])
+                xb = xb.float().div_(255).unsqueeze(1)
+            else:
+                xb = torch.cat([p[torch.randint(0, len(p), (q,))] for p in pools]).float().div_(255).unsqueeze(1)
             # real glasses are in the picture already: draw others only now and then, gentler geometry
             xb = augment_g(xb, p_glasses=0.15, strength=0.6)
             return torch.cat([xp, xb]), torch.cat([yp, torch.zeros(q), torch.ones(q)])
 
         # the last epochs of the falling learning rate are taken: no board picture is used for choosing
-        return fit(model, a.ft_epochs, a.ft_steps, 6e-4, make, lambda m: (0.0, ""), tag)
+        n_board = 2 * (a.batch // 4) if pairs else 0
+        return fit(model, a.ft_epochs, a.ft_steps, 6e-4, make, lambda m: (0.0, ""), tag, n_board)
+
+    def soup(models):
+        """one model whose weights are the mean of the given ones (all tuned from the same start): no extra time on
+        the board"""
+        out = train_eye.build_model("v2")
+        sds = [m.state_dict() for m in models]
+        out.load_state_dict({k: (sum(s[k].float() for s in sds) / len(sds)).to(sds[0][k].dtype) for k in sds[0]})
+        return out
+
+    def both_ways(model, x):
+        return (predict(model, x) + predict(model, x[:, :, ::-1].copy())) / 2  # the crop and its mirror image
+
+    if a.study:
+        rr = by_crop["d"]
+        ways = {"as before": {}, "ahead": {"ahead": True}, "ahead+pairs": {"ahead": True, "pairs": True}}
+        report["study"] = {"board now": {k: [rule_score(v, v["p_board"], 9), rule_score(v, v["p_board"], 9, True)]
+                                         for k, v in rr.items()}}
+        log("study, [open read closed, closed read open, balanced, AUC] of all pictures | with the head ahead")
+        for k, v in rr.items():
+            log("  board now       %s %s | %s" % (k, *report["study"]["board now"][k]))
+        for way, kw in ways.items():
+            report["study"][way] = {}
+            for held in rr:
+                ms = [tune("g", rr, [k for k in rr if k != held], "study/%s/%d without %s" % (way, s, held), seed=s, **kw)
+                      for s in range(1, a.study + 1)]
+                ps = [predict(m, rr[held]["x"]) for m in ms]
+                one = soup(ms)
+                tests = {"one model (mean of the scores)": None, "mean of p": np.mean(ps, 0), "mean of the weights": predict(one, rr[held]["x"]),
+                         "mean of the weights, mirrored too": both_ways(one, rr[held]["x"])}
+                res = {}
+                for name, p in tests.items():
+                    f = (lambda ah: [round(float(v), 3) for v in np.mean([rule_score(rr[held], q, ahead=ah) for q in ps], 0)]) \
+                        if p is None else (lambda ah: rule_score(rr[held], p, ahead=ah))
+                    res[name] = [f(False), f(True)]
+                    log("  %-12s %s %-34s %s | %s" % (way, held, name, *res[name]))
+                res["public_test"] = public_eval(one, 2)
+                log("  %-12s %s public %s" % (way, held, res["public_test"]))
+                report["study"][way][held] = res
+        rate = {w: float(np.mean([sum(r["mean of the weights"][1][2:]) for r in v.values()])) for w, v in report["study"].items()
+                if w != "board now"}
+        best = max(rate, key=rate.get)
+        report["study"]["picked"] = best
+        log("study:", {k: round(v / 2, 3) for k, v in rate.items()}, "-> final from", best)
+        model = soup([tune("g", rr, list(rr), "final/%s/%d" % (best, s), seed=s, **ways[best]) for s in range(1, a.study + 1)])
+        export(model, rr)
+        return
 
     preds = {}
     for aug in a.augs.split(","):
-        report["left_out"][aug] = {}
-        for held in runs:
-            others = [k for k in runs if k != held]
-            model = tune(aug, others, "tune/%s without %s" % (aug, held))
-            p = predict(model, runs[held]["x"])
-            preds["%s|%s" % (aug, held)] = p
-            r = score_run(runs[held], p)
-            r["public_test"] = public_eval(model, 2)
-            report["left_out"][aug][held] = r
-            log("tuned/%s, unseen run %s: %s public %s" % (aug, held, short(r), r["public_test"]))
-    np.savez_compressed(os.path.join(a.out, "cv_pred.npz"), **{k.replace("|", "__"): v for k, v in preds.items()})
-    mean = {aug: float(np.mean([r["balanced"] for r in rr.values()])) for aug, rr in report["left_out"].items()}
-    pick = max(mean, key=mean.get)
-    report["picked"] = pick
-    log("mean balanced accuracy on unseen runs:", {k: round(v, 4) for k, v in mean.items()}, "-> final from", pick)
+        for c, rr in by_crop.items():
+            name = "%s/%s" % (aug, c)
+            report["left_out"][name] = {}
+            for held in rr:
+                others = [k for k in rr if k != held]
+                model = tune(aug, rr, others, "tune/%s without %s" % (name, held))
+                p = predict(model, rr[held]["x"])
+                preds["%s__%s__%s" % (aug, c, held)] = p
+                r = score_run(rr[held], p)
+                r["public_test"] = public_eval(model, 2)
+                report["left_out"][name][held] = r
+                log("tuned/%s, unseen run %s: %s public %s" % (name, held, short(r), r["public_test"]))
+                r["personal"] = personal(rr[held], *features(model, rr[held]["x"]))
+                log("   personal calibration:", r["personal"])
+    np.savez_compressed(os.path.join(a.out, "cv_pred.npz"), **preds)
+    mean = {n: (float(np.mean([r["balanced"] for r in rr.values()])), float(np.mean([r["auc"] for r in rr.values()])))
+            for n, rr in report["left_out"].items()}
+    pick = max(mean, key=lambda n: sum(mean[n]))
+    report["picked"], report["mean_unseen"] = pick, mean
+    keys = list(next(iter(next(iter(report["left_out"].values())).values()))["personal"])
+    report["personal_mean"] = {n: {k: [round(float(np.mean([r["personal"][k][j] for r in rr.values()])), 4) for j in (0, 1)]
+                                   for k in keys} for n, rr in report["left_out"].items()}
+    for n, v in report["personal_mean"].items():
+        log("personal calibration, mean of the unseen runs, %s: %s" % (n, v))
+    for n, rr in report["left_out"].items():
+        for k, r in rr.items():
+            log("steps of the unseen run, %s %s: %s" % (n, k, {q[:24]: v for q, v in r["steps"].items()}))
+    log("mean balanced accuracy and AUC on unseen runs:", {k: [round(x, 4) for x in v] for k, v in mean.items()},
+        "-> final from", pick)
 
     # ---------------- final model: every board run
-    model = tune(pick, list(runs), "final/" + pick)
-    torch.save(model.state_dict(), os.path.join(a.out, "final.pt"))
-    report["final_public_test"] = public_eval(model, 2)
-    report["final_board_seen"] = {k: short(score_run(v, predict(model, v["x"]))) for k, v in runs.items()}
-    log("final: public test", report["final_public_test"], "board (seen in training)", report["final_board_seen"])
-
-    onnx_path = os.path.join(a.out, "eye_state_board.onnx")
-    model.eval()
-    kw = dict(opset_version=13, input_names=["input"], output_names=["logit"], do_constant_folding=True)
-    dummy = torch.zeros(1, 1, NET, NET)
-    try:
-        torch.onnx.export(model, dummy, onnx_path, dynamo=False, **kw)
-    except TypeError:
-        torch.onnx.export(model, dummy, onnx_path, **kw)
-    try:
-        import onnx
-        from onnxsim import simplify
-        m, ok = simplify(onnx.load(onnx_path))
-        if ok:
-            onnx.save(onnx.shape_inference.infer_shapes(m), onnx_path)
-    except Exception as e:
-        log("onnxsim skipped:", e)
-    from esp_ppq import QuantizationSettingFactory
-    from esp_ppq.api import espdl_quantize_onnx
-    from esp_ppq.executor import TorchExecutor
-    rng = np.random.default_rng(0)
-    cal = [v["x"][rng.permutation(np.where(v["split"] == 0)[0])[:384]] for v in pub.values()]
-    cal += [v["x"][rng.permutation(len(v["x"]))[:192]] for v in runs.values()]
-    loader = torch.utils.data.DataLoader(center(np.concatenate(cal)), batch_size=32, shuffle=True)
-    espdl = os.path.join(a.out, "eye_state_board.espdl")
-    graph = espdl_quantize_onnx(
-        onnx_import_file=onnx_path, espdl_export_file=espdl, calib_dataloader=loader, calib_steps=32,
-        input_shape=[1, 1, NET, NET], target="esp32s3", num_of_bits=8, collate_fn=lambda b: b.to("cpu"),
-        setting=QuantizationSettingFactory.espdl_setting(), device="cpu", error_report=True, skip_export=False,
-        export_test_values=False, verbose=0)
-    ex = TorchExecutor(graph=graph, device="cpu")
-
-    def q_logit(x):
-        t = center(x)
-        with torch.no_grad():
-            return np.concatenate([ex(t[i:i + 1])[0].reshape(-1).cpu().numpy() for i in range(len(t))])
-
-    sig = lambda v: 1 / (1 + np.exp(-v))
-    q = {}
-    for k, v in pub.items():
-        i = rng.permutation(np.where(v["split"] == 2)[0])[:1500]
-        p, y = sig(q_logit(v["x"][i])), v["y"][i]
-        q[k] = round(float(np.mean([np.mean((p >= 0.5)[y == c] == c) for c in (0, 1)])), 4)
-    for k, v in runs.items():
-        p = sig(q_logit(v["x"]))
-        q[k] = short(score_run(v, p))
-        q[k]["max_diff_float"] = round(float(np.abs(p - predict(model, v["x"])).max()), 3)
-    report["int8"] = q
-    log("int8:", json.dumps(q))
-
-    mr = pub["mrl"]
-    te = np.where(mr["split"] == 2)[0]
-    pick4 = [i for i in te if mr["y"][i] == 0][:2] + [i for i in te if mr["y"][i] == 1][:2]
-    tq = q_logit(mr["x"][pick4])
-    with open(os.path.join(a.out, "eye_state_board_testvec.h"), "w") as f:
-        f.write("// Generated by train_eye_board.py: 4 MRL test crops (2 open, 2 closed) and the int8 model logit.\n")
-        f.write("#pragma once\n#include <stdint.h>\n#define EYE_TV_N 4\n#define EYE_TV_SIZE %d\n" % NET)
-        f.write("static const int8_t EYE_TV_LABEL[EYE_TV_N] = {%s};\n" % ",".join(str(int(mr["y"][i])) for i in pick4))
-        f.write("static const float EYE_TV_LOGIT[EYE_TV_N] = {%s};\n" % ",".join("%.4ff" % v for v in tq))
-        f.write("static const uint8_t EYE_TV_PIX[EYE_TV_N][EYE_TV_SIZE * EYE_TV_SIZE] = {\n")
-        for t in center(mr["x"][pick4]).numpy():
-            f.write("  {" + ",".join(str(int(round(v * 255))) for v in t.ravel()) + "},\n")
-        f.write("};\n")
-    report["espdl_bytes"] = os.path.getsize(espdl)
-    with open(os.path.join(a.out, "report.json"), "w") as f:
-        json.dump(report, f, indent=1)
-    log("TRAIN_DONE")
+    paug, pcrop = pick.split("/")
+    runs = by_crop[pcrop]
+    model = tune(paug, runs, list(runs), "final/" + pick)
+    export(model, runs)
 
 
 if __name__ == "__main__":

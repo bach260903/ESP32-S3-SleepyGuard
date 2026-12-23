@@ -237,6 +237,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   ngưỡng 0,500: 98,1%; ngày có kính (spike), ngưỡng 0,495: ngang ngưỡng 0,80.
 - **Hệ quả:** Thêm FR-014 và SC-008 vào spec 004, và các task T014–T018. Đây là độ chính xác theo khung trên dữ liệu
   hiện có của một người thử; chưa đủ để bảo đảm hiệu quả với nhiều người lái ngoài thực tế (D-012).
+- **Sửa bởi D-025 và D-027:** ngưỡng không cao hơn mắt mở quá 0,30; sau 3 lần hỏng thì lấy ngưỡng từ mắt mở.
 
 ## D-020 – Không tính "nhắm mắt" khi thân đã rời tư thế lái (cúi xem điện thoại)
 - **Trạng thái:** Accepted · 2026-12-16 (người dùng giao chọn phương án tốt nhất)
@@ -292,6 +293,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Hệ quả:** Thêm FR-015 và SC-009 vào spec 004 và các task T019–T023. Bản thử có nhãn chạy ngầm đúng đường quyết
   định của firmware thường (log `EVAL_EYE`, `EVAL_ALERT`) và có thêm bước nhìn điện thoại lâu 12 giây, phải báo
   động. Đây là quy tắc từ một người thử, giả lập trên bàn; phải đo lại ban ngày và trên xe.
+- **Sửa bởi D-028 và D-030:** tư thế lái được cập nhật theo chuyến đi; quay đầu sang bên cũng tính là RỜI TƯ THẾ.
 
 ## D-021 – Đánh giá buồn ngủ theo thống kê trong nhiều phút, khuyên nghỉ theo bậc
 - **Trạng thái:** Accepted · 2026-12-19 (người dùng giao "làm mọi thứ, áp dụng góp ý của người đi trước")
@@ -408,7 +410,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Quyết định:**
   - Sau 3 lần hỏng: ngưỡng = mức 90 % của p trong bước mở mắt + 0,15, kẹp trong [0,25; 0,80]. Lấy lần thử có mắt mở êm
     nhất (trung vị thấp nhất). Dùng mức 90 % chứ không dùng trung vị để người có mắt mở hay nhảy (kính loá, nói chuyện)
-    được ngưỡng cao hơn. Không lần nào đủ khung mắt mở thì vẫn 0,80.
+    được ngưỡng cao hơn. Không lần nào đủ khung mắt mở thì dùng ngưỡng mặc định (0,80; từ D-027 là 0,50).
   - Trung vị mắt mở trên 0,35 thì lần hiệu chỉnh đó hỏng (`open_high`).
   - Vẫn phát 1 bíp dài: người lái nên khởi động lại để hiệu chỉnh đủ hai trạng thái.
 - **Chạy lại 7 log có nhãn, giả sử hiệu chỉnh hỏng** (một người, đa số có kính; số bước nhắm bắt được / số bước mắt mở bị
@@ -432,6 +434,39 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Sửa bởi D-028 (2026-12-23):** báo động đang kêu im ngay khi nhấn (ACK), và được kết thúc ở tiếng bíp hiệu chỉnh đầu
   tiên; tới lúc đó và giữa các lần thử, ngưỡng cũ vẫn canh.
 
+## D-027 – Mô hình mắt v4 cho người đeo kính; ngưỡng không cao hơn mắt mở quá 0,30
+- **Trạng thái:** Accepted · 2026-12-23 (người dùng: "làm thứ tự 1 2 đi, 3 4 không cần"; số liệu và lựa chọn làm trong đêm,
+  người dùng xem lại sau); sửa D-004, D-019, D-025
+- **Bối cảnh:** Hai lượt chụp có nhãn của người dùng (đeo kính, buổi tối, 1.446 ô mắt) cho thấy mô hình v2 đọc mắt mở thành
+  nhắm ở 42–47 % số khung khi quay, ngửa, cúi đầu hoặc nói chuyện, dù nhìn thẳng thì tốt.
+- **Quyết định:**
+  - **Mô hình v4**: cùng mạng, cùng tốc độ với v2, học lại hai bước: ảnh công khai có vẽ thêm gọng kính, loá và đầu quay; rồi
+    học tiếp với ô mắt của chính camera này. Bản v2 vẫn nằm trong `components/face_eye/models/` để quay lại khi cần.
+  - **Ngưỡng** = trung điểm giữa mắt mở và mắt nhắm như D-019, **nhưng không cao hơn mắt mở quá 0,30** (`CALIB_MAX_RISE`).
+    Lúc hiệu chỉnh ai cũng nhìn thẳng nên mắt nhắm đọc 0,95; khi quay đầu mắt nhắm chỉ đọc 0,4–0,6, trung điểm sẽ bỏ sót.
+  - Ngưỡng mặc định, chỉ dùng khi không đo được cả mắt mở, là 0,50 thay cho 0,80: với kính, 0,80 bỏ sót 6 trên 10 khung mắt
+    nhắm.
+  - Giữ cách cắt ô mắt cũ. Cách cắt đi theo chiều cao khuôn mặt (`FACE_EYE_CROP_MAX_GROW`) không tốt hơn trên lượt chưa thấy.
+  - Phóng to khuôn mặt bằng cảm biến (`BRINGUP_FACE_ZOOM`) đã chạy đúng trên board nhưng **vẫn tắt** tới khi đo với người
+    thật cho thấy tốt hơn.
+- **Đo trên lượt chụp mà mô hình chưa thấy** (học với lượt này, thử trên lượt kia; mắt mở đọc nhầm / mắt nhắm đọc nhầm, tính
+  theo khung):
+
+  | | Lượt 1 | Lượt 3 | Cả chuỗi quyết định² |
+  |---|---|---|---|
+  | v2, ngưỡng cũ (đang dùng tới hôm nay) | 42 % / 14 % | 47 % / 23 % | báo nhầm 5/26 bước mắt mở, bắt được 7/15 bước nhắm |
+  | **v4¹, ngưỡng mới** | **21 % / 10 %** | **36 % / 17 %** | báo nhầm **2/26**, bắt được 7/15 |
+
+  ¹ Mô hình cùng công thức, bỏ lượt đang thử ra khỏi phần học. ² Chạy lại bằng mã thật trên PC; bước nhắm chỉ dài 4 giây nên
+  bước nào có người rời tư thế lái (được giữ lại tối đa 5 giây) không kịp kêu.
+- **Ảnh công khai:** ngang v2 trên ảnh thường (99,7 % số mắt; mặt có kính khoảng 98 %, v2 khoảng 99 %). Kém hơn khoảng 3
+  điểm trên ảnh **hồng ngoại** của người khác (MRL); camera này không chụp hồng ngoại nên chấp nhận, nhưng **nếu sau này
+  dùng camera hồng ngoại thì phải học lại**.
+- **Đã thử, không dùng:** nối hai khung hay làm mượt p (báo nhầm tăng gấp đôi), chỉnh riêng theo người bằng 64 đặc trưng
+  (không đều), ghép hai mô hình (không hơn), bỏ qua mắt ở xa khi quay đầu (không hơn).
+- **Rủi ro còn lại:** hai lượt chụp của một người, cùng một cặp kính, cùng buổi tối. Người khác hoặc ban ngày phải đo lại.
+  Khi đầu quay nhiều thì mọi mô hình đã thử đều đoán gần như ngẫu nhiên (xem D-030).
+
 ## D-028 – Sửa sau đánh giá độc lập: những tình huống người lái ngủ mà máy không báo
 - **Trạng thái:** Accepted · 2026-12-23 (làm trong đêm theo yêu cầu "làm từ đầu đến cuối"; người dùng xem lại sau); sửa
   D-019, D-020, D-026
@@ -440,19 +475,22 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   chuyến đi bị coi là RỜI TƯ THẾ: 40 lần nhắm mắt 5 giây trong 20 phút không kêu lần nào.
 - **Quyết định:**
   - **Tư thế lái đi theo chuyến đi** (`posture_model` trong `components/posture_gate`): tư thế được giữ 30 giây mà ít nhất
-    80 % số khung đọc là mắt mở thì cũng là tư thế lái. Nhớ tư thế lúc hiệu chỉnh và hai tư thế mới nhất; chỉ RỜI TƯ THẾ
-    khi rời tất cả. Liếc gương dưới 3 giây không làm đếm lại. Cúi xem điện thoại không được học vì mắt cụp xuống đọc là
-    nhắm.
-  - **Mặt người khác:** mặt cách mọi tư thế đã biết quá 3 lần khoảng cách hai mắt (khoảng 19 cm), hoặc nhỏ hơn một nửa,
-    thì mắt của người đó không được dùng: hành khách mở mắt không tắt được báo động của người lái đã đổ người ra khỏi
-    khung hình, hành khách ngủ không gây báo động. Nếu 20 giây liền chỉ thấy mặt ở chỗ lạ thì coi như camera đã bị dịch
-    và đọc mắt bình thường, không giữ lại.
+    một nửa số khung đọc là mắt mở thì cũng là tư thế lái. Nhớ tư thế lúc hiệu chỉnh và hai tư thế mới nhất; chỉ RỜI TƯ THẾ
+    khi rời tất cả. Liếc gương dưới 3 giây không làm đếm lại. Cúi xem điện thoại không được học: khi đó mắt chỉ đọc là mở ở
+    9–20 % số khung, còn người lái rất buồn ngủ vẫn trên 60 %. Người ngồi không yên, không giữ tư thế nào đủ lâu: sau 30
+    giây ở ngoài mọi tư thế đã biết mà mắt vẫn mở quá nửa thời gian thì cũng được canh bình thường.
+  - **Mặt người khác:** mặt lệch **sang bên** quá 3 lần khoảng cách hai mắt (khoảng 19 cm) so với mọi tư thế đã biết, hoặc
+    nhỏ hơn một nửa, thì coi như không có mặt: hành khách ngủ không gây báo động, và người lái rời ghế vẫn là rời ghế.
+    Riêng khi mắt người lái đã nhắm quá 0,75 giây lúc rời khung hình thì báo động được giữ, hành khách mở mắt không tắt
+    được. Mặt tụt thẳng xuống dưới luôn là người lái (gục xuống). Nếu 20 giây liền chỉ thấy mặt ở chỗ lạ thì coi như
+    camera đã bị dịch và đọc mắt bình thường.
   - **Báo động mắt chỉ nghỉ khi đang đo:** hiệu chỉnh lại (giữ nút) thì ngưỡng cũ vẫn canh cho tới tiếng bíp đầu tiên, và
     canh cả giữa hai lần thử. Không bắt đầu được trong 20 giây (mặt chập chờn, không có ai) thì bỏ, giữ ngưỡng cũ và phát
     1 bíp dài. Lần hiệu chỉnh đầu tiên mà thấy mặt chập chờn quá 20 giây thì canh bằng ngưỡng mặc định, không chờ mãi.
     Mất khung lẻ dưới 0,4 giây không làm đếm lại; cần ít nhất 12 khung mở và 5 khung nhắm (trước là 20 và 8).
   - **Độ trễ theo người lái:** mắt được coi là mở lại khi p xuống dưới ngưỡng − min(0,10; nửa khoảng cách tới mức mắt
-    mở). Trước đây khi mắt mở 0,30 và nhắm 0,46, một cái chớp mắt làm máy kẹt ở trạng thái nhắm.
+    mở). Trước đây khi mắt mở 0,30 và nhắm 0,46, một cái chớp mắt làm máy kẹt ở trạng thái nhắm. Khi hai mức gần nhau như
+    vậy, cần **hai** khung mở liên tiếp mới tính là mở lại, để một khung đọc nhầm không cắt ngang lần nhắm.
   - **Lỗi camera vĩnh viễn luôn phải nghe được:** đã nhấn nút tắt tiếng một lỗi ngắn, sau đó camera hỏng hẳn
     (`RECOVERY_EXHAUSTED`, `WORKER_STOP_TIMEOUT`) thì còi kêu lại. Nhấn lần nữa mới im.
   - Giữ nút trong lúc lỗi camera không còn gây một lượt hiệu chỉnh bất ngờ khi camera chạy lại.
@@ -462,11 +500,46 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Đã kiểm tra:** mỗi điểm có bài kiểm tra chạy mã thật của `detect_service.c`: 21 chỗ hỏng trên bản cũ, xanh trên bản
   mới (ASan/UBSan); cố tình cài lỗi vào mã thì bài kiểm tra đều bắt được. Chạy lại 9 log có nhãn với cùng ngưỡng: số lần
   bắt được và báo nhầm giống hệt bản cũ (32/41 và 20/85), tức là không đổi cách xử lý những gì đã đo.
+- **Lượt đánh giá thứ hai (01:09)** xác nhận 14 điểm đã sửa và tìm thêm 5 chỗ, đều đã sửa ngay ở trên: tài xế ngồi thấp
+  xuống mà rất buồn ngủ thì không đủ 80 % mắt mở để học tư thế, 240 lần nhắm 4 giây trong 1 giờ không kêu (nay kêu 238);
+  người gục thẳng xuống bị coi là người khác (nay kêu sau 6,5 giây như trước); hành khách trong hình kéo dài báo động giả
+  tới 14 giây (nay 1,4 giây); hai mức gần nhau mà nhiễu thì báo động trễ tới 25 giây (nay khoảng 2 giây); bản phóng to không
+  đọc mắt khi mặt chỉ thấy 3 trên 7 khung. Đánh giá viên mô phỏng 98 giờ lái ngẫu nhiên: mọi lần nhắm quá 7 giây đều kêu
+  trong 6,5 giây, trừ một lần trong lúc đang hiệu chỉnh.
 - **Rủi ro còn lại:**
   - Trong 30 giây đầu ở tư thế mới, lần nhắm vẫn bị giữ lại tối đa 5 giây như D-020.
+  - Giữ nút hiệu chỉnh rồi ngủ ngay: báo động kêu giữa các lần thử nhưng bị tiếng bíp của lần thử sau cắt, tới khoảng 32
+    giây mới kêu liên tục. Chấp nhận, vì hiệu chỉnh chỉ làm khi xe đỗ.
+  - Rời xe mà hành khách ở lại ngủ: sau 20 giây máy đọc mắt hành khách và có thể kêu.
   - Tư thế mới mà mắt mở đọc cao hơn ngưỡng (đầu quay nhiều, kính loá) thì không được học.
   - Người lái đổ người ra khỏi khung hình khi không có ai khác trong hình: vẫn chỉ có 2 nhóm bíp của D-018/D-023. Cần
     người dùng quyết định.
+
+## D-029 – Xem số liệu trực tiếp trên máy tính qua cáp USB
+- **Trạng thái:** Accepted · 2026-12-23 (người dùng: "xem có gì hay ho thì thêm vào"); không trái D-009
+- **Bối cảnh:** Muốn biết máy đang "nghĩ" gì phải đọc log chữ. Khi đặt camera hoặc đeo kính mới, không có cách nào biết ngay
+  máy đọc mắt có rõ không.
+- **Quyết định:**
+  - Trang `tools/xem_truc_tiep.html`, mở bằng Chrome hoặc Edge trên máy đang cắm board: gương với mắt và miệng vẽ theo số
+    máy đọc được, biển trạng thái, độ nhắm mắt trong 60 giây, đánh giá đọc mắt rõ hay không, chỗ ngồi, số liệu chuyến đi.
+    Trang chạy ngay trên máy, không cần mạng, không gửi gì đi.
+  - Board chỉ gửi **số** qua cáp USB, khoảng 10 lần mỗi giây, và chỉ khi trang hỏi (`LIVE ON`, tự hết sau 60 giây nếu không
+    hỏi lại). Không có ảnh, không có gì được lưu. Có trong bản thường vì không khác gì log số đang có.
+  - Không ai đọc cổng USB thì việc canh không chậm lại: driver bỏ dòng chữ sau tối đa 50 ms.
+- **Chưa làm:** trang cho điện thoại qua Wi-Fi. Constitution V cấm gửi dữ liệu ra ngoài thiết bị; cần người dùng quyết định.
+
+## D-030 – Quay đầu (nhìn gương, nhìn sang đường) thì chờ như khi rời tư thế lái
+- **Trạng thái:** Accepted · 2026-12-23 (làm trong đêm, người dùng xem lại sau); mở rộng D-020
+- **Bối cảnh:** Trong hai lượt chụp của D-027, khi đầu quay nhiều thì mắt mở và mắt nhắm sau kính cho số gần như nhau ở mọi mô
+  hình (AUC 0,45–0,61; 0,50 là đoán mò). Nhìn gương quá 1,5 giây sẽ báo nhầm. Phần lớn đã được D-020 giữ lại vì mặt lệch sang
+  bên, nhưng có bước quay phải mà mặt không lệch đủ.
+- **Quyết định:** đo hướng đầu bằng vị trí mũi so với hai mắt (`yaw`). Lệch quá 0,25 so với lúc hiệu chỉnh thì tính là RỜI TƯ
+  THẾ: mắt đọc là nhắm được giữ lại tối đa 5 giây rồi mới tính. Đo được: nhìn thẳng thì 9/10 số khung lệch dưới 0,13, quay đầu
+  lệch 0,35–0,57. Các luật khác giữ nguyên: đầu gục hoặc nghiêng vẫn là dấu hiệu ngủ gật; mắt đã nhắm quá 0,7 giây rồi đầu mới
+  quay thì vẫn kêu sau 1,5 giây; ngồi lâu theo hướng khác với mắt mở thì hướng đó cũng thành tư thế lái (D-028).
+- **Đo lại 9 log có nhãn:** số lần nhắm bắt được không đổi (32/41), thời gian báo nhầm 19,4 → 19,0 giây. Lợi ích nhỏ trên log,
+  vì các bước quay đầu trong log chỉ dài 4 giây.
+- **Rủi ro còn lại:** ngủ đúng lúc đầu đang quay sang bên thì báo động đến sau 6,5 giây thay vì 1,5 giây.
 
 ---
 
@@ -477,6 +550,10 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - ~~Mô hình nhận diện mắt nào đạt FPS và độ chính xác chấp nhận được? (D-004)~~ Đã chốt 2026-12-14.
 - Tỷ lệ báo nhầm chấp nhận được mỗi giờ? X = 1,5 s đã chốt cho phiên bản 1 (D-005).
 - Mạch đệm và loại còi lớn cho bản dùng trong xe (D-013).
+- Người lái đổ người ra khỏi khung hình khi trong xe không còn ai khác: kêu tới khi có người (an toàn hơn, nhưng rời ghế ngay
+  sau một cái chớp mắt cũng sẽ kêu lâu) hay giữ 2 nhóm bíp như D-018/D-023?
+- Có cho xem trạng thái trên điện thoại qua Wi-Fi không (chỉ số, trong xe, không ra Internet)? Phải sửa Constitution V (D-029).
+- Có bật phóng to khuôn mặt bằng cảm biến không? Chờ hai lượt `poses_eval.txt` với người đeo kính (D-027).
 - ~~Mẫu bíp khi lỗi camera cho thiết bị hoàn chỉnh? (D-007)~~ Đã chốt 2026-12-14.
 
 ## D-016 – Ngoại lệ D-009: lấy ảnh vùng mắt để gỡ lỗi (tạm thời)

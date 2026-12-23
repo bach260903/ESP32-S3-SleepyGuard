@@ -3,7 +3,8 @@
 
 /* Feature 004, D-019: per-driver eye threshold from a two-state calibration at start-up.
  * Face steady -> cue OPEN (1 long beep, eyes open 5 s) -> cue CLOSE (2 beeps, eyes closed) -> cue DONE
- * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, clamped.
+ * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, but not more
+ * than max_rise above median_open (D-027), clamped.
  * A failed attempt (too few frames, open eyes read as closed, too little separation) plays cue FAIL and
  * starts again. After max_attempts (D-025) the threshold comes from the open eyes alone: the 90 % point of
  * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default.
@@ -35,17 +36,20 @@ typedef struct {
     float min_separation;       /* median_closed - median_open needed (0.15) */
     float thr_min;              /* (0.20) */
     float thr_max;              /* (0.80) */
-    float default_thr;          /* used after max_attempts failures (0.80) */
+    float default_thr;          /* used after max_attempts failures without any usable open phase (0.50, D-027) */
     uint32_t max_attempts;      /* (3) */
     uint32_t retry_pause_ms;    /* after a FAIL cue, before waiting for a steady face again (2000) */
     uint32_t grace_ms;          /* after the DONE (or final FAIL) cue, before monitoring (1000) */
     float max_open;             /* D-025: open median above this: the attempt fails, open_high (0.35) */
     float fallback_margin;      /* D-025: threshold after giving up = open 90 % point + this; 0 = default_thr (0.15) */
-    float fallback_min;         /* D-025: that threshold is at least this, at most default_thr (0.25) */
+    float fallback_min;         /* D-025: that threshold is at least this, at most thr_max (0.25) */
     uint32_t steady_gap_ms;     /* unreadable frames up to this long do not restart the steady time (400) */
     uint32_t wait_ms;           /* D-028: waiting for steady eyes ends after this (20000) */
     float max_hyst;             /* D-028: hysteresis for the eye decision, smaller when open eyes are close to
                                  * the threshold: the way back to OPEN stays above them (0.10) */
+    float max_rise;             /* D-027: the threshold is at most this far above the open eyes. The driver looks
+                                 * straight ahead in the calibration; closed eyes of a turned or tilted head read
+                                 * lower than there (0.4 to 0.6 behind glasses, against 0.95) (0.30) */
 } eye_calib_config_t;
 
 typedef enum {

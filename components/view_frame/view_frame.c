@@ -5,6 +5,7 @@
 
 #define VIEW_MIN_MOVE_PX 8.0f /* wide px: a smaller correction is not worth the dropped pictures */
 #define VIEW_MAX_MISSES 2U
+#define VIEW_FORGET_MS 2000U /* no face this long: the next one is a new one (EYE_FACE_LOST_MS) */
 #define VIEW_CLOSE_HYST 1.15f /* a near view is left only when the face is clearly close enough without it */
 
 static const view_t WIDE = {0.0f, 0.0f, 1.0f};
@@ -129,7 +130,7 @@ static view_step_t wide_step(view_state_t *s, bool face, float x, float y, float
     if (s->resting) return keep(s, true);
     if (!face) {
         if (at_ms - s->face_ms > c->gap_ms) s->steady = false; /* one missed picture is no new face */
-        if (at_ms - s->face_ms > c->lost_ms) s->waiting = false;
+        if (at_ms - s->face_ms > VIEW_FORGET_MS) s->waiting = false;
         return keep(s, true);
     }
     s->face_ms = at_ms;

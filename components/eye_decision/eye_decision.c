@@ -2,6 +2,7 @@
 #include "eye_decision.h"
 
 #define EYE_HOLD_FORGET_MS 60000U /* D-020: a hold is forgotten after the face has been gone this long */
+#define EYE_FULL_HYST 0.075f      /* D-028: below this one open reading does not end a closure */
 
 #include <stddef.h>
 
@@ -29,6 +30,7 @@ void eye_decision_init(eye_decision_t *d, const eye_decision_config_t *config, u
     d->last_ms = now_ms;
     d->face_seen_ms = now_ms;
     d->no_face_sent = false;
+    d->open_run = 0U;
     d->broken_run = 0U;
     d->garbled_fault = false;
     d->clean_counting = false;
@@ -187,20 +189,35 @@ eye_out_t eye_decision_frame(eye_decision_t *d, const eye_frame_t *frame, uint64
         if (hold_expired(d, at_ms)) return hold_to_closed(d, at_ms);
         return EYE_OUT_NONE; /* face but eyes unreadable: hold the last state */
     }
+    /* D-028: with a small hysteresis the first open reading of a closure or a hold is taken as "no news" (a value
+     * inside the band); the second one in a row is open */
+    const float open_below = eye_decision_open_below(d);
+    float p = frame->p_closed;
+    d->open_run = p < open_below ? d->open_run + 1U : 0U;
+    if (d->open_run == 1U && d->config.hyst < EYE_FULL_HYST && (d->eye == EYE_STATE_CLOSED || d->holding)) {
+        p = open_below;
+    }
     if (d->config.away_cancel_ms > 0U) {
-        if (frame->p_closed < d->config.closed_thr - d->config.hyst) {
+        if (p < open_below) {
             d->holding = false; /* an open reading ends a hold, in any posture */
         } else if (hold_expired(d, at_ms)) {
             return hold_to_closed(d, at_ms);
         }
-        if (frame->away) return away_frame(d, frame->p_closed, at_ms);
+        if (frame->away) return away_frame(d, p, at_ms);
     }
-    return eye_change(d, frame->p_closed, at_ms);
+    return eye_change(d, p, at_ms);
 }
 
 float eye_decision_open_below(const eye_decision_t *d)
 {
     return d->config.closed_thr - d->config.hyst;
+}
+
+uint32_t eye_decision_closed_ms(const eye_decision_t *d, uint64_t at_ms)
+{
+    if (d->eye != EYE_STATE_CLOSED || at_ms <= d->closed_since_ms) return 0U;
+    const uint64_t ms = at_ms - d->closed_since_ms;
+    return ms < UINT32_MAX ? (uint32_t)ms : UINT32_MAX;
 }
 
 bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)

@@ -15,8 +15,8 @@ static int s_fail = 0;
     } while (0)
 
 static const eye_calib_config_t CFG = {
-    1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.80f, 3U, 2000U, 1000U,
-    0.35f, 0.15f, 0.25f, 400U, 20000U, 0.10f,
+    1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.50f, 3U, 2000U, 1000U,
+    0.35f, 0.15f, 0.25f, 400U, 20000U, 0.10f, 0.30f,
 };
 
 #define FRAME_MS 60U /* about 17 fps */
@@ -62,7 +62,7 @@ static void test_config(void)
     CHECK(!eye_calib_config_valid(&bad), "no attempts");
     bad = CFG;
     bad.fallback_min = 0.9f;
-    CHECK(!eye_calib_config_valid(&bad), "fallback above the default threshold");
+    CHECK(!eye_calib_config_valid(&bad), "fallback above the largest threshold");
     bad = CFG;
     bad.max_open = 0.0f;
     CHECK(!eye_calib_config_valid(&bad), "max_open 0");
@@ -101,8 +101,16 @@ static void test_medians_and_clamp(void)
     eye_calib_t c;
     uint64_t t = 0;
     eye_calib_init(&c, &CFG, 0);
-    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
-          "no glasses: 0.50");
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.30f) < 1e-6f,
+          "far apart: 0.30 above the open eyes, not the middle (D-027)");
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    CHECK(attempt(&c, &t, 0.20f, 0.70f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.45f) < 1e-6f,
+          "closer: the middle");
+    eye_calib_init(&c, &CFG, 0);
+    t = 0;
+    CHECK(attempt(&c, &t, 0.10f, 0.90f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.40f) < 1e-6f,
+          "open 0.10: 0.40");
     eye_calib_init(&c, &CFG, 0);
     t = 0;
     CHECK(attempt(&c, &t, 0.0f, 0.30f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.20f) < 1e-6f,
@@ -173,7 +181,7 @@ static void test_give_up(void)
     eye_calib_restart(&c, false, at + 100U);
     CHECK(c.phase == CALIB_WAIT_FACE && c.attempt == 0U && !c.used_default && !eye_calib_done(&c), "restart");
     t = at + 200U;
-    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.5f) < 1e-6f,
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.30f) < 1e-6f,
           "restart calibrates again");
 }
 
@@ -215,11 +223,11 @@ static void test_fallback(void)
     (void)noisy_open(&c, &t, 0.20f, 0.60f, 4U);
     (void)noisy_open(&c, &t, 0.25f, 0.70f, 4U);
     CHECK(c.used_fallback && fabsf(c.threshold - 0.45f) < 1e-6f, "from attempt 1: 0.30 + 0.15");
-    /* never above the default */
+    /* never above the largest threshold */
     eye_calib_init(&c, &CFG, 0);
     t = 0;
     for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.30f, 0.95f, 3U);
-    CHECK(c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "capped at the default 0.80");
+    CHECK(c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "very noisy open eyes: capped at 0.80");
     /* no readable open phase at all, or the fallback switched off: the default */
     eye_calib_init(&c, &CFG, 0);
     t = 0;
@@ -231,13 +239,13 @@ static void test_fallback(void)
         (void)feed(&c, at + FRAME_MS, at + 4000U, true, 0.9f, &at);
         t = at + FRAME_MS;
     }
-    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "no open frames: 0.80");
+    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.50f) < 1e-6f, "no open frames: 0.50");
     eye_calib_config_t off = CFG;
     off.fallback_margin = 0.0f;
     eye_calib_init(&c, &off, 0);
     t = 0;
     for (int i = 0; i < 3; i++) (void)noisy_open(&c, &t, 0.05f, 0.05f, 0U);
-    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.80f) < 1e-6f, "margin 0: 0.80");
+    CHECK(c.used_default && !c.used_fallback && fabsf(c.threshold - 0.50f) < 1e-6f, "margin 0: 0.50");
     /* a restart forgets the open eyes of the driver before */
     eye_calib_restart(&c, false, t);
     CHECK(!c.have_open && !c.used_fallback, "restart clears the fallback");
@@ -260,8 +268,8 @@ static void test_posture_baseline(void)
 {
     eye_calib_t c;
     eye_calib_init(&c, &CFG, 0);
-    const posture_t far_away = {60.0f, 10.0f, 10.0f, 2.0f, 45.0f};
-    const posture_t sit = {27.0f, 177.0f, 67.0f, 0.46f, 1.0f};
+    const posture_t far_away = {60.0f, 10.0f, 10.0f, 2.0f, 45.0f, 0.5f};
+    const posture_t sit = {27.0f, 177.0f, 67.0f, 0.46f, 1.0f, 0.1f};
     eye_calib_posture(&c, &sit, 500);
     CHECK(c.n_pose == 0U, "no posture samples while waiting for a face");
     uint64_t at = 0;
@@ -284,7 +292,8 @@ static void test_posture_baseline(void)
     CHECK(c.n_pose == kept, "no posture samples in the closed phase");
     CHECK(!c.posture.valid, "no baseline before the attempt finishes");
     CHECK(feed(&c, at + 5000U + FRAME_MS, at + 9000U, true, 0.95f, NULL) == CALIB_EV_CUE_DONE, "DONE");
-    CHECK(c.posture.valid && c.posture.base.d == 27.0f && c.posture.base.cx == 177.0f, "baseline medians d, cx");
+    CHECK(c.posture.valid && c.posture.base.d == 27.0f && c.posture.base.cx == 177.0f && c.posture.base.yaw == 0.1f,
+          "baseline medians d, cx, yaw");
     CHECK(c.posture.base.cy >= 67.0f && c.posture.base.cy <= 69.0f && fabsf(c.posture.base.pitch - 0.46f) < 1e-6f,
           "baseline medians cy, pitch");
     /* the closed phase can fail and the open-phase posture still makes a baseline */
@@ -347,6 +356,9 @@ static void test_waiting_ends(void)
     bad = CFG;
     bad.max_hyst = 0.2f;
     CHECK(!eye_calib_config_valid(&bad), "hysteresis as large as the lowest threshold");
+    bad = CFG;
+    bad.max_rise = 0.05f;
+    CHECK(!eye_calib_config_valid(&bad), "threshold closer to the open eyes than the smallest separation allows");
 
     eye_calib_t c;
     uint64_t at = 0;
@@ -357,7 +369,7 @@ static void test_waiting_ends(void)
     eye_calib_init(&c, &CFG, 0);
     CHECK(flicker(&c, 0, 19900, 300U, 600U, 0.05f, &at) == CALIB_EV_NONE, "unsteady: waits");
     CHECK(flicker(&c, 19980, 3000, 300U, 600U, 0.05f, &at) == CALIB_EV_DEFAULT && c.used_default && !c.used_fallback &&
-              c.threshold == 0.80f && strcmp(c.fail_reason, "unsteady") == 0,
+              c.threshold == 0.50f && strcmp(c.fail_reason, "unsteady") == 0,
           "but not for ever: default threshold");
     CHECK(feed(&c, at + FRAME_MS, at + 1500U, true, 0.05f, &at) == CALIB_EV_MONITOR && eye_calib_done(&c), "and monitoring starts");
     /* nobody there: no limit; the time starts with the first face */

@@ -1,0 +1,12 @@
+# Feature 009 bench (silent build, nobody needed): the live numbers for tools/xem_truc_tiep.html, D-029.
+# Seconds after ALERT_READY. Lines expected from 5 to 20 s and from 30 to 90 s (60 s after the last LIVE ON), none else.
+# Run for 110 s.
+5 LIVE ON
+8 EYE CLOSED
+12 EYE OPEN
+20 LIVE OFF
+30 LIVE ON
+40 LIVE SOMETHING
+50 EYE CLOSED
+54 ALERT ACK
+56 EYE OPEN

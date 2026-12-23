@@ -54,18 +54,29 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
                                          → thống kê nhiều phút: tỉ lệ nhắm mắt, chớp dài, ngáp, giờ lái → lời khuyên nghỉ
 ```
 
-- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh (D-019, D-025).
-- **Cúi xem điện thoại** làm mắt trông như nhắm, nên khi cả người rời tư thế lái, máy chờ thêm tối đa 5 giây rồi mới tính
-  (D-020). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
+- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh (D-019, D-025, D-027).
+- **Cúi xem điện thoại, nhìn gương** làm mắt trông như nhắm, nên khi cả người rời tư thế lái hoặc đầu quay sang bên, máy chờ
+  thêm tối đa 5 giây rồi mới tính (D-020, D-030). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
+- **Người ngồi bên cạnh** không gây báo động và cũng không tắt được báo động của bạn (D-028).
 - **Buồn ngủ dần** được so với chính bạn lúc đầu chuyến đi, không so với người khác (D-021).
 
 ## Giới hạn đã biết
 
-- **Đeo kính buổi tối:** nhìn thẳng thì đọc tốt; khi quay hoặc nghiêng đầu, mắt mở có thể bị đọc nhầm là nhắm.
+- **Đeo kính buổi tối:** nhìn thẳng thì đọc tốt; khi quay đầu nhiều thì máy gần như không phân biệt được mắt mở hay nhắm, nên
+  báo động ở tư thế đó đến chậm hơn (tối đa 6,5 giây).
+- Mô hình mắt học thêm từ một người đeo kính; người khác dùng thì nên thử kỹ trước.
 - Chỉ liếc mắt xuống (đầu không cúi) quá 1,5 giây sẽ kêu, vì camera thấy giống nhắm mắt. Cười híp mắt cũng có thể gây kêu nhầm.
 - Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
 - Ngáp che miệng thì không đếm được.
 - Người lái đổ hẳn ra khỏi khung hình: chỉ có 2 nhóm bíp dài, vì máy không phân biệt được với rời ghế.
+
+## Xem trực tiếp trên máy tính
+
+Cắm board vào máy tính bằng cáp USB, mở `tools/xem_truc_tiep.html` bằng Chrome hoặc Edge, bấm **Kết nối board**. Trang cho
+thấy mắt và miệng như máy đang đọc, máy đọc có rõ không, ngồi đã đúng chỗ chưa, và số liệu của chuyến đi. Board chỉ gửi số qua
+cáp, không có hình; trang không cần mạng và không gửi gì đi. Chưa có board thì bấm **Xem thử không cần board**. (D-029)
+
+Dùng nó khi đặt camera hoặc đổi kính: chỉnh tới khi trang báo "Rõ".
 
 ## Phần cứng
 
@@ -106,7 +117,7 @@ Log chỉ ghi số, không có hình.
 main/              khởi động, giám sát camera, dịch vụ nhận diện, còi, nút
 components/        logic thuần C (có bài kiểm tra trên PC), camera, nhận diện mặt và mắt, mô hình .espdl
 tests/host/        bài kiểm tra trên PC, gồm cả chuỗi khung hình → còi với mã thật
-tools/             chạy board, kịch bản, kiểm tra và chạy lại log
+tools/             trang xem trực tiếp, chạy board, kịch bản, kiểm tra và chạy lại log
 spikes/            thử nghiệm và script huấn luyện mô hình
 specs/             mỗi tính năng một thư mục (Spec Kit)
 reports/           bằng chứng đo trên board

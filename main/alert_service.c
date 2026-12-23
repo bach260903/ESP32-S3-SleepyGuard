@@ -39,6 +39,8 @@ static atomic_uint s_valid_frames;
 static atomic_uint s_dropped_obs;
 static atomic_uint s_dropped_logs;
 static atomic_bool s_calibrate_req;
+static atomic_int s_phase;        /* alert_phase_t, written by the alert task */
+static atomic_uint s_live_until;  /* feature 009: seconds since boot */
 
 static uint64_t now_ms(void)
 {
@@ -217,6 +219,7 @@ static void alert_task(void *arg)
                  (unsigned long long)(tnow - st.entered_ms), (unsigned long long)tnow);
         }
         timeout_logged = st.alarm_timed_out;
+        atomic_store(&s_phase, (int)st.phase);
     }
 }
 
@@ -236,6 +239,11 @@ static void handle_command(const char *cmd)
         /* D-019 bench command: the detect service restarts the eye calibration */
         alert_service_request_calibration();
         alog("MOCK_INPUT result=accepted kind=CALIBRATE at_ms=%llu", (unsigned long long)now_ms());
+        return;
+    }
+    if (strcmp(cmd, "LIVE ON") == 0 || strcmp(cmd, "LIVE OFF") == 0) {
+        /* feature 009: tools/xem_truc_tiep.html asks again every 20 s; no answer line, the numbers are the answer */
+        atomic_store(&s_live_until, cmd[6] == 'N' ? (unsigned)(now_ms() / 1000U) + LIVE_LEASE_S : 0U);
         return;
     }
     if (strncmp(cmd, "CUE ", 4) == 0) {
@@ -326,6 +334,16 @@ void alert_service_request_calibration(void)
 bool alert_service_take_calibrate_request(void)
 {
     return atomic_exchange(&s_calibrate_req, false);
+}
+
+bool alert_service_live(void)
+{
+    return (unsigned)(now_ms() / 1000U) < atomic_load(&s_live_until);
+}
+
+alert_phase_t alert_service_phase(void)
+{
+    return (alert_phase_t)atomic_load(&s_phase);
 }
 
 void alert_service_note_valid_frame(void)

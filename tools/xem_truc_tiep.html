@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xem trực tiếp máy cảnh báo ngủ gật</title>
+<!-- Feature 009. Mở bằng Chrome hoặc Edge trên máy đang cắm board. Trang chạy ngay trên máy, không cần mạng, không gửi gì
+     đi đâu. Board chỉ gửi số qua cáp USB, không có hình ảnh (D-009). -->
+<style>
+:root {
+  --suong: #e6ebec;      /* nền: trời mù buổi sáng */
+  --giay: #f7f9f9;
+  --chu: #1b2226;
+  --chu-nhat: #55626a;
+  --nhua: #3a4046;       /* mặt đường */
+  --kinh: #28323a;       /* mặt gương */
+  --bien-la: #0e6b46;    /* biển chỉ dẫn: đang canh */
+  --bien-lam: #1b4f9c;   /* biển hiệu lệnh: hãy làm theo */
+  --bien-vang: #f6c416;  /* biển nguy hiểm */
+  --bien-do: #c8202f;    /* biển cấm, dừng lại */
+  --bien-xam: #7c878e;
+  --so: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+  --chu-viet: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--suong); color: var(--chu); font: 16px/1.45 var(--chu-viet); }
+main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 36px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; }
+h1 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+.nut { display: flex; gap: 10px; flex-wrap: wrap; }
+button { font: 600 0.98rem/1 var(--chu-viet); padding: 12px 18px; border-radius: 4px; border: 2px solid var(--chu); background: transparent; color: var(--chu); cursor: pointer; }
+button.chinh { background: var(--bien-lam); border-color: var(--bien-lam); color: #fff; }
+button:hover { box-shadow: inset 0 0 0 99px rgba(0, 0, 0, 0.07); }
+button:focus-visible { outline: 3px solid var(--bien-vang); outline-offset: 2px; }
+button[hidden] { display: none; }
+.bao { margin: 14px 0 0; padding: 10px 14px; background: var(--giay); border-left: 5px solid var(--bien-vang); }
+.bao[hidden] { display: none; }
+
+.dau { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: center; margin-top: 6px; }
+.guong svg { display: block; width: 100%; height: auto; max-height: 290px; }
+.bien { text-align: center; }
+.bien svg { width: 178px; height: 178px; display: block; margin: 0 auto 10px; }
+.bien h2 { font-size: 1.7rem; line-height: 1.15; margin: 0; font-weight: 700; }
+.bien p { margin: 8px auto 0; max-width: 26ch; color: var(--chu-nhat); min-height: 4.4em; }
+
+.duong { margin: 10px 0 0; }
+.duong canvas { display: block; width: 100%; height: 146px; border-radius: 3px; }
+.duong figcaption { display: flex; justify-content: space-between; gap: 20px; margin-top: 7px; color: var(--chu-nhat); font-size: 0.92rem; }
+
+.duoi { display: grid; grid-template-columns: 1.05fr 1fr 1.05fr 1.25fr; gap: 0; margin-top: 18px; border-top: 2px solid var(--nhua); }
+.duoi section { padding: 16px 22px 4px; border-left: 1px solid #c3ccd0; }
+.duoi section:first-child { padding-left: 0; border-left: 0; }
+.duoi section:last-child { padding-right: 0; }
+h3 { font-size: 1rem; font-weight: 600; margin: 0 0 8px; }
+.ket { font-size: 1.55rem; font-weight: 700; line-height: 1.2; margin: 0 0 6px; }
+.duoi p { margin: 0 0 8px; }
+.phu { color: var(--chu-nhat); font-size: 0.95rem; }
+.cho svg { width: 100%; max-width: 236px; display: block; margin: 0 0 8px; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; }
+dt { color: var(--chu-nhat); }
+dd { margin: 0; font-family: var(--so); font-variant-numeric: tabular-nums; font-size: 1.08rem; text-align: right; }
+ol { list-style: none; margin: 0; padding: 0; }
+ol li { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid #d3dadd; }
+ol li:last-child { border-bottom: 0; }
+ol time { font-family: var(--so); font-variant-numeric: tabular-nums; color: var(--chu-nhat); }
+ol .trong { display: block; color: var(--chu-nhat); }
+
+@media (max-width: 980px) {
+  .dau { grid-template-columns: 1fr; gap: 14px; }
+  .bien { display: grid; grid-template-columns: 110px 1fr; gap: 0 18px; text-align: left; align-items: center; }
+  .bien svg { width: 110px; height: 110px; margin: 0; grid-row: span 2; }
+  .bien h2 { align-self: end; }
+  .bien p { margin: 4px 0 0; align-self: start; min-height: 0; }
+  .duoi { grid-template-columns: 1fr 1fr; }
+  .duoi section { padding: 16px 18px; }
+  .duoi section:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .duoi section:nth-child(n + 3) { border-top: 1px solid #c3ccd0; }
+}
+@media (max-width: 560px) {
+  main { padding: 16px; }
+  .duoi { grid-template-columns: 1fr; }
+  .duoi section { padding: 14px 0; border-left: 0; }
+  .duoi section + section { border-top: 1px solid #c3ccd0; }
+  .duong canvas { height: 130px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Xem trực tiếp máy cảnh báo ngủ gật</h1>
+    <div class="nut">
+      <button id="hieuchinh" hidden>Hiệu chỉnh lại</button>
+      <button id="tattieng" hidden>Tắt tiếng đang kêu</button>
+      <button id="xemthu">Xem thử không cần board</button>
+      <button id="ketnoi" class="chinh">Kết nối board</button>
+    </div>
+  </header>
+  <p class="bao" id="bao" role="alert" hidden></p>
+
+  <div class="dau">
+    <div class="guong">
+      <svg viewBox="0 0 900 338" role="img" aria-label="Mắt và miệng như máy đang đọc">
+        <defs>
+          <linearGradient id="mat-kinh" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3d4a53"/><stop offset="0.45" stop-color="#2b363e"/><stop offset="1" stop-color="#222b32"/>
+          </linearGradient>
+          <clipPath id="cat-trai"><path id="ct"/></clipPath>
+          <clipPath id="cat-phai"><path id="cp"/></clipPath>
+        </defs>
+        <path d="M418 0 h64 l-10 40 h-44 z" fill="#15191c"/>
+        <path id="vien" d="M70 34 Q450 12 830 34 Q884 38 882 90 L866 262 Q862 312 812 316 Q450 334 88 316 Q38 312 34 262 L18 90 Q16 38 70 34 Z" fill="#15191c"/>
+        <path d="M74 46 Q450 25 826 46 Q871 49 869 92 L854 258 Q850 300 808 304 Q450 321 92 304 Q50 300 46 258 L31 92 Q29 49 74 46 Z" fill="url(#mat-kinh)"/>
+        <path d="M118 52 L250 47 L150 306 L92 303 Q62 300 58 270 Z" fill="#fff" opacity="0.045"/>
+        <g id="mat">
+          <g><path id="tt" fill="#eef2f0"/><g clip-path="url(#cat-trai)"><circle cx="300" cy="142" r="40" fill="#6b4a2c"/><circle cx="300" cy="142" r="18" fill="#17110c"/><circle cx="313" cy="128" r="7" fill="#fff"/></g><path id="mt" fill="none" stroke="#dfe6e8" stroke-width="8" stroke-linecap="round"/></g>
+          <g><path id="tp" fill="#eef2f0"/><g clip-path="url(#cat-phai)"><circle cx="600" cy="142" r="40" fill="#6b4a2c"/><circle cx="600" cy="142" r="18" fill="#17110c"/><circle cx="613" cy="128" r="7" fill="#fff"/></g><path id="mp" fill="none" stroke="#dfe6e8" stroke-width="8" stroke-linecap="round"/></g>
+          <path id="mieng" fill="#7d2b33" stroke="#dfe6e8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>
+        <text id="tronggguong" x="450" y="184" text-anchor="middle" fill="#c9d3d7" font-size="25" font-family="Segoe UI, Noto Sans, sans-serif"></text>
+      </svg>
+    </div>
+    <div class="bien" role="status" aria-live="polite">
+      <svg viewBox="0 0 200 200" id="bien" aria-hidden="true"></svg>
+      <h2 id="tt-ten"></h2>
+      <p id="tt-loi"></p>
+    </div>
+  </div>
+
+  <figure class="duong">
+    <canvas id="duong" role="img" aria-label="Độ nhắm mắt trong 60 giây gần nhất"></canvas>
+    <figcaption><span id="dcu">60 giây trước</span><span>Đường vàng: độ nhắm mắt. Vạch đứt: vượt qua là tính nhắm.</span><span>Bây giờ</span></figcaption>
+  </figure>
+
+  <div class="duoi">
+    <section>
+      <h3>Máy đọc mắt có rõ không?</h3>
+      <p class="ket" id="ro">Chưa biết</p>
+      <p id="ro-loi">Cần khoảng 5 giây thấy mặt.</p>
+      <p class="phu" id="ro-so"></p>
+    </section>
+    <section class="cho">
+      <h3>Chỗ ngồi</h3>
+      <svg viewBox="0 0 320 240" role="img" aria-label="Vị trí khuôn mặt trong khung hình">
+        <rect x="1.5" y="1.5" width="317" height="237" fill="#f7f9f9" stroke="#3a4046" stroke-width="3"/>
+        <rect x="95" y="45" width="130" height="85" fill="none" stroke="#0e6b46" stroke-width="2.5" stroke-dasharray="8 7"/>
+        <g id="mat-nho" visibility="hidden"><ellipse id="mat-vien" fill="none" stroke="#1b2226" stroke-width="4"/><circle id="mat-a" r="5" fill="#1b2226"/><circle id="mat-b" r="5" fill="#1b2226"/></g>
+      </svg>
+      <p id="cho-loi">Hai mắt nên nằm trong ô xanh.</p>
+    </section>
+    <section>
+      <h3>Chuyến đi này</h3>
+      <p class="ket" id="muc">Chưa bắt đầu</p>
+      <dl>
+        <dt>Đã lái</dt><dd id="s-lai">–</dd>
+        <dt>Nhắm mắt, 3 phút gần đây</dt><dd id="s-pc">–</dd>
+        <dt>Mức của bạn lúc đầu</dt><dd id="s-pb">–</dd>
+        <dt>Chớp mắt dài, 5 phút</dt><dd id="s-dai">–</dd>
+        <dt>Ngủ gật, 15 phút</dt><dd id="s-gat">–</dd>
+        <dt>Ngáp, 15 phút</dt><dd id="s-ngap">–</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Vừa xảy ra</h3>
+      <ol id="nhatky"><li class="trong">Chưa có gì.</li></ol>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DAI = 60000; // ms hiện trên đường
+let song = null, truoc = [], fps = null, cong = null, doc = null, thu = 0, giu = 0, dangXem = false, tenTrangThai = "";
+
+/* ---------------------------------------------------------------- đọc một dòng log của board */
+function dong(s) {
+  let m = s.match(/LIVE (t=.*)/);
+  if (m) {
+    const o = {};
+    for (const x of m[1].trim().split(/\s+/)) { const i = x.indexOf("="); o[x.slice(0, i)] = x.slice(i + 1); }
+    for (const k of ["t", "mon", "f", "e", "p", "l", "r", "th", "op", "y", "d", "x", "yy", "z", "lv", "pc", "pb", "lo", "mi", "yw", "dr"]) o[k] = Number(o[k]);
+    if (!Number.isFinite(o.t) || !o.st) return;
+    if (song && o.t < song.t) truoc = []; // board vừa khởi động lại
+    song = o;
+    truoc.push({ t: o.t, p: o.e ? o.p : null, th: o.th, op: o.op, st: o.st, mon: o.mon, f: o.f, d: o.d });
+    while (truoc.length && truoc[0].t < o.t - DAI) truoc.shift();
+    ve();
+    return;
+  }
+  if ((m = s.match(/ALERT_STATE from=(\w+) to=(\w+)/))) return suKien({ ALARM: "Báo động: mắt nhắm quá 1,5 giây", SUSPECT: "Mắt nhắm 0,75 giây, bíp nhắc", NO_FACE: "Không thấy mặt", CAMERA_FAULT: "Camera lỗi", FACE_LOST_ALARM: "Vừa nhắm mắt thì mất mặt", AWAKE: { ALARM: "Mắt mở lại, hết báo động", NO_FACE: "Thấy lại mặt", CAMERA_FAULT: "Camera chạy lại", FACE_LOST_ALARM: "Thấy lại mặt" }[m[1]] }[m[2]]);
+  if ((m = s.match(/CALIB_EVENT ev=(\w+)/))) return suKien(m[1] === "CUE_OPEN" ? "Hiệu chỉnh: mở mắt, nhìn thẳng" : "Hiệu chỉnh: nhắm mắt");
+  if ((m = s.match(/CALIB_FAIL reason=(\w+)/))) return suKien("Hiệu chỉnh chưa được: " + ({ separation: "mở và nhắm mắt đọc gần như nhau", open_high: "lúc mở mắt máy vẫn đọc là nhắm", open_frames: "thấy mặt quá ít lúc mở mắt", closed_frames: "thấy mặt quá ít lúc nhắm mắt" }[m[1]] || m[1]));
+  if ((m = s.match(/CALIB_DONE thr=([\d.]+).* default=(\d)/))) return suKien(m[2] === "1" ? "Không đo được, máy tự chọn ngưỡng " + so(m[1], 2) : "Hiệu chỉnh xong, ngưỡng " + so(m[1], 2));
+  if (/CALIB_KEEP/.test(s)) return suKien("Bỏ hiệu chỉnh, giữ ngưỡng cũ");
+  if ((m = s.match(/YAWN_EVENT ms=(\d+)/))) return suKien("Ngáp " + so(m[1] / 1000, 1) + " giây");
+  if ((m = s.match(/DROWSY_ADVICE level=(\d).* cue=(\w+)/)) && m[2] !== "NONE") return suKien(m[1] === "2" ? "Khuyên tấp xe vào nghỉ" : "Khuyên nghỉ ngơi");
+  if (/POSTURE_LEARNED/.test(s)) return suKien("Nhớ thêm một tư thế lái");
+  if ((m = s.match(/BUTTON_EVENT ev=(\w+)/))) return suKien(m[1] === "HOLD" ? "Giữ nút BOOT" : "Nhấn nút BOOT");
+  if ((m = s.match(/DETECT_REPORT .*fps=([\d.]+)/))) { fps = Number(m[1]); return; }
+  if (/ALERT_SILENT_BENCH/.test(s)) bao("Board đang chạy bản thử ban đêm: loa bị tắt. Không dùng bản này trong xe.");
+}
+const so = (v, n) => Number(v).toFixed(n).replace(".", ",");
+
+function suKien(chu) {
+  if (!chu) return;
+  const o = $("nhatky"), li = document.createElement("li"), t = document.createElement("time"), b = document.createElement("span");
+  if (o.querySelector(".trong")) o.textContent = "";
+  t.textContent = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+  b.textContent = chu;
+  li.append(t, b);
+  o.prepend(li);
+  while (o.children.length > 8) o.lastChild.remove();
+}
+function bao(chu) { $("bao").textContent = chu || ""; $("bao").hidden = !chu; }
+
+/* ---------------------------------------------------------------- biển báo: màu và hình theo biển đường bộ */
+const MAT_MO = '<path d="M50 100 Q100 58 150 100 Q100 142 50 100 Z" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/><circle cx="100" cy="100" r="15" fill="currentColor"/>';
+const MAT_NHAM = '<path d="M50 92 Q100 134 150 92 M66 112 L56 128 M100 122 L100 141 M134 112 L144 128" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>';
+const BIEN = {
+  la: (h) => `<rect x="14" y="30" width="172" height="140" rx="12" fill="#0e6b46"/><rect x="22" y="38" width="156" height="124" rx="7" fill="none" stroke="#fff" stroke-width="5"/><g color="#fff">${h}</g>`,
+  lam: (h) => `<circle cx="100" cy="100" r="92" fill="#1b4f9c"/><circle cx="100" cy="100" r="83" fill="none" stroke="#fff" stroke-width="4"/><g color="#fff">${h}</g>`,
+  vang: (h) => `<path d="M100 12 L194 178 H6 Z" fill="#f6c416" stroke="#c8202f" stroke-width="16" stroke-linejoin="round"/><g color="#1b2226" transform="translate(28 44) scale(.72)">${h}</g>`,
+  do: (h) => `<path d="M62 8 H138 L192 62 V138 L138 192 H62 L8 138 V62 Z" fill="#c8202f"/><path d="M66 18 H134 L182 66 V134 L134 182 H66 L18 134 V66 Z" fill="none" stroke="#fff" stroke-width="6"/><g color="#fff">${h}</g>`,
+  xam: (h) => `<circle cx="100" cy="100" r="90" fill="#f7f9f9" stroke="#7c878e" stroke-width="7"/><g color="#7c878e">${h}</g>`,
+};
+const DAU_HOI = '<text x="100" y="142" text-anchor="middle" font-size="120" font-weight="700" font-family="Segoe UI, sans-serif" fill="currentColor">?</text>';
+const GACH = '<path d="M52 148 L148 52 M66 162 L162 66 M38 134 L134 38" stroke="currentColor" stroke-width="8"/>';
+const MAY_ANH = '<rect x="44" y="70" width="112" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="10"/><circle cx="100" cy="106" r="19" fill="none" stroke="currentColor" stroke-width="10"/><path d="M40 156 L160 54" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>';
+
+function trangThai() {
+  const o = song;
+  if (!o) return ["xam", GACH, "Chưa kết nối", "Cắm board vào máy bằng cáp USB rồi bấm Kết nối board."];
+  if (o.st === "CAMERA_FAULT") return ["vang", MAY_ANH, "Camera lỗi", "Máy đang không nhìn thấy gì. Rút điện, kiểm tra cáp camera, cắm lại."];
+  if (o.st === "ALARM") return ["do", MAT_NHAM, "Báo động", "Mắt nhắm quá 1,5 giây. Mở mắt là còi im ngay."];
+  if (o.st === "SUSPECT") return ["vang", MAT_NHAM, "Mắt đang nhắm", "Nhắm thêm chút nữa là báo động."];
+  if (o.st === "FACE_LOST_ALARM") return ["vang", DAU_HOI, "Mất mặt sau khi nhắm mắt", "Vừa nhắm mắt thì không còn thấy mặt nữa."];
+  if (o.st === "NO_FACE") return ["xam", GACH, "Không thấy mặt", "Ngồi vào trước camera, cách 40 đến 60 cm."];
+  if (!o.mon || (o.cal !== "DONE" && o.cal !== "WAIT_FACE")) {
+    if (o.cal === "OPEN") return ["lam", MAT_MO, "Mở mắt, nhìn thẳng", "Máy đang đo mắt mở của bạn trong 5 giây."];
+    if (o.cal === "CLOSED") return ["lam", MAT_NHAM, "Nhắm mắt", "Nhắm hẳn cho tới khi nghe 3 bíp."];
+    if (o.cal === "GRACE") return ["lam", MAT_MO, "Xong, mở mắt ra", "Bắt đầu canh sau 1 giây."];
+    if (o.cal === "PAUSE") return ["lam", DAU_HOI, "Chưa đo được", "Máy sẽ làm lại. Mở mắt và nhìn thẳng."];
+    return ["lam", MAT_MO, "Chờ thấy rõ mặt", "Ngồi yên, nhìn thẳng vào camera."];
+  }
+  if (o.lv === 2) return ["vang", MAT_NHAM, "Nên dừng xe nghỉ", "Nhiều dấu hiệu buồn ngủ trong mấy phút qua."];
+  if (o.ps === "OTHER") return ["la", DAU_HOI, "Đang canh", "Thấy mặt ở chỗ lạ, máy không dùng mắt của người này."];
+  if (o.ps === "AWAY") return ["la", MAT_MO, "Đang canh", "Bạn đang rời tư thế lái hoặc quay đầu, nên máy chờ thêm tối đa 5 giây trước khi báo."];
+  return ["la", MAT_MO, "Đang canh", o.f && !o.e ? "Thấy mặt nhưng chưa đọc được mắt." : "Mắt mở, mọi thứ bình thường."];
+}
+
+/* ---------------------------------------------------------------- vẽ */
+function mi(x, nham) { // nham 0 (mở to) .. 1 (nhắm hẳn): mí trên hạ xuống mí dưới
+  const y = 142, tren = y - 88 + 128 * nham, duoi = y + 58 - 14 * nham;
+  return [`M${x - 92} ${y} Q${x} ${tren} ${x + 92} ${y} Q${x} ${duoi} ${x - 92} ${y} Z`, `M${x - 92} ${y} Q${x} ${tren} ${x + 92} ${y}`];
+}
+function guong() {
+  const o = song, co = o && o.f;
+  $("mat").style.visibility = co ? "visible" : "hidden";
+  $("tronggguong").textContent = !o ? "Gương sẽ hiện mắt và miệng như máy đang đọc" : co ? "" : "Không thấy mặt";
+  $("vien").setAttribute("fill", o && o.st === "ALARM" ? "#c8202f" : o && o.st === "SUSPECT" ? "#f6c416" : "#15191c");
+  if (!co) return;
+  // như soi gương: mắt nằm bên trái ảnh của camera là mắt phải của người lái, hiện bên phải gương
+  const mo = o.e ? 1 : 0.35;
+  for (const [vong, clip, vien, x, p] of [["tt", "ct", "mt", 300, o.r], ["tp", "cp", "mp", 600, o.l]]) {
+    const [kin, tren] = mi(x, o.e ? p : 0.5);
+    $(vong).setAttribute("d", kin); $(clip).setAttribute("d", kin); $(vien).setAttribute("d", tren);
+  }
+  $("mat").style.opacity = mo;
+  const h = 2 + 40 * Math.max(0, o.y), r = 62 - 14 * Math.max(0, o.y);
+  $("mieng").setAttribute("d", `M${450 - r} 252 Q450 ${252 - h * 0.7} ${450 + r} 252 Q450 ${256 + h * 1.3} ${450 - r} 252 Z`);
+}
+function duong() {
+  const c = $("duong"), k = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); }
+  const g = c.getContext("2d");
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = "#3a4046"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#dfe6e8"; g.fillRect(0, 9, W, 3); g.fillRect(0, H - 12, W, 3);
+  const T = song ? song.t : 0, X = (t) => W - (T - t) / DAI * W, Y = (p) => H - 24 - p * (H - 48);
+  const chu = () => { // chữ nằm trên cùng, có nền để đường vẽ không đè lên
+    g.font = "13px Segoe UI, Noto Sans, sans-serif"; g.textBaseline = "middle";
+    for (const [t, y] of [["nhắm", Y(1) + 3], ["mở", Y(0) - 3]]) {
+      g.fillStyle = "#3a4046"; g.fillRect(4, y - 9, g.measureText(t).width + 12, 18);
+      g.fillStyle = "#c3ccd0"; g.fillText(t, 10, y);
+    }
+  };
+  if (!truoc.length) return chu();
+  for (let i = 1, j; i < truoc.length; i = j) { // báo động: cả làn đường đỏ
+    const st = truoc[i].st;
+    for (j = i + 1; j < truoc.length && truoc[j].st === st && truoc[j].t - truoc[j - 1].t < 1500; j++);
+    if (st !== "ALARM" && st !== "SUSPECT") continue;
+    g.fillStyle = st === "ALARM" ? "rgba(200,32,47,.8)" : "rgba(246,196,22,.3)";
+    g.fillRect(X(truoc[i - 1].t), 12, X(truoc[j - 1].t) - X(truoc[i - 1].t), H - 24);
+  }
+  g.strokeStyle = "#fff"; g.lineWidth = 3; g.setLineDash([22, 16]); g.beginPath();
+  let noi = false;
+  for (const a of truoc) { if (!a.mon) { noi = false; continue; } noi ? g.lineTo(X(a.t), Y(a.th)) : g.moveTo(X(a.t), Y(a.th)); noi = true; }
+  g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "#f6c416"; g.lineWidth = 2.6; g.lineJoin = "round"; g.beginPath(); noi = false;
+  let cu = 0;
+  for (const a of truoc) { if (a.p === null || a.t - cu > 700) noi = false; if (a.p !== null) { noi ? g.lineTo(X(a.t), Y(a.p)) : g.moveTo(X(a.t), Y(a.p)); noi = true; cu = a.t; } }
+  g.stroke();
+  chu();
+}
+function trungVi(v) { v.sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }
+function danhGia() {
+  const o = song, gan = truoc.filter((a) => a.t > o.t - 15000), mat = gan.filter((a) => a.f), docDuoc = mat.filter((a) => a.p !== null);
+  if (mat.length < 40) { $("ro").textContent = "Chưa biết"; $("ro-loi").textContent = "Cần khoảng 5 giây thấy mặt."; $("ro-so").textContent = ""; return; }
+  const ti = docDuoc.length / mat.length, mo = docDuoc.filter((a) => a.p < a.th).map((a) => a.p), giua = trungVi(mo), th = o.th || 0.8;
+  const lung = docDuoc.filter((a) => a.p >= a.op * 0.7 && a.p < a.th).length / Math.max(1, docDuoc.length), cach = (th - giua) / th;
+  let ten, loi;
+  if (o.d < 18) { ten = "Mặt quá nhỏ"; loi = "Ngồi gần camera hơn."; }
+  else if (ti > 0.9 && cach > 0.6 && lung < 0.08) { ten = "Rõ"; loi = "Mắt mở cách xa ngưỡng, máy khó nhầm."; }
+  else if (ti > 0.7 && cach > 0.35 && lung < 0.25) { ten = "Tạm được"; loi = "Thỉnh thoảng mắt mở đọc gần mức nhắm. Nhìn thẳng hơn, hoặc cho đèn chiếu từ phía trước."; }
+  else { ten = "Khó đọc"; loi = "Dễ báo nhầm. Kính có thể đang loá: hạ camera thấp hơn mắt một chút, đổi chỗ đèn, rồi hiệu chỉnh lại."; }
+  $("ro").textContent = ten; $("ro-loi").textContent = loi;
+  $("ro-so").textContent = "Mắt mở đọc " + so(giua, 2) + ", ngưỡng " + so(th, 2) + (fps ? ", " + so(fps, 0) + " ảnh mỗi giây" : "") + ".";
+}
+function choNgoi() {
+  const o = song, g = $("mat-nho");
+  if (!o.f) { g.setAttribute("visibility", "hidden"); $("cho-loi").textContent = "Không thấy mặt trong khung hình."; return; }
+  const x = 320 - o.x; // như soi gương
+  g.setAttribute("visibility", "visible");
+  for (const [k, v] of Object.entries({ cx: x, cy: o.yy + 0.55 * o.d, rx: 1.15 * o.d, ry: 1.55 * o.d })) $("mat-vien").setAttribute(k, v);
+  $("mat-a").setAttribute("cx", x - o.d / 2); $("mat-b").setAttribute("cx", x + o.d / 2);
+  $("mat-a").setAttribute("cy", o.yy); $("mat-b").setAttribute("cy", o.yy);
+  $("mat-a").setAttribute("r", Math.max(3, o.d / 8)); $("mat-b").setAttribute("r", Math.max(3, o.d / 8));
+  const y = [];
+  if (o.d < 21) y.push("ngồi gần hơn"); else if (o.d > 46) y.push("ngồi lùi ra một chút");
+  if (x < 95) y.push("dịch sang phải"); else if (x > 225) y.push("dịch sang trái");
+  if (o.yy < 45) y.push("ngẩng camera lên"); else if (o.yy > 130) y.push("hạ camera xuống");
+  const loi = y.length ? "Nên " + y.join(", ") + "." : "Vừa tầm.";
+  $("cho-loi").textContent = loi + (o.ps === "NOD" ? " Đầu đang gục hoặc nghiêng." : "");
+}
+function chuyenDi() {
+  const o = song, gio = Math.floor(o.dr / 3600), phut = Math.floor(o.dr / 60) % 60;
+  $("muc").textContent = !o.mon && !o.dr ? "Chưa bắt đầu" : ["Tỉnh táo", "Có dấu hiệu buồn ngủ", "Nên dừng xe nghỉ"][o.lv] || "Tỉnh táo";
+  $("s-lai").textContent = gio ? gio + " giờ " + phut + " phút" : phut + " phút";
+  $("s-pc").textContent = o.pc >= 0 && o.dr > 60 ? so(100 * o.pc, 0) + " %" : "–";
+  $("s-pb").textContent = o.pb > 0 ? so(100 * o.pb, 0) + " %" : "–";
+  $("s-dai").textContent = o.lo; $("s-gat").textContent = o.mi; $("s-ngap").textContent = o.yw;
+}
+let hen = 0;
+function ve() { if (!hen) hen = requestAnimationFrame(veThat); }
+function veThat() {
+  hen = 0;
+  const [loai, hinh, ten, loi] = trangThai();
+  if (ten + loi !== tenTrangThai) { tenTrangThai = ten + loi; $("bien").innerHTML = BIEN[loai](hinh); $("tt-ten").textContent = ten; $("tt-loi").textContent = loi; }
+  guong(); duong();
+  if (song) { danhGia(); choNgoi(); chuyenDi(); }
+}
+
+/* ---------------------------------------------------------------- cáp USB */
+async function gui(lenh) {
+  if (!cong || !cong.writable) return;
+  const w = cong.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(lenh + "\n")); } finally { w.releaseLock(); }
+}
+async function ketNoi() {
+  dungThu(); bao("");
+  if (!("serial" in navigator)) return bao("Trình duyệt này không đọc được cổng USB. Mở trang bằng Chrome hoặc Edge trên máy tính.");
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] }); } catch (e) { return; } // người dùng đóng hộp chọn
+  try { await p.open({ baudRate: 115200, bufferSize: 8192 }); } catch (e) {
+    return bao("Không mở được cổng. Đóng cửa sổ khác đang đọc board (board_run, idf.py monitor), rồi bấm Kết nối board lần nữa.");
+  }
+  cong = p; song = null; truoc = []; nut();
+  gui("LIVE ON"); giu = setInterval(() => gui("LIVE ON").catch(() => {}), 20000);
+  const cho = setTimeout(() => { if (!song) bao("Board đã nối nhưng chưa gửi số. Bản chương trình trên board có thể cũ hơn trang này."); }, 6000);
+  let du = "";
+  const giai = new TextDecoder();
+  try {
+    doc = p.readable.getReader();
+    for (;;) {
+      const { value, done } = await doc.read();
+      if (done) break;
+      du += giai.decode(value, { stream: true });
+      const d = du.split("\n"); du = d.pop();
+      for (const s of d) dong(s);
+    }
+  } catch (e) { bao("Mất kết nối với board. Cắm lại cáp rồi bấm Kết nối board."); }
+  clearTimeout(cho); await ngat(false);
+}
+async function ngat(chuDong = true) {
+  clearInterval(giu);
+  const p = cong; if (!p) return;
+  if (chuDong) { try { await gui("LIVE OFF"); await doc.cancel(); } catch (e) { /* cáp đã rút */ } }
+  cong = null;
+  try { doc.releaseLock(); } catch (e) { /* đã nhả */ }
+  try { await p.close(); } catch (e) { /* cáp đã rút */ }
+  song = null; truoc = []; nut(); ve();
+}
+function nut() {
+  const noi = !!cong;
+  $("hieuchinh").hidden = $("tattieng").hidden = !noi;
+  $("xemthu").hidden = noi;
+  $("xemthu").textContent = dangXem ? "Dừng xem thử" : "Xem thử không cần board";
+  $("ketnoi").textContent = noi ? "Ngắt kết nối" : "Kết nối board";
+  $("ketnoi").className = noi ? "" : "chinh";
+}
+
+/* ---------------------------------------------------------------- xem thử: một chuyến đi giả, lặp lại sau 70 giây */
+function dongGia(t) {
+  const s = (t / 1000) % 70, n = (a) => a * (Math.random() - 0.5), chop = (s % 3.7) < 0.16;
+  let o = { st: "AWAKE", mon: 1, cal: "DONE", f: 1, e: 1, p: 0.05 + Math.abs(n(0.06)), y: 0.03, ps: "NORMAL", d: 27 + n(0.6), x: 160 + 5 * Math.sin(s / 3), yy: 86 + 3 * Math.sin(s / 2), lv: 0 };
+  if (chop) o.p = 0.85;
+  if (s < 2) Object.assign(o, { mon: 0, cal: "WAIT_FACE" });
+  else if (s < 7) Object.assign(o, { mon: 0, cal: "OPEN" });
+  else if (s < 9.5) Object.assign(o, { mon: 0, cal: "CLOSED", p: s < 7.6 ? 0.1 : 0.93 + n(0.05) });
+  else if (s < 10.5) Object.assign(o, { mon: 0, cal: "GRACE" });
+  else if (s > 20 && s < 24) Object.assign(o, { p: 0.94 + n(0.05), st: s < 20.75 ? "AWAKE" : s < 21.5 ? "SUSPECT" : "ALARM" });
+  else if (s > 30 && s < 33.5) Object.assign(o, { y: 0.9 + n(0.1), p: 0.25 + n(0.1) });
+  else if (s > 38 && s < 42) Object.assign(o, { ps: "AWAY", yy: 118, p: 0.7 + n(0.2) });
+  else if (s > 48 && s < 53) Object.assign(o, { f: 0, e: 0, st: s < 50 ? "AWAKE" : "NO_FACE", p: 0, d: 0 });
+  else if (s > 60) o.lv = 1;
+  const c = (v) => Math.min(0.99, Math.max(0, v));
+  return `LIVE t=${Math.round(t)} st=${o.st} mon=${o.mon} cal=${o.cal} f=${o.f} e=${o.e} p=${c(o.p).toFixed(2)} l=${c(o.p + n(0.05)).toFixed(2)} r=${c(o.p + n(0.05)).toFixed(2)} th=0.34 op=0.24 y=${c(o.y).toFixed(2)} ps=${o.ps} d=${o.d.toFixed(0)} x=${o.x.toFixed(0)} yy=${o.yy.toFixed(0)} z=1.0 lv=${o.lv} pc=${s > 60 ? 0.13 : 0.04} pb=0.030 lo=${s > 60 ? 3 : 1} mi=${s > 24 ? 1 : 0} yw=${s > 33.5 ? 1 : 0} dr=${Math.round(1500 + t / 1000)}`;
+}
+function batThu(nhanh) {
+  dangXem = true; nut(); bao("Đang xem thử với số liệu giả, không phải của board.");
+  let t = 0, truocSt = "AWAKE", truocCal = "";
+  const mot = () => {
+    t += 90; const s = dongGia(t); dong(s);
+    const o = song;
+    if (o.st !== truocSt) { dong(`ALERT_STATE from=${truocSt} to=${o.st}`); truocSt = o.st; }
+    if (o.cal !== truocCal) { if (o.cal === "OPEN") dong("CALIB_EVENT ev=CUE_OPEN"); if (o.cal === "CLOSED") dong("CALIB_EVENT ev=CUE_CLOSE"); if (o.cal === "GRACE") dong("CALIB_DONE thr=0.34 default=0"); truocCal = o.cal; }
+    if (Math.abs((t / 1000) % 70 - 33.6) < 0.046) dong("YAWN_EVENT ms=3100 count=1");
+    if (Math.abs((t / 1000) % 70 - 60.1) < 0.046) dong("DROWSY_ADVICE level=1 reasons=0x01 cue=L1");
+  };
+  fps = 18;
+  for (; t < (nhanh || 0);) mot(); // ?thu=giây: nhảy tới một lúc trong chuyến đi giả, để chụp hình kiểm tra
+  thu = nhanh ? 0 : setInterval(mot, 90);
+}
+function dungThu() { clearInterval(thu); thu = 0; if (!dangXem) return; dangXem = false; song = null; truoc = []; fps = null; bao(""); $("nhatky").innerHTML = '<li class="trong">Chưa có gì.</li>'; nut(); ve(); }
+
+$("ketnoi").onclick = () => (cong ? ngat() : ketNoi());
+$("xemthu").onclick = () => (dangXem ? dungThu() : batThu());
+$("hieuchinh").onclick = () => gui("CALIBRATE");
+$("tattieng").onclick = () => gui("ALERT ACK");
+addEventListener("resize", ve);
+nut(); veThat();
+const q = new URLSearchParams(location.search).get("thu");
+if (q) batThu(Number(q) * 1000);
+</script>
+</body>
+</html>

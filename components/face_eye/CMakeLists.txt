@@ -1,4 +1,4 @@
-# Feature 004: face + eye analysis (ESP-DL). The eye CNN v2 is embedded from models/ (spike 003, D-004).
+# Feature 004: face + eye analysis (ESP-DL). The eye CNN is embedded from models/ (spike 003, D-004; v4: D-027).
 idf_component_register(SRCS "face_eye.cpp" "eye_cnn.cpp" "mouth_cnn.cpp"
                        INCLUDE_DIRS "include"
                        PRIV_INCLUDE_DIRS "." "../../main"
@@ -12,7 +12,7 @@ else()
 endif()
 set(cmake_dir ${espdl_dir}/fbs_loader/cmake) # utilities.cmake reads cmake_dir
 include(${cmake_dir}/utilities.cmake)
-target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/eye_state_v2.espdl BINARY)
+target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/eye_state_v4.espdl BINARY)
 # feature 006: the yawn model is optional (spikes/006-yawn/training/train_yawn.bat writes it)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn.espdl AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn_testvec.h)
     target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn.espdl BINARY)

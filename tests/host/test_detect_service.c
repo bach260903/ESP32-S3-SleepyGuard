@@ -93,8 +93,20 @@ bool alert_service_take_calibrate_request(void)
     return r;
 }
 
+static bool s_live;
+bool alert_service_live(void)
+{
+    return s_live;
+}
+alert_phase_t alert_service_phase(void)
+{
+    return s_al.phase;
+}
+
 /* ---------------------------------------------------------------- driver */
 #define FRAME_MS 60U
+
+static float s_yaw; /* how far the head is turned */
 
 /* one picture: where the face is, in eye distances from the calibrated place */
 typedef struct {
@@ -119,6 +131,7 @@ static void frame(pic_t f)
     e.analysis.eye_cx = 160.0f + 40.0f * f.dx;
     e.analysis.eye_cy = 100.0f + 40.0f * f.dy;
     e.analysis.pitch = 0.5f;
+    e.analysis.yaw = 0.04f + s_yaw;
     detect_service_on_frame(&e);
     const alert_transition_t t = alert_tick(&s_al, s_now);
     s_alarms += t.changed && t.to == ALERT_PHASE_ALARM;
@@ -202,13 +215,13 @@ static void test_trip(void)
     CHECK(s_alarms == 0 && s_al.phase == ALERT_PHASE_AWAKE, "closed eyes before the calibration ends: no eye alarm");
     int from = s_ncues;
     alert_service_request_calibration(); /* start over with a clean attempt */
-    calibrate(0.05f, 0.55f);
+    calibrate(0.05f, 0.35f);
     CHECK(count(ALERT_CUE_OPEN, from, true) == 1 && count(ALERT_CUE_CLOSE, from, true) == 1 &&
               count(ALERT_CUE_DONE, from, true) == 1 && count(ALERT_CUE_FAIL, from, false) == 0,
           "1 beep, 2 beeps, 3 beeps, all heard");
     CHECK(s_al.phase == ALERT_PHASE_AWAKE && s_alarms == 0, "awake after the calibration");
 
-    /* personal threshold about 0.30: closed eyes behind glasses at 0.45 alarm, open eyes at 0.15 do not */
+    /* personal threshold 0.20: closed eyes behind glasses at 0.45 alarm, open eyes at 0.15 do not */
     run(3000, true, 0.15f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "0.15 is open");
     run(1400, true, 0.45f, 0.0f);
@@ -228,8 +241,8 @@ static void test_trip(void)
     CHECK(s_al.phase == ALERT_PHASE_AWAKE && s_alarms == 1, "eyes still read closed: no alarm while calibrating");
     CHECK(count(ALERT_CUE_OPEN, from, true) == 1, "the first cue is heard, not skipped");
     calibrate(0.10f, 0.90f);
-    run(2000, true, 0.45f, 0.0f);
-    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "new threshold 0.50: 0.45 is open now");
+    run(2000, true, 0.28f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "new threshold 0.40: 0.28 is open now");
     run(1700, true, 0.70f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_ALARM && s_alarms == 2, "0.70 alarms under the new threshold");
     run(1000, true, 0.05f, 0.0f);
@@ -315,9 +328,53 @@ static void test_new_posture(void)
     CHECK(closure_alarms(1800, 0.9f, 0.0f, 0.45f), "a driving posture by now: alarm after 1.5 s");
     CHECK(closure_alarms(1800, 0.9f, 0.0f, 0.0f), "and in the calibrated one");
     CHECK(!closure_alarms(4000, 0.9f, 0.0f, 1.3f), "a look down at a phone is still held back");
+    /* sleepy from the start in a posture that is not known yet, open eyes behind glasses misread now and then:
+     * the closures are heard before long (second review, 2026-12-23) */
+    boot();
+    calibrate(0.05f, 0.90f);
+    int heard = 0;
+    for (int i = 0; i < 20; i++) {
+        for (int j = 0; j < 150; j++) run_at(FRAME_MS, j % 7 ? 0.05f : 0.6f, 0.0f, 0.45f);
+        heard += closure_alarms(3000, 0.9f, 0.0f, 0.45f);
+    }
+    CHECK(heard >= 17, "3 cm lower and sleepy: all but the first closures alarm");
+    /* found again far down, asleep: as before D-028, not after 20 s */
+    boot();
+    calibrate(0.05f, 0.90f);
+    run(600, false, 0.0f, 0.0f);
+    CHECK(closure_alarms(7000, 0.9f, 0.0f, 3.2f), "head far down with closed eyes: alarm within 6.5 s");
+    boot();
+    calibrate(0.05f, 0.90f);
     /* the camera was nudged: every face is far from the calibrated place */
     run_at(25000, 0.05f, 4.0f, 0.0f);
     CHECK(closure_alarms(1800, 0.9f, 4.0f, 0.0f), "camera moved: judged again after 20 s");
+}
+
+/* D-030: behind glasses open eyes read as closed when the head is turned */
+static void test_turned_head(void)
+{
+    boot();
+    calibrate(0.05f, 0.90f);
+    run(3000, true, 0.05f, 0.0f);
+    for (int i = 0; i < 5; i++) {
+        s_yaw = i % 2 ? 0.45f : -0.40f;
+        CHECK(!closure_alarms(4000, 0.7f, 0.5f, 0.0f), "4 s into the mirror: silent");
+        CHECK(s_al.phase == ALERT_PHASE_AWAKE, "not even SUSPECT");
+        s_yaw = 0.0f;
+        run(6000, true, 0.05f, 0.0f);
+    }
+    s_yaw = 0.45f;
+    CHECK(closure_alarms(7000, 0.7f, 0.5f, 0.0f), "but never longer than 5 + 1.5 s");
+    s_yaw = 0.0f;
+    run(3000, true, 0.05f, 0.0f);
+    /* falls asleep looking ahead, then the head rolls to the side */
+    const int before = s_alarms;
+    run(800, true, 0.9f, 0.0f);
+    s_yaw = 0.45f;
+    run_at(900, 0.7f, 0.5f, 0.0f);
+    CHECK(s_alarms == before + 1, "eyes closed before the head turned: ALARM after 1.5 s");
+    s_yaw = 0.0f;
+    run(1000, true, 0.05f, 0.0f);
 }
 
 static void test_passenger(void)
@@ -333,10 +390,55 @@ static void test_passenger(void)
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "the driver's do");
     const int before = s_alarms;
     run_at(10000, 0.9f, 5.0f, 0.0f);
-    CHECK(s_alarms == before && s_al.phase == ALERT_PHASE_AWAKE, "a sleeping passenger is not the driver");
+    CHECK(s_alarms == before && s_al.phase == ALERT_PHASE_NO_FACE, "a sleeping passenger is not the driver: nobody there");
     CHECK(s_place_known && s_place_x == 160.0f, "and his place is not the driver's (face zoom)");
     run_at(1000, 0.05f, 0.3f, 0.0f);
     CHECK(s_place_known && s_place_x == 172.0f, "the driver's place follows the driver");
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "who is back");
+
+    /* leaves the seat with a blink on the last pictures, awake passenger in view: like leaving without one */
+    for (int passenger = 0; passenger < 2; passenger++) {
+        run(5000, true, 0.05f, 0.0f);
+        run(120, true, 0.9f, 0.0f);
+        passenger ? run_at(3000, 0.05f, 5.0f, 0.0f) : run(3000, false, 0.0f, 0.0f);
+        CHECK(s_al.phase == ALERT_PHASE_NO_FACE || s_al.phase == ALERT_PHASE_FACE_LOST_ALARM, "the closure ends with the face");
+        passenger ? run_at(7000, 0.05f, 5.0f, 0.0f) : run(7000, false, 0.0f, 0.0f);
+        CHECK(s_al.phase != ALERT_PHASE_ALARM && s_al.phase != ALERT_PHASE_SUSPECT, "no alarm goes on");
+        run(1000, true, 0.05f, 0.0f);
+    }
+    /* bends down for a while, eyes lowered on the way */
+    const int bent = s_alarms;
+    run(5000, true, 0.05f, 0.0f);
+    run(300, true, 0.9f, 0.0f);
+    run_at(300, 0.9f, 0.0f, 1.2f);
+    run_at(15000, 0.05f, 5.0f, 0.0f);
+    CHECK(s_alarms == bent && s_al.phase == ALERT_PHASE_NO_FACE, "the hold does not run on with the passenger's face");
+    run(1000, true, 0.05f, 0.0f);
+
+    /* the passenger yawns: not the driver's yawns */
+    boot();
+    calibrate(0.05f, 0.90f);
+    int from = s_ncues;
+    run(70000, true, 0.05f, 0.0f);
+    for (int i = 0; i < 3; i++) {
+        for (const uint64_t end = s_now + 3000U; s_now < end;) frame((pic_t){false, true, 0.05f, 0.95f, 5.0f, 0.0f});
+        run(3000, true, 0.05f, 0.05f);
+    }
+    CHECK(count(ALERT_CUE_REST1, from, false) == 0, "a yawning passenger: no advice for the driver");
+    for (int i = 0; i < 3; i++) yawn();
+    CHECK(count(ALERT_CUE_REST1, from, false) == 1, "the driver's own three: advice");
+
+    /* the driver is out for a moment: the advice waits for him, the passenger does not get it */
+    for (int i = 0; i < 2; i++) (void)closure_alarms(1800, 0.9f, 0.0f, 0.0f);
+    run(5000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_REST2, from, false) == 1, "two microsleeps: level 2");
+    const uint64_t due = s_cues[s_ncues - 1].at_ms + DROWSY_L2_REPEAT_MS;
+    run(due - 8000U - s_now, true, 0.05f, 0.0f);
+    from = s_ncues;
+    run_at(15000, 0.05f, 5.0f, 0.0f);
+    CHECK(count(ALERT_CUE_REST2, from, false) == 0, "due, but only the passenger is there");
+    run(3000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_REST2, from, true) == 1, "the driver is back: now");
 }
 
 static void test_weak_detection(void)
@@ -398,6 +500,36 @@ static void test_weak_detection(void)
     const int asleep = s_alarms;
     run(1900, true, 0.45f, 0.0f);
     CHECK(s_alarms == asleep + 1, "eyes closed since before the attempt: ALARM in the pause");
+
+    /* asked for again in the middle of an attempt, then the face is only seen now and then: the eyes are watched */
+    boot();
+    calibrate(0.05f, 0.45f);
+    run(2000, true, 0.05f, 0.0f);
+    alert_service_request_calibration();
+    from = s_ncues;
+    for (int i = 0; i < 100 && count(ALERT_CUE_OPEN, from, false) == 0; i++) run(FRAME_MS, true, 0.05f, 0.0f);
+    alert_service_request_calibration();
+    run_weak(6000, 5, 9, 0.45f);
+    CHECK(s_al.phase == ALERT_PHASE_ALARM, "a second request ends the attempt: monitoring until the next beep");
+}
+
+/* a closure that a calibration cuts off is no microsleep */
+static void test_cut_closure(void)
+{
+    boot();
+    calibrate(0.05f, 0.90f);
+    run(70000, true, 0.05f, 0.0f);
+    const int from = s_ncues;
+    for (int i = 0; i < 4; i++) {
+        run(1000, true, 0.9f, 0.0f); /* closed for 1 s when the first beep comes; it would count from 1 s on */
+        alert_service_request_calibration();
+        const int cue = s_ncues;
+        for (int j = 0; j < 100 && count(ALERT_CUE_OPEN, cue, false) == 0; j++) run(FRAME_MS, true, 0.9f, 0.0f);
+        calibrate(0.05f, 0.90f);
+        run(3000, true, 0.05f, 0.0f);
+    }
+    CHECK(count(ALERT_CUE_REST1, from, false) + count(ALERT_CUE_REST2, from, false) == 0,
+          "closures cut by a calibration give no advice");
 }
 
 static void test_close_levels(void)
@@ -412,6 +544,27 @@ static void test_close_levels(void)
     }
     CHECK(s_alarms == 0 && s_al.phase == ALERT_PHASE_AWAKE, "a blink ends when the eyes are open again");
     CHECK(closure_alarms(1800, 0.46f, 0.0f, 0.0f), "and closed eyes alarm");
+    /* levels this close: a single open reading is noise, two are not */
+    int before = s_alarms;
+    for (int i = 0; i < 4; i++) {
+        run(400, true, 0.46f, 0.0f);
+        run(FRAME_MS, true, 0.30f, 0.0f);
+    }
+    CHECK(s_alarms == before + 1, "one open reading now and then does not hide a closure");
+    run(2U * FRAME_MS, true, 0.30f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "two in a row end the alarm");
+    /* and the levels survive a restart of the camera */
+    alert_service_post(ALERT_OBS_CAMERA_FAULT, ALERT_SRC_CAMERA, "CAMERA_RECOVERING", "frame_timeout");
+    s_now += 5000U;
+    alert_service_post(ALERT_OBS_CAMERA_RECOVERED, ALERT_SRC_CAMERA, NULL, NULL);
+    detect_service_camera_recovered(s_now);
+    run(2000, true, 0.30f, 0.0f);
+    before = s_alarms;
+    for (int i = 0; i < 10; i++) {
+        run(180, true, 0.46f, 0.0f);
+        run(3000, true, 0.30f, 0.0f);
+    }
+    CHECK(s_alarms == before && s_al.phase == ALERT_PHASE_AWAKE, "a blink still ends after a camera restart");
 }
 
 static void test_button_and_faults(void)
@@ -482,6 +635,19 @@ static void test_yawn_gaps(void)
     CHECK(count(ALERT_CUE_REST1, from, true) == 1, "three real ones: advice");
 }
 
+/* the live numbers change nothing; every field is printed once (feature 009) */
+static void test_live(void)
+{
+    boot();
+    calibrate(0.05f, 0.90f);
+    s_live = true;
+    run(1000, true, 0.05f, 0.0f);
+    run_at(500, 0.9f, 5.0f, 0.0f);
+    run(500, false, 0.0f, 0.0f);
+    CHECK(closure_alarms(1800, 0.9f, 0.0f, 0.0f), "alarms as usual while a PC watches");
+    s_live = false;
+}
+
 static void test_analyzer(void)
 {
     static const uint8_t px[4] = {0};
@@ -506,11 +672,14 @@ int main(void)
     test_trip();
     const int alarms = s_alarms, cues = s_ncues;
     test_new_posture();
+    test_turned_head();
     test_passenger();
     test_weak_detection();
+    test_cut_closure();
     test_close_levels();
     test_button_and_faults();
     test_yawn_gaps();
+    test_live();
     test_analyzer();
     printf("DETECT_SERVICE_TESTS %s failures=%d alarms=%d cues=%d\n", s_fail ? "FAIL" : "PASS", s_fail, alarms, cues);
     return s_fail ? 1 : 0;

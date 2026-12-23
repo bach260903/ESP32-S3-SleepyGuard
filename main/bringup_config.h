@@ -81,10 +81,13 @@
 #define ALERT_INPUT_POLL_MS 20U
 #define ALERT_HEALTH_PERIOD_MS 5000U /* ALERT_HEALTH line: alert loop gaps and dropped lines */
 #define ALERT_INPUT_TASK_PRIORITY 2U
+#define LIVE_LEASE_S 60U            /* feature 009: live numbers stop this long after the last LIVE ON */
+#define LIVE_EVERY_MS 90U
 #define ALERT_INPUT_TASK_STACK_BYTES 3072U
 
 /* Feature 004 eye decision (components/eye_decision, research R4): the one place for these values. */
-#define EYE_CLOSED_THRESHOLD 0.80f /* mean p(closed) of both eyes at or above this -> CLOSED */
+#define EYE_CLOSED_THRESHOLD 0.50f /* mean p(closed) of both eyes at or above this -> CLOSED; only used when nothing
+                                    * could be measured (D-027: 0.80 missed 6 of 10 closed eyes behind glasses) */
 #define EYE_HYSTERESIS 0.10f       /* back to OPEN below 0.70 */
 #define EYE_FACE_LOST_MS 2000U     /* no face this long -> NO_FACE (shorter gaps keep the last state) */
 #define EYE_BROKEN_RUN_FAULT 5U    /* consecutive garbled frames -> CAMERA_FAULT FRAME_GARBLED */
@@ -141,6 +144,8 @@
 #define CALIB_MIN_SEPARATION 0.15f   /* median closed - median open needed */
 #define CALIB_THR_MIN 0.20f
 #define CALIB_THR_MAX 0.80f
+#define CALIB_MAX_RISE 0.30f         /* D-027: threshold at most this far above the open eyes: closed eyes of a turned
+                                      * head read lower than in the calibration */
 #define CALIB_MAX_ATTEMPTS 3U        /* then the D-025 fallback below, or EYE_CLOSED_THRESHOLD */
 #define CALIB_MAX_OPEN 0.35f         /* D-025: open eyes above this: attempt refused (open_high) */
 #define CALIB_FALLBACK_MARGIN 0.15f  /* D-025: after 3 failures threshold = open eyes 90 % point + this */
@@ -160,6 +165,8 @@
 #define POSTURE_MAX_SCALE 1.30f       /* above this (moved forward): AWAY */
 #define POSTURE_TIP_PITCH 0.85f       /* pitch / base pitch below this: NOD */
 #define POSTURE_TILT_ROLL_DEG 20.0f   /* eye line tilted more than this from the base: NOD */
+#define POSTURE_MAX_YAW 0.25f         /* D-030: |yaw - base| above this: the head is turned, AWAY. Looking ahead it stayed
+                                       * within 0.13 in 9 of 10 pictures, turned heads gave 0.35 to 0.57 */
 #define EYE_AWAY_CANCEL_MS 700U       /* closures younger than this are cancelled when AWAY (the eyes lower
                                        * just before the body moves: 45-495 ms in the posture runs); below
                                        * ALERT_SUSPECT_MS, so a cancelled closure never sounds */
@@ -171,9 +178,11 @@
 #define POSTURE_KEEP_MS 30000U
 #define POSTURE_GAP_MS 3000U          /* mirror, speedometer: does not interrupt it */
 #define POSTURE_SAME 0.35f            /* eye distances */
-#define POSTURE_MIN_OPEN 0.80f        /* share of open readings; a look at a phone reads as closed */
+#define POSTURE_MIN_OPEN 0.50f        /* share of open readings; looking at a phone gave 0.09 to 0.20 (runs of
+                                       * 2026-12-15), a very sleepy driver with misread glasses has 0.6 or more */
 #define POSTURE_FAR_DIST 3.0f         /* eye distances, about 19 cm */
 #define POSTURE_FAR_MS 20000U         /* only such a face for this long: the camera has moved, judge it */
+/* the sixth value is ALERT_SUSPECT_MS: a closure that is sounding goes on when the driver leaves the view */
 
 /* Feature 005, D-021: drowsiness over minutes (components/drowsy_monitor). Starting values from the
  * literature (PERCLOS 12 % over 3 min: AAA 2018 and the CMU/FMCSA system; a break every 2 h; Euro NCAP:

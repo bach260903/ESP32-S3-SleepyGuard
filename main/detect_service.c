@@ -48,10 +48,11 @@ _Static_assert(EYE_AWAY_CANCEL_MS < ALERT_SUSPECT_MS, "D-020: a cancelled closur
 
 static const posture_gate_config_t POSTURE_CFG = {
     POSTURE_MAX_DY, POSTURE_MAX_DX, POSTURE_MIN_SCALE, POSTURE_MAX_SCALE, POSTURE_TIP_PITCH, POSTURE_TILT_ROLL_DEG,
+    POSTURE_MAX_YAW,
 };
 
 static const posture_learn_config_t LEARN_CFG = {
-    POSTURE_KEEP_MS, POSTURE_GAP_MS, POSTURE_SAME, POSTURE_MIN_OPEN, POSTURE_FAR_DIST, POSTURE_FAR_MS,
+    POSTURE_KEEP_MS, POSTURE_GAP_MS, POSTURE_SAME, POSTURE_MIN_OPEN, POSTURE_FAR_DIST, POSTURE_FAR_MS, ALERT_SUSPECT_MS,
 };
 
 static const drowsy_config_t DROWSY_CFG = {
@@ -71,6 +72,7 @@ static const eye_calib_config_t CALIB_CFG = {
     CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES, CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX,
     EYE_CLOSED_THRESHOLD, CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS,
     CALIB_MAX_OPEN, CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN, CALIB_STEADY_GAP_MS, CALIB_WAIT_MS, EYE_HYSTERESIS,
+    CALIB_MAX_RISE,
 };
 
 /* camera worker context: runs before esp_camera_fb_return */
@@ -187,7 +189,7 @@ const posture_learn_config_t *detect_service_posture_learn_config(void)
 
 posture_t detect_service_posture_of(const bringup_frame_analysis_t *a)
 {
-    const posture_t p = {a->eye_dist_px, a->eye_cx, a->eye_cy, a->pitch, a->roll_deg};
+    const posture_t p = {a->eye_dist_px, a->eye_cx, a->eye_cy, a->pitch, a->roll_deg, a->yaw};
     return p;
 }
 
@@ -269,9 +271,9 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
                  s_drowsy_on ? "on" : "off", (unsigned long long)at_ms);
         const posture_baseline_t *b = &c->posture;
         posture_model_init(&s_posture, b);
-        ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f gate=%s at_ms=%llu",
+        ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f yaw=%.2f gate=%s at_ms=%llu",
                  b->valid ? 1 : 0, (double)b->base.d, (double)b->base.cx, (double)b->base.cy, (double)b->base.pitch,
-                 (double)b->base.roll_deg, b->valid && s_posture_ok ? "on" : "off",
+                 (double)b->base.roll_deg, (double)b->base.yaw, b->valid && s_posture_ok ? "on" : "off",
                  (unsigned long long)at_ms);
     }
 }
@@ -297,7 +299,7 @@ static void drowsy_step(const bringup_frame_analysis_t *a, const posture_frame_t
     }
     const bool usable = a->face && a->eye_ok && !a->broken && pf->cls != POSTURE_AWAY;
     const bool closed = s_decision.eye == EYE_STATE_CLOSED;
-    drowsy_frame(&s_drowsy, at_ms, a->face, usable, closed);
+    drowsy_frame(&s_drowsy, at_ms, a->face && pf->face, usable, closed);
     /* advice waits while a closure (and so maybe SUSPECT or ALARM) runs: the alert would skip it */
     const drowsy_advice_t adv = drowsy_update(&s_drowsy, at_ms, !closed);
     if (adv.cue != DROWSY_CUE_NONE || adv.level != s_drowsy_last.level) {
@@ -313,6 +315,28 @@ static void drowsy_step(const bringup_frame_analysis_t *a, const posture_frame_t
         alert_service_cue(ALERT_CUE_REST1);
     }
     s_drowsy_last = adv;
+}
+
+/* Feature 009: the numbers behind the decisions, about ten times a second, only while tools/xem_truc_tiep.html asks
+ * for them (alert_service_live). Numbers only, over the USB console, which never holds this task up for long. */
+static void live_line(const bringup_frame_analysis_t *a, const posture_frame_t *pf, uint64_t at_ms)
+{
+    static uint64_t last_ms;
+    if (at_ms - last_ms < LIVE_EVERY_MS || !alert_service_live()) {
+        return;
+    }
+    last_ms = at_ms;
+    const drowsy_advice_t *d = &s_drowsy_last;
+    ESP_LOGI(TAG, "LIVE t=%llu st=%s mon=%d cal=%s f=%d e=%d p=%.2f l=%.2f r=%.2f th=%.2f op=%.2f y=%.2f ps=%s d=%.0f x=%.0f yy=%.0f z=%.1f "
+                  "lv=%d pc=%.3f pb=%.3f lo=%u mi=%u yw=%u dr=%llu",
+             (unsigned long long)at_ms, alert_phase_name(alert_service_phase()), s_monitoring ? 1 : 0,
+             s_calibrating ? eye_calib_phase_name(s_calib.phase) : "DONE", a->face ? 1 : 0, a->eye_ok ? 1 : 0,
+             (double)a->p_closed, (double)a->p_left, (double)a->p_right, (double)s_decision.config.closed_thr,
+             (double)eye_decision_open_below(&s_decision), (double)a->p_yawn,
+             pf->use_eyes ? posture_class_name(pf->cls) : "OTHER", (double)a->eye_dist_px, (double)a->eye_cx,
+             (double)a->eye_cy, (double)a->zoom, d->level, (double)d->perclos, (double)s_drowsy.base_perclos,
+             (unsigned)d->long_count, (unsigned)d->micro_count, (unsigned)d->yawn_count,
+             (unsigned long long)(d->drive_ms / 1000U));
 }
 
 void detect_service_on_frame(const bringup_camera_event_t *event)
@@ -352,15 +376,16 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         calib_event(eye_calib_frame(&s_calib, a->eye_ok && !a->broken, a->p_closed, event->at_ms), event->at_ms);
     }
     /* D-020 / D-028: posture against the driving postures of this trip (NORMAL without one) */
-    posture_frame_t pf = {POSTURE_NORMAL, true, false};
+    posture_frame_t pf = {POSTURE_NORMAL, true, true, false};
     if (s_monitoring && a->face && !a->broken && s_posture_ok) {
         pf = posture_model_frame(&s_posture, &POSTURE_CFG, &LEARN_CFG, &pose, a->eye_ok,
-                                 a->p_closed < eye_decision_open_below(&s_decision), event->at_ms);
+                                 a->p_closed < eye_decision_open_below(&s_decision),
+                                 eye_decision_closed_ms(&s_decision, event->at_ms), event->at_ms);
         if (pf.learned) {
-            ESP_LOGI(TAG, "POSTURE_LEARNED n=%u d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f at_ms=%llu",
+            ESP_LOGI(TAG, "POSTURE_LEARNED n=%u d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f yaw=%.2f at_ms=%llu",
                      (unsigned)s_posture.learned, (double)s_posture.mean.d, (double)s_posture.mean.cx,
                      (double)s_posture.mean.cy, (double)s_posture.mean.pitch, (double)s_posture.mean.roll_deg,
-                     (unsigned long long)event->at_ms);
+                     (double)s_posture.mean.yaw, (unsigned long long)event->at_ms);
         }
     }
     const posture_class_t pc = pf.cls;
@@ -371,8 +396,8 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
     s_win.away += pc == POSTURE_AWAY;
     s_win.nod += pc == POSTURE_NOD;
     s_win.other += !pf.use_eyes;
-    /* another person's eyes are "not readable": they neither start a closure nor end the driver's */
-    const eye_frame_t f = {a->broken, a->face, a->eye_ok && pf.use_eyes, a->p_closed, pc == POSTURE_AWAY};
+    /* D-028: another person's face is no face, or one without readable eyes while the driver's alarm runs */
+    const eye_frame_t f = {a->broken, a->face && pf.face, a->eye_ok && pf.use_eyes, a->p_closed, pc == POSTURE_AWAY};
     const uint32_t cancels_before = s_decision.away_cancels;
     const uint32_t expiries_before = s_decision.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_decision, &f, event->at_ms);
@@ -382,10 +407,10 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         /* D-026: a readable face during the calibration is reported as OPEN, whatever the eyes do: it ends a
          * NO_FACE or face-lost phase, so the calibration cues can be heard */
         post_obs(forward ? out : EYE_OUT_OPEN);
-        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f roll=%.0f pose=%s cancel=%d expired=%d forwarded=%d at_ms=%llu",
+        ESP_LOGI(TAG, "EYE_DECISION obs=%s p=%.2f pl=%.2f pr=%.2f face=%d d=%.0f cx=%.0f cy=%.0f pit=%.2f roll=%.0f yaw=%.2f pose=%s cancel=%d expired=%d forwarded=%d at_ms=%llu",
                  eye_out_name(out), (double)a->p_closed, (double)a->p_left, (double)a->p_right, a->face ? 1 : 0,
                  (double)a->eye_dist_px, (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->roll_deg,
-                 posture_class_name(pc), s_decision.away_cancels != cancels_before ? 1 : 0,
+                 (double)a->yaw, posture_class_name(pc), s_decision.away_cancels != cancels_before ? 1 : 0,
                  s_decision.away_hold_expiries != expiries_before ? 1 : 0, forward ? 1 : 0,
                  (unsigned long long)event->at_ms);
     }
@@ -393,6 +418,7 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         drowsy_step(a, &pf, out, s_decision.away_cancels != cancels_before,
                     s_decision.away_hold_expiries != expiries_before, event->at_ms);
     }
+    live_line(a, &pf, event->at_ms);
 }
 
 void detect_service_camera_recovered(uint64_t at_ms)

@@ -18,9 +18,10 @@ bool eye_calib_config_valid(const eye_calib_config_t *k)
     if (!(k->min_separation > 0.0f && k->min_separation < 1.0f)) return false;
     if (!(k->max_open > 0.0f && k->max_open <= 1.0f)) return false;
     if (!(k->fallback_margin >= 0.0f && k->fallback_margin < 1.0f)) return false;
-    if (!(k->fallback_min > 0.0f && k->fallback_min <= k->default_thr)) return false;
+    if (!(k->fallback_min > 0.0f && k->fallback_min <= k->thr_max)) return false;
     if (k->steady_gap_ms >= k->face_steady_ms || k->wait_ms <= k->face_steady_ms) return false;
     if (!(k->max_hyst >= CALIB_MIN_HYST && k->max_hyst < k->thr_min)) return false;
+    if (!(k->max_rise > 0.5f * k->min_separation && k->max_rise <= 1.0f)) return false;
     return k->max_attempts > 0U;
 }
 
@@ -93,7 +94,7 @@ static float fit_hyst(const eye_calib_config_t *k, float thr, float open_level)
 }
 
 /* D-025: nobody closed the eyes on cue (or the model did not see it): the open eyes of this driver say
- * more than a fixed 0.80, which misses most closures behind glasses */
+ * more than a fixed threshold */
 static void give_up(eye_calib_t *c)
 {
     const eye_calib_config_t *k = &c->config;
@@ -103,7 +104,7 @@ static void give_up(eye_calib_t *c)
     c->used_fallback = c->have_open && k->fallback_margin > 0.0f;
     if (c->used_fallback) {
         const float thr = c->best_open_p90 + k->fallback_margin;
-        c->threshold = thr < k->fallback_min ? k->fallback_min : (thr > k->default_thr ? k->default_thr : thr);
+        c->threshold = thr < k->fallback_min ? k->fallback_min : (thr > k->thr_max ? k->thr_max : thr);
         c->hyst = fit_hyst(k, c->threshold, c->best_open_p90);
     }
 }
@@ -139,6 +140,7 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
     c->phase_ms = at_ms;
     if (reason == NULL) {
         float thr = 0.5f * (c->median_open + c->median_closed);
+        thr = thr < c->median_open + k->max_rise ? thr : c->median_open + k->max_rise;
         thr = thr < k->thr_min ? k->thr_min : (thr > k->thr_max ? k->thr_max : thr);
         c->threshold = thr;
         c->hyst = fit_hyst(k, thr, c->median_open);

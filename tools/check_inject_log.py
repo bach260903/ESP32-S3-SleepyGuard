@@ -2,7 +2,7 @@
 lines) against the labels of tools/make_inject_set.py. Numbers only.
 
 Per view ("wide": whole field, "near": the face zoom), light, size and glasses: how often a face was found, how far the
-eye points are from the true eyes (in eye distances), and how often the eyes are read right at p(closed) >= 0.5; for the
+eye points are from the true eyes (in eye distances), and how often the eyes are read right at p(closed) >= 0.5 (--thr); for the
 yawning set how often p(yawning) >= 0.6 is right.
 
 Usage: python tools/check_inject_log.py build/board-run/i01-inject.log build/board-run/inj/set1.json"""
@@ -21,6 +21,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", type=Path)
     ap.add_argument("labels", type=Path)
+    ap.add_argument("--thr", type=float, default=0.5, help="closed from here on (a calibrated driver has about 0.32, D-027)")
     a = ap.parse_args()
     info = json.loads(a.labels.read_text())
     seen = {}
@@ -44,7 +45,7 @@ def main() -> int:
         g["err"].append(max(math.dist(x["eyes"][0], kp[0:2]), math.dist(x["eyes"][1], kp[6:8])) / d)
         if x["label"] in "OC":
             if eye_ok:
-                g[x["label"]].append((float(m[6]) >= 0.5) == (x["label"] == "C"))
+                g[x["label"]].append((float(m[6]) >= a.thr) == (x["label"] == "C"))
         elif float(m[10]) >= 0:
             g[x["label"]].append((float(m[10]) >= 0.6) == (x["label"] == "Y"))
     pct = lambda v: "%5.1f %%" % (100 * sum(v) / len(v)) if v else "   -   "

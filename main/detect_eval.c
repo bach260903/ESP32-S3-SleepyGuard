@@ -325,7 +325,8 @@ static void shadow_log(const alert_transition_t *t, uint64_t at_ms)
 
 static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_t *pf, uint64_t at_ms)
 {
-    const eye_frame_t f = {a->broken, a->face, a->eye_ok && pf->use_eyes, a->p_closed, pf->cls == POSTURE_AWAY};
+    const eye_frame_t f = {a->broken, a->face && pf->face, a->eye_ok && pf->use_eyes, a->p_closed,
+                           pf->cls == POSTURE_AWAY};
     const uint32_t cancels_before = s_dec.away_cancels;
     const uint32_t expiries_before = s_dec.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_dec, &f, at_ms);
@@ -366,7 +367,7 @@ static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_
         ESP_LOGI(TAG, "EVAL_YAWN ms=%u count=%u t=%llu", (unsigned)yawn_ms, (unsigned)s_yawn.yawns,
                  (unsigned long long)at_ms);
     }
-    drowsy_frame(&s_drowsy, at_ms, a->face, a->face && a->eye_ok && !a->broken && pf->cls != POSTURE_AWAY,
+    drowsy_frame(&s_drowsy, at_ms, a->face && pf->face, a->face && a->eye_ok && !a->broken && pf->cls != POSTURE_AWAY,
                  s_dec.eye == EYE_STATE_CLOSED);
     const drowsy_advice_t adv = drowsy_update(&s_drowsy, at_ms, s_dec.eye != EYE_STATE_CLOSED);
     if (adv.cue != DROWSY_CUE_NONE || adv.level != s_drowsy_level) {
@@ -429,11 +430,12 @@ void detect_eval_run(void)
         /* D-020 class on the board, with the same rule as the normal firmware: N normal, A away, D nod, X somebody
          * else's face (D-028), - none */
         char pose_c = '-';
-        posture_frame_t pf = {POSTURE_NORMAL, true, false};
+        posture_frame_t pf = {POSTURE_NORMAL, true, true, false};
         if (calibrated && a->face && !a->broken && posture_gate_config_valid(detect_service_posture_config())) {
             const posture_t pose = detect_service_posture_of(a);
             pf = posture_model_frame(&s_posture, detect_service_posture_config(), detect_service_posture_learn_config(),
-                                     &pose, a->eye_ok, a->p_closed < eye_decision_open_below(&s_dec), ev.at_ms);
+                                     &pose, a->eye_ok, a->p_closed < eye_decision_open_below(&s_dec),
+                                     eye_decision_closed_ms(&s_dec, ev.at_ms), ev.at_ms);
             pose_c = !pf.use_eyes ? 'X' : (pf.cls == POSTURE_AWAY ? 'A' : (pf.cls == POSTURE_NOD ? 'D' : 'N'));
             if (pf.use_eyes && pf.cls != POSTURE_AWAY) {
                 bringup_camera_set_driver_place(s_posture.known[0].valid, a->eye_cx, a->eye_cy, a->eye_dist_px);

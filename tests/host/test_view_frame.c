@@ -26,6 +26,7 @@ typedef struct {
     float x, y, d;     /* eyes in wide px */
     bool blind_near;   /* the detector fails on enlarged pictures */
     unsigned miss_every; /* the detector misses every n-th picture (0: none) */
+    unsigned found_of_7; /* it finds the face in this many of 7 pictures, then misses the rest in a row (0: all) */
     bool other;        /* a second, smaller face (a passenger); the larger one in the picture is taken */
     float ox, oy, od;
     unsigned driver_seen;
@@ -65,6 +66,7 @@ static void run(world_t *w, uint64_t ms)
             face = inside(px, py, pd);
         }
         if (w->miss_every && w->frames % w->miss_every == w->miss_every - 1U) face = false;
+        if (w->found_of_7 && w->frames % 7U >= w->found_of_7) face = false;
         const view_step_t r = view_update(&w->s, face, px, py, pd, w->t);
         w->frames++;
         if (face) {
@@ -207,6 +209,16 @@ int main(void)
         w.judged = w.found = 0U;
         run(&w, 10000);
         CHECK(w.judged * 10U >= w.found * 9U && w.found > 20U, "missed pictures: the eyes are judged");
+    }
+    /* found in 5 to 2 pictures of 7, with gaps of up to 0.9 s: too weak for the near view, but the eyes are judged
+     * (second review of 2026-12-23: the wait began again after every gap) */
+    for (unsigned n = 5; n >= 2; n--) {
+        world(&w, 165.0f, 85.0f, 27.0f);
+        w.found_of_7 = n;
+        run(&w, 6000);
+        w.judged = w.found = 0U;
+        run(&w, 20000);
+        CHECK(w.judged * 10U >= w.found * 9U && w.found > 20U, "long gaps: the eyes are judged");
     }
     /* a head that never keeps still (more than 0.6 eye distances every 200 ms) */
     world(&w, 165.0f, 85.0f, 27.0f);
