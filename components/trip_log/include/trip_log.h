@@ -79,7 +79,9 @@ const uint8_t *trip_reader_next(const trip_log_t *t, trip_reader_t *r, uint8_t *
 /* ---------------------------------------------------------------- what goes into a record */
 typedef enum {
     TRIP_EV_STATE = 1,    /* a: alert phase before, b: after */
-    TRIP_EV_CALIB = 2,    /* a: threshold, b: open, c: closed (x 1000), d: 1 default, 2 from the open eyes */
+    TRIP_EV_CALIB = 2,    /* a: threshold, b: open, c: closed (x 1000), d: 0 measured; 3 the watch
+                           * has started by itself, 4 the threshold follows the driver (D-034); before: 1 default, 2 from
+                           * the open eyes */
     TRIP_EV_CALIB_FAIL = 3, /* a: attempt, b: open, c: closed (x 1000) */
     TRIP_EV_YAWN = 4,     /* a: ms */
     TRIP_EV_ADVICE = 5,   /* a: level, b: reasons, c: PERCLOS x 1000 */

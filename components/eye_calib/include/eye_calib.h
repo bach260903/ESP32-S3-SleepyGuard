@@ -1,12 +1,13 @@
 #ifndef EYE_CALIB_H
 #define EYE_CALIB_H
 
-/* Feature 004, D-019: per-driver eye threshold from a two-state calibration at start-up.
+/* Feature 004, D-019: per-driver eye threshold from a two-state calibration. Since D-034 only on request (BOOT button
+ * held, bench command, labelled runs); without one eye_auto.h starts the watch and sets the threshold.
  * Face steady -> cue OPEN (1 long beep, eyes open 5 s) -> cue CLOSE (2 beeps, eyes closed) -> cue DONE
- * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, but not more
- * than max_rise above median_open, clamped. The firmware sets max_rise to 0.50: always the middle (D-033).
+ * (3 beeps) -> monitoring after a short grace. threshold = `at` of the way from median_open to median_closed, clamped.
  * A failed attempt (too few frames, open eyes read as closed, too little separation) plays cue FAIL and
- * starts again. After max_attempts (D-025) the threshold comes from the open eyes alone: the 90 % point of
+ * starts again. After max_attempts: with a watch running (eye_calib_restart) everything stays as it was; else (D-025,
+ * labelled runs) the threshold comes from the open eyes alone: the 90 % point of
  * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default.
  * D-028: waiting has an end. Eyes that are readable but never steadily enough to begin give up after wait_ms
  * (default threshold: a weak detection must not mean no alarm at all); a calibration asked for later gives up
@@ -47,9 +48,8 @@ typedef struct {
     uint32_t wait_ms;           /* D-028: waiting for steady eyes ends after this (20000) */
     float max_hyst;             /* D-028: hysteresis for the eye decision, smaller when open eyes are close to
                                  * the threshold: the way back to OPEN stays above them (0.10) */
-    float max_rise;             /* the threshold is at most this far above the open eyes. D-027 used 0.30, because
-                                 * closed eyes of a turned head read lower than in the calibration; by day open eyes
-                                 * of a turned head read 0.3 to 0.6 as well, so it is the middle again (D-033) (0.50) */
+    float at;                   /* the threshold lies this far on the way from the open to the closed eyes, as in
+                                 * eye_auto.h (0.60). D-019 had the middle, D-027 at most 0.30 above the open eyes */
 } eye_calib_config_t;
 
 typedef enum {
@@ -70,7 +70,8 @@ typedef enum {
     CALIB_EV_DEFAULT,   /* play the fail cue: gave up, default threshold */
     CALIB_EV_MONITOR,   /* grace over: start monitoring with eye_calib_t.threshold and hyst */
     CALIB_EV_KEEP,      /* D-028, only after eye_calib_restart with something to keep: no attempt could start in
-                         * time; play the fail cue and go on with the threshold in use. Calibration over. */
+                         * time, or (D-034) max_attempts failed; play the fail cue and go on with the threshold in
+                         * use. Calibration over. */
 } eye_calib_event_t;
 
 typedef struct {

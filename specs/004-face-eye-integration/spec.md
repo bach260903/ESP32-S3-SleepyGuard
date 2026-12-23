@@ -88,7 +88,7 @@ Người phát triển chạy một chế độ thử có nhãn (có tín hiệu
 - **FR-010**: Mô hình mặt và mắt MUST được ghim phiên bản và nhúng trong firmware; mô hình mắt chỉ được huấn luyện từ dữ liệu công khai, không dùng ảnh người dùng.
 - **FR-011**: Đầu vào giả lập của feature 002 MUST vẫn dùng được ở chế độ bàn thử và MUST NOT ghi đè lỗi camera thật.
 - **FR-013**: Khi mặt mất trong lúc một đợt nhắm đang ở NGHI NGỜ hoặc BÁO ĐỘNG, hệ thống MUST chuyển KHÔNG THẤY MẶT và tắt còi ngay. Nếu mặt vẫn mất sau một khoảng cấu hình (mặc định 5 giây), hệ thống MUST phát một mẫu còi và LED riêng, khác mọi mẫu khác, tối đa 1 phút, và dừng ngay khi thấy lại mặt. Mất mặt khi mắt đang mở không gây mẫu này (D-018).
-- **FR-014**: Khi khởi động (và khi có lệnh hiệu chỉnh trên bàn thử), sau khi thấy mặt, hệ thống MUST hiệu chỉnh ngưỡng mắt theo người lái (D-019):
+- **FR-014** *(từ D-034, 2026-12-23: chỉ khi giữ nút BOOT hoặc có lệnh trên bàn thử; lúc khởi động máy tự canh, xem spec 011)*: Khi khởi động (và khi có lệnh hiệu chỉnh trên bàn thử), sau khi thấy mặt, hệ thống MUST hiệu chỉnh ngưỡng mắt theo người lái (D-019):
   - 1 bíp dài, mở mắt 5 giây.
   - 2 bíp, nhắm mắt 2 giây.
   - 3 bíp, xong.

@@ -86,9 +86,9 @@
 #define ALERT_INPUT_TASK_STACK_BYTES 3072U
 
 /* Feature 004 eye decision (components/eye_decision, research R4): the one place for these values. */
-#define EYE_CLOSED_THRESHOLD 0.50f /* mean p(closed) of both eyes at or above this -> CLOSED; only used when nothing
-                                    * could be measured (D-027: 0.80 missed 6 of 10 closed eyes behind glasses) */
-#define EYE_HYSTERESIS 0.10f       /* back to OPEN below 0.70 */
+#define EYE_CLOSED_THRESHOLD 0.55f /* mean p(closed) of both eyes at or above this -> CLOSED; until the driver's own level
+                                    * is known (LEVEL_*, D-034), and if its settings were invalid */
+#define EYE_HYSTERESIS 0.10f       /* back to OPEN below the threshold minus this, less when the open eyes read close to it */
 #define EYE_FACE_LOST_MS 2000U     /* no face this long -> NO_FACE (shorter gaps keep the last state) */
 #define EYE_BROKEN_RUN_FAULT 5U    /* consecutive garbled frames -> CAMERA_FAULT FRAME_GARBLED */
 #define EYE_BROKEN_CLEAR_MS 1000U  /* clean frames this long after it -> CAMERA_RECOVERED */
@@ -130,13 +130,29 @@
 #define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */
 #define FRAME_BROKEN_ROWS 3         /* torn rows per frame = garbled */
 
-/* Feature 004, D-019: two-state eye calibration at start-up (components/eye_calib) */
 /* feature 007 (D-026): BOOT button: press = silence the running alarm, hold = calibrate the eyes again */
 #define BUTTON_POLL_MS 10U
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_HOLD_MS 2000U
 #define BUTTON_TASK_STACK_BYTES 3072U
 #define BUTTON_TASK_PRIORITY 2U
+
+/* Feature 011, D-034: the watch starts by itself and the threshold follows the driver (components/eye_calib/eye_auto) */
+#define START_STEADY_MS 3000U        /* sitting still this long with open eyes: the first driving posture, 3 beeps */
+#define START_GAP_MS 400U
+#define START_WAIT_MS 15000U         /* readable eyes, but not still or not open: watched all the same after this */
+#define START_SAME 0.35f             /* still: within this many eye distances */
+#define START_MAX_P 0.60f            /* open: the readings are below this in the mean */
+#define LEVEL_TAU_MS 60000U          /* how the open eyes read: over about the last minute */
+#define LEVEL_QUANTILE 0.40f         /* this share of the readings lies below that level */
+#define LEVEL_CLOSED_WEIGHT 0.25f    /* readings during a closure count for this much */
+#define LEVEL_CLOSED 0.92f           /* closed eyes, looking ahead: 0.95 to 0.96 (day, evening), 0.83 in the worst run */
+#define LEVEL_AT 0.60f               /* threshold = open + 0.60 x (closed - open): with it the labelled runs lose no
+                                      * closure against the middle, and open eyes behind glasses, lowered to a screen or
+                                      * in a turned head (0.3 to 0.6), stay open (reports/011-auto-start) */
+#define LEVEL_REPORT 0.05f           /* log and trip recorder: when the threshold has moved this far */
+
+/* Feature 004, D-019: the guided two-state calibration (components/eye_calib), only on request: BOOT button held */
 #define CALIB_FACE_STEADY_MS 1000U   /* eyes readable this long before the first cue */
 #define CALIB_OPEN_MS 5000U          /* 1 beep: eyes open */
 #define CALIB_OPEN_SETTLE_MS 1000U   /* not used for the median: reaction time */
@@ -147,8 +163,7 @@
 #define CALIB_MIN_SEPARATION 0.15f   /* median closed - median open needed */
 #define CALIB_THR_MIN 0.20f
 #define CALIB_THR_MAX 0.80f
-#define CALIB_MAX_RISE 0.50f         /* threshold at most this far above the open eyes. 0.50: always the middle. D-027 had
-                                      * 0.30 for the closed eyes of turned heads; by day that took open ones for closed (D-033) */
+#define CALIB_AT LEVEL_AT            /* the threshold lies this far from the open to the closed eyes */
 #define CALIB_MAX_ATTEMPTS 3U        /* then the D-025 fallback below, or EYE_CLOSED_THRESHOLD */
 #define CALIB_MAX_OPEN 0.35f         /* D-025: open eyes above this: attempt refused (open_high) */
 #define CALIB_FALLBACK_MARGIN 0.15f  /* D-025: after 3 failures threshold = open eyes 90 % point + this */

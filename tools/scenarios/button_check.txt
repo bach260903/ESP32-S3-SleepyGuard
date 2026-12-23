@@ -1,14 +1,14 @@
 # Feature 007 T006 (D-026): the real BOOT button, one person with the normal build. Seconds after ALERT_READY.
-# ASCII only. Run for 110 s.
-0 SAY - Ngoi truoc camera, MO mat. Hieu chinh: 1 bip = mo, 2 bip = nham, 3 bip = xong.
-22 SAY - Sap toi: NHAM MAT den khi coi bao dong keu, roi NHAN nut BOOT 1 cai (mat van nham).
-28 SAY C NHAM MAT, doi coi keu nhanh, NHAN nut BOOT: coi phai im ngay
-38 SAY O MO MAT, nhin camera
-46 SAY C NHAM MAT lan nua: coi phai keu lai binh thuong
-51 SAY O MO MAT
-58 SAY - Sap toi: GIU nut BOOT 2 giay roi tha. Se nghe lai 1 bip, 2 bip, 3 bip.
-62 SAY - GIU nut BOOT 2 giay (mat mo)
-66 SAY - Lam theo bip: 1 bip = MO mat, 2 bip = NHAM mat, 3 bip = xong.
-90 SAY C NHAM MAT: coi phai keu
-95 SAY O MO MAT
-105 SAY - Xong.
+# ASCII only. Run for 98 s.
+0 SAY - Ngoi truoc camera, MO mat. Nghe 3 bip la may bat dau canh.
+10 SAY - Sap toi: NHAM MAT den khi coi bao dong keu, roi NHAN nut BOOT 1 cai (mat van nham).
+16 SAY C NHAM MAT, doi coi keu nhanh, NHAN nut BOOT: coi phai im ngay
+26 SAY O MO MAT, nhin camera
+34 SAY C NHAM MAT lan nua: coi phai keu lai binh thuong
+39 SAY O MO MAT
+46 SAY - Sap toi: GIU nut BOOT 2 giay roi tha. Se nghe 1 bip, 2 bip, 3 bip.
+50 SAY - GIU nut BOOT 2 giay (mat mo)
+54 SAY - Lam theo bip: 1 bip = MO mat, 2 bip = NHAM mat, 3 bip = xong.
+78 SAY C NHAM MAT: coi phai keu
+83 SAY O MO MAT
+93 SAY - Xong.

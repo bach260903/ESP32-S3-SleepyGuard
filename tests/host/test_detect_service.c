@@ -106,7 +106,7 @@ alert_phase_t alert_service_phase(void)
 
 /* feature 010: what the trip recorder would get */
 static unsigned s_trip_frames, s_trip_closed, s_trip_away, s_trip_ev[8];
-static uint32_t s_trip_a;
+static uint32_t s_trip_a, s_trip_d;
 void trip_service_frame(const trip_frame_t *f, uint64_t at_ms)
 {
     (void)at_ms;
@@ -118,9 +118,9 @@ void trip_service_event(trip_event_t code, uint32_t a, uint32_t b, uint32_t c, u
 {
     (void)b;
     (void)c;
-    (void)d;
     s_trip_ev[code]++;
     s_trip_a = a;
+    s_trip_d = d;
 }
 
 /* ---------------------------------------------------------------- driver */
@@ -186,10 +186,11 @@ static int count(alert_cue_t cue, int from, bool heard)
     return n;
 }
 
-/* answers the calibration cues like a driver: open eyes at p_open, closed at p_closed after CLOSE */
+/* asks for a calibration and answers its cues like a driver: open eyes at p_open, closed at p_closed after CLOSE */
 static void calibrate(float p_open, float p_closed)
 {
     const int from = s_ncues;
+    alert_service_request_calibration();
     for (int i = 0; i < 400 && count(ALERT_CUE_CLOSE, from, false) == 0; i++) run(FRAME_MS, true, p_open, 0.0f);
     run(CALIB_CLOSED_MS + FRAME_MS, true, p_closed, 0.0f);
     run(CALIB_GRACE_MS + 2U * FRAME_MS, true, p_open, 0.0f);
@@ -212,6 +213,16 @@ static void yawn(void)
     run(3000, true, 0.05f, 0.05f);
 }
 
+/* an eye closure of ms at (dx, dy): an alarm within it? */
+static bool closure_alarms(uint64_t ms, float p, float dx, float dy)
+{
+    const int before = s_alarms;
+    run_at(ms, p, dx, dy);
+    const bool alarmed = s_alarms > before;
+    run_at(2000, 0.05f, dx, dy);
+    return alarmed;
+}
+
 /* a fresh device */
 static void boot(void)
 {
@@ -228,22 +239,21 @@ static void boot(void)
 static void test_trip(void)
 {
     boot();
-    /* nobody there, then the driver sits down and calibrates */
+    /* nobody there, then the driver sits down and asks for a calibration at once */
     run(4000, false, 0.0f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_NO_FACE, "empty seat: NO_FACE");
     run(300, true, 0.05f, 0.0f);
-    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "a face during the calibration ends NO_FACE (steady LED, cues audible)");
-    run(4000, true, 0.95f, 0.0f);
-    CHECK(s_alarms == 0 && s_al.phase == ALERT_PHASE_AWAKE, "closed eyes before the calibration ends: no eye alarm");
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "a face before the watch starts ends NO_FACE (steady LED, cues audible)");
+    run(1700, true, 0.95f, 0.0f);
+    CHECK(s_alarms == 0 && s_al.phase == ALERT_PHASE_AWAKE, "closed eyes before the watch starts: no eye alarm");
     int from = s_ncues;
-    alert_service_request_calibration(); /* start over with a clean attempt */
     calibrate(0.05f, 0.35f);
     CHECK(count(ALERT_CUE_OPEN, from, true) == 1 && count(ALERT_CUE_CLOSE, from, true) == 1 &&
               count(ALERT_CUE_DONE, from, true) == 1 && count(ALERT_CUE_FAIL, from, false) == 0,
           "1 beep, 2 beeps, 3 beeps, all heard");
     CHECK(s_al.phase == ALERT_PHASE_AWAKE && s_alarms == 0, "awake after the calibration");
 
-    /* personal threshold 0.20: closed eyes behind glasses at 0.45 alarm, open eyes at 0.15 do not */
+    /* personal threshold 0.23: closed eyes behind glasses at 0.45 alarm, open eyes at 0.15 do not */
     run(3000, true, 0.15f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "0.15 is open");
     run(1400, true, 0.45f, 0.0f);
@@ -264,7 +274,7 @@ static void test_trip(void)
     CHECK(count(ALERT_CUE_OPEN, from, true) == 1, "the first cue is heard, not skipped");
     calibrate(0.10f, 0.90f);
     run(2000, true, 0.28f, 0.0f);
-    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "new threshold 0.40: 0.28 is open now");
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "new threshold 0.58: 0.28 is open now");
     run(1700, true, 0.70f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_ALARM && s_alarms == 2, "0.70 alarms under the new threshold");
     run(1000, true, 0.05f, 0.0f);
@@ -314,27 +324,109 @@ static void test_trip(void)
           "the cues are heard after a face-lost alarm");
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "awake");
 
-    /* D-025: nobody closes the eyes on cue: three failures, then a threshold from the open eyes */
+    /* D-034: nobody closes the eyes on cue: three failures, and everything is as it was before */
+    calibrate(0.05f, 0.45f);
+    run(1700, true, 0.42f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_ALARM, "closed eyes behind glasses at 0.42 alarm with measured levels");
+    run(500, true, 0.05f, 0.0f);
     alert_service_request_calibration();
     from = s_ncues;
     for (int i = 0; i < 2000 && count(ALERT_CUE_FAIL, from, false) < 3; i++) run(FRAME_MS, true, 0.05f, 0.0f);
     CHECK(count(ALERT_CUE_FAIL, from, true) == 3, "three long beeps");
-    run(2000, true, 0.05f, 0.0f);
     run(1700, true, 0.42f, 0.0f);
-    CHECK(s_al.phase == ALERT_PHASE_ALARM, "closed eyes behind glasses at 0.42 still alarm after a failed calibration");
+    CHECK(s_al.phase == ALERT_PHASE_ALARM, "and they still do after a failed calibration, at once");
     run(500, true, 0.05f, 0.0f);
     CHECK(s_al.phase == ALERT_PHASE_AWAKE, "and stop when the eyes open");
-
+    run(20000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_FAIL, from, false) == 3 && count(ALERT_CUE_DONE, from, false) == 0, "no more beeps");
 }
 
-/* an eye closure of ms at (dx, dy): an alarm within it? */
-static bool closure_alarms(uint64_t ms, float p, float dx, float dy)
+/* D-034: the watch starts by itself, nobody has to do anything */
+static void test_start(void)
 {
-    const int before = s_alarms;
-    run_at(ms, p, dx, dy);
-    const bool alarmed = s_alarms > before;
-    run_at(2000, 0.05f, dx, dy);
-    return alarmed;
+    boot();
+    run(4000, false, 0.0f, 0.0f);
+    run(2900, true, 0.05f, 0.0f);
+    CHECK(s_ncues == 0, "sits down: not a sound yet");
+    run(200, true, 0.05f, 0.0f);
+    CHECK(s_ncues == 1 && count(ALERT_CUE_DONE, 0, true) == 1, "still for 3 s: 3 beeps, watching");
+    CHECK(s_alarms == 0, "no alarm");
+    run(1700, true, 0.95f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_ALARM && s_alarms == 1, "closed eyes: ALARM after 1.5 s");
+    run(500, true, 0.05f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "opened: over");
+    /* open eyes behind glasses, lowered to a screen: half closed, not closed */
+    run(20000, true, 0.45f, 0.0f);
+    CHECK(s_alarms == 1 && s_al.phase == ALERT_PHASE_AWAKE, "readings of 0.45 are open eyes");
+    run(180000, true, 0.45f, 0.0f);
+    run(20000, true, 0.62f, 0.0f);
+    CHECK(s_alarms == 1, "the threshold makes room: 0.62 is open for them");
+    CHECK(closure_alarms(1800, 0.95f, 0.0f, 0.0f), "closed eyes alarm as before");
+    CHECK(count(ALERT_CUE_OPEN, 0, false) + count(ALERT_CUE_CLOSE, 0, false) + count(ALERT_CUE_FAIL, 0, false) == 0, "never a cue to follow");
+    /* away and back: no beeps again */
+    const int from = s_ncues;
+    run(30000, false, 0.0f, 0.0f);
+    run(10000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_DONE, from, false) == 0, "comes back: watched at once, no beeps");
+    CHECK(closure_alarms(1800, 0.95f, 0.0f, 0.0f), "and alarmed");
+
+    /* asleep from the start: not a start in 3 s, but no sleep without an alarm either */
+    boot();
+    run(14000, true, 0.95f, 0.0f);
+    CHECK(s_alarms == 0 && s_ncues == 0, "eyes closed since the start");
+    run(3000, true, 0.95f, 0.0f);
+    CHECK(s_alarms == 1, "ALARM 1.5 s after the watch began without him");
+
+    /* first seen while sitting down, small and to the side (start 16 of 2026-12-23): no stranger when he has sat down */
+    boot();
+    s_near = 0.55f; /* 22 px, 40 px when he sits */
+    run_at(4000, 0.30f, 1.5f, -0.4f);
+    CHECK(count(ALERT_CUE_DONE, 0, true) == 1, "started, too early");
+    s_near = 0.0f;
+    run_at(1000, 0.05f, -0.6f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "the driver, not somebody else");
+    CHECK(closure_alarms(7000, 0.95f, -0.6f, 0.0f), "asleep in the new place at once: ALARM within 6.5 s");
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "never an empty seat");
+    run_at(40000, 0.05f, -0.6f, 0.0f);
+    CHECK(closure_alarms(1800, 0.95f, -0.6f, 0.0f), "his driving posture by now: ALARM after 1.5 s");
+
+    /* restless at the start: watched after 15 s without a posture, and the posture is there as soon as he sits still */
+    boot();
+    for (int i = 0; i < 8; i++) run_at(2000, 0.05f, i % 2 ? 1.0f : -1.0f, 0.0f);
+    CHECK(count(ALERT_CUE_DONE, 0, true) == 1, "15 s: watching");
+    run(5000, true, 0.05f, 0.0f);
+    CHECK(!closure_alarms(4000, 0.95f, 0.0f, 1.3f), "a look down at a phone is held back again");
+
+    /* another face, asleep, right after the start: the driver's threshold is his own */
+    boot();
+    run(4000, true, 0.05f, 0.0f);
+    run_at(15000, 0.95f, 5.0f, 0.0f);
+    run(300, true, 0.05f, 0.0f);
+    CHECK(closure_alarms(1800, 0.70f, 0.0f, 0.0f), "closed eyes that read 0.70 alarm");
+
+    /* asleep with closed eyes that read only 0.70: the alarm goes on for its whole minute */
+    run(120000, true, 0.05f, 0.0f);
+    run(ALERT_ALARM_MAX_MS, true, 0.70f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_ALARM, "a minute asleep is not the new open");
+    run(1000, true, 0.05f, 0.0f);
+
+    /* the button before the watch has started: the calibration, and if nobody follows it the start as usual */
+    boot();
+    run(1000, true, 0.05f, 0.0f);
+    int cue = s_ncues;
+    calibrate(0.05f, 0.90f);
+    CHECK(count(ALERT_CUE_DONE, cue, true) == 1, "3 beeps once");
+    run(20000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_DONE, cue, false) == 1, "not twice");
+    CHECK(closure_alarms(1800, 0.95f, 0.0f, 0.0f), "watching");
+    boot();
+    run(1000, true, 0.05f, 0.0f);
+    alert_service_request_calibration();
+    for (int i = 0; i < 2000 && count(ALERT_CUE_FAIL, 0, false) < 3; i++) run(FRAME_MS, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_FAIL, 0, true) == 3, "not followed");
+    run(4000, true, 0.05f, 0.0f);
+    CHECK(count(ALERT_CUE_DONE, 0, true) == 1, "then it starts by itself");
+    CHECK(closure_alarms(1800, 0.95f, 0.0f, 0.0f), "watching all the same");
 }
 
 /* D-028, review of 2026-12-23 */
@@ -483,18 +575,18 @@ static void test_weak_detection(void)
     run_weak(2400, 1, 2, 0.9f);
     CHECK(s_al.phase == ALERT_PHASE_ALARM, "and alarms");
 
-    /* so weak that the calibration never begins: the default threshold instead of nothing */
+    /* so weak that nobody ever seems to sit still: watched all the same */
     boot();
-    run_weak(19000, 5, 9, 0.05f);
-    CHECK(count(ALERT_CUE_FAIL, 0, false) == 0 && count(ALERT_CUE_OPEN, 0, false) == 0, "never steady");
-    run_weak(4000, 5, 9, 0.05f);
-    CHECK(count(ALERT_CUE_FAIL, 0, true) == 1, "20 s: the long beep says that nothing was measured");
+    run_weak(14500, 5, 9, 0.05f);
+    CHECK(s_ncues == 0, "never 3 s in one go");
+    run_weak(1500, 5, 9, 0.05f);
+    CHECK(s_ncues == 1 && count(ALERT_CUE_DONE, 0, true) == 1, "15 s: 3 beeps, watching");
     run_weak(6000, 5, 9, 0.95f);
-    CHECK(s_al.phase == ALERT_PHASE_ALARM, "eyes closed: ALARM with the default threshold");
+    CHECK(s_al.phase == ALERT_PHASE_ALARM, "eyes closed: ALARM");
 
     /* a new calibration that cannot begin leaves everything as it was */
     boot();
-    calibrate(0.05f, 0.45f); /* threshold 0.25 */
+    calibrate(0.05f, 0.45f); /* threshold 0.29 */
     run(2000, true, 0.05f, 0.0f);
     int from = s_ncues;
     alert_service_request_calibration();
@@ -685,7 +777,7 @@ static void test_trip_record(void)
     memset(s_trip_ev, 0, sizeof s_trip_ev);
     s_trip_frames = 0;
     calibrate(0.05f, 0.90f);
-    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_a >= 474U && s_trip_a <= 475U, "the calibration with its threshold: the middle");
+    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_a >= 559U && s_trip_a <= 561U && s_trip_d == 0U, "the calibration with its threshold");
     CHECK(s_trip_frames > 100U, "every picture");
     run(60000, true, 0.05f, 0.0f);
     s_trip_closed = s_trip_away = 0;
@@ -703,6 +795,16 @@ static void test_trip_record(void)
     alert_service_request_calibration();
     calibrate(0.05f, 0.05f);
     CHECK(s_trip_ev[TRIP_EV_CALIB_FAIL] == 1U, "a failed calibration");
+    /* D-034: the start by itself, and the threshold when it has moved */
+    boot();
+    memset(s_trip_ev, 0, sizeof s_trip_ev);
+    run(3500, true, 0.05f, 0.0f);
+    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_d == 3U && s_trip_a >= 560U && s_trip_a <= 580U, "started by itself: threshold 0.57");
+    run(60000, true, 0.05f, 0.0f);
+    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U, "nothing new, nothing written");
+    run(120000, true, 0.45f, 0.0f);
+    CHECK(s_trip_ev[TRIP_EV_CALIB] >= 2U && s_trip_ev[TRIP_EV_CALIB] <= 5U && s_trip_d == 4U && s_trip_a > 670U && s_trip_a < 750U,
+          "open eyes read 0.45 now: 0.73, in steps of 0.05");
 }
 
 static void test_analyzer(void)
@@ -727,6 +829,7 @@ static void test_analyzer(void)
 int main(void)
 {
     test_trip();
+    test_start();
     const int alarms = s_alarms, cues = s_ncues;
     test_new_posture();
     test_turned_head();

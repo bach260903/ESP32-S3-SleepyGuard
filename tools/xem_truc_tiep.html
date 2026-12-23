@@ -240,7 +240,8 @@ function dong(s) {
   if ((m = s.match(/CALIB_EVENT ev=(\w+)/))) return suKien(m[1] === "CUE_OPEN" ? "Hiệu chỉnh: mở mắt, nhìn thẳng" : "Hiệu chỉnh: nhắm mắt");
   if ((m = s.match(/CALIB_FAIL reason=(\w+)/))) return suKien("Hiệu chỉnh chưa được: " + ({ separation: "mở và nhắm mắt đọc gần như nhau", open_high: "lúc mở mắt máy vẫn đọc là nhắm", open_frames: "thấy mặt quá ít lúc mở mắt", closed_frames: "thấy mặt quá ít lúc nhắm mắt" }[m[1]] || m[1]));
   if ((m = s.match(/CALIB_DONE thr=([\d.]+).* default=(\d)/))) return suKien(m[2] === "1" ? "Không đo được, máy tự chọn ngưỡng " + so(m[1], 2) : "Hiệu chỉnh xong, ngưỡng " + so(m[1], 2));
-  if (/CALIB_KEEP/.test(s)) return suKien("Bỏ hiệu chỉnh, giữ ngưỡng cũ");
+  if (/CALIB_KEEP/.test(s)) return suKien("Không hiệu chỉnh được, giữ ngưỡng đang dùng");
+  if ((m = s.match(/EYE_LEVEL how=(\w+) thr=([\d.]+)/))) return suKien({ start: "Bắt đầu canh, ngưỡng " + so(m[2], 2), follows: "Ngưỡng theo mắt mở của bạn: " + so(m[2], 2) }[m[1]]);
   if ((m = s.match(/YAWN_EVENT ms=(\d+)/))) return suKien("Ngáp " + so(m[1] / 1000, 1) + " giây");
   if ((m = s.match(/DROWSY_ADVICE level=(\d).* cue=(\w+)/)) && m[2] !== "NONE") return suKien(m[1] === "2" ? "Khuyên tấp xe vào nghỉ" : "Khuyên nghỉ ngơi");
   if (/POSTURE_LEARNED/.test(s)) return suKien("Nhớ thêm một tư thế lái");
@@ -285,6 +286,7 @@ function trangThai() {
   if (o.st === "FACE_LOST_ALARM") return ["vang", DAU_HOI, "Mất mặt sau khi nhắm mắt", "Vừa nhắm mắt thì không còn thấy mặt nữa."];
   if (o.st === "NO_FACE") return ["xam", GACH, "Không thấy mặt", "Ngồi vào trước camera, cách 40 đến 60 cm."];
   if (!o.mon || (o.cal !== "DONE" && o.cal !== "WAIT_FACE")) {
+    if (o.cal === "START") return ["lam", MAT_MO, "Đang nhận tư thế ngồi", "Ngồi yên, nhìn như khi lái khoảng 3 giây. Nghe 3 bíp là máy bắt đầu canh."];
     if (o.cal === "OPEN") return ["lam", MAT_MO, "Mở mắt, nhìn thẳng", "Máy đang đo mắt mở của bạn trong 5 giây."];
     if (o.cal === "CLOSED") return ["lam", MAT_NHAM, "Nhắm mắt", "Nhắm hẳn cho tới khi nghe 3 bíp."];
     if (o.cal === "GRACE") return ["lam", MAT_MO, "Xong, mở mắt ra", "Bắt đầu canh sau 1 giây."];
@@ -361,7 +363,7 @@ function danhGia() {
   if (o.d < 18) { ten = "Mặt quá nhỏ"; loi = "Ngồi gần camera hơn."; }
   else if (ti > 0.9 && cach > 0.6 && lung < 0.08) { ten = "Rõ"; loi = "Mắt mở cách xa ngưỡng, máy khó nhầm."; }
   else if (ti > 0.7 && cach > 0.35 && lung < 0.25) { ten = "Tạm được"; loi = "Thỉnh thoảng mắt mở đọc gần mức nhắm. Nhìn thẳng hơn, hoặc cho đèn chiếu từ phía trước."; }
-  else { ten = "Khó đọc"; loi = "Dễ báo nhầm. Kính có thể đang loá: hạ camera thấp hơn mắt một chút, đổi chỗ đèn, rồi hiệu chỉnh lại."; }
+  else { ten = "Khó đọc"; loi = "Dễ báo nhầm. Kính có thể đang loá: hạ camera thấp hơn mắt một chút, hoặc đổi chỗ đèn."; }
   $("ro").textContent = ten; $("ro-loi").textContent = loi;
   $("ro-so").textContent = "Mắt mở đọc " + so(giua, 2) + ", ngưỡng " + so(th, 2) + (fps ? ", " + so(fps, 0) + " ảnh mỗi giây" : "") + ".";
 }
@@ -464,7 +466,8 @@ function docChuyen(n) {
 }
 function tenSuKien(e) {
   if (e.ma === 1) return ({ ALARM: "Báo động", SUSPECT: "Mắt nhắm 0,75 giây", NO_FACE: "Không thấy mặt", CAMERA_FAULT: "Camera lỗi", FACE_LOST_ALARM: "Mất mặt sau khi nhắm mắt", AWAKE: PHA[e.a] === "ALARM" ? "Hết báo động" : "" })[PHA[e.b]] || "";
-  return { 2: "Hiệu chỉnh xong, ngưỡng " + so(e.a / 1000, 2) + (e.d ? " (máy tự chọn)" : ""), 3: "Hiệu chỉnh chưa được", 4: "Ngáp " + so(e.a / 1000, 1) + " giây", 5: e.a === 2 ? "Khuyên tấp xe vào nghỉ" : "Khuyên nghỉ ngơi", 6: "Nhớ thêm một tư thế lái", 7: e.a === 2 ? "Giữ nút BOOT" : "Nhấn nút BOOT" }[e.ma] || "";
+  const ng = so(e.a / 1000, 2);
+  return { 2: ({ 3: "Bắt đầu canh, ngưỡng " + ng, 4: "Ngưỡng theo mắt mở: " + ng })[e.d] || "Hiệu chỉnh xong, ngưỡng " + ng + (e.d ? " (máy tự chọn)" : ""), 3: "Hiệu chỉnh chưa được", 4: "Ngáp " + so(e.a / 1000, 1) + " giây", 5: e.a === 2 ? "Khuyên tấp xe vào nghỉ" : "Khuyên nghỉ ngơi", 6: "Nhớ thêm một tư thế lái", 7: e.a === 2 ? "Giữ nút BOOT" : "Nhấn nút BOOT" }[e.ma] || "";
 }
 function veChuyen() {
   const c = chuyenXem; if (!c) return;
@@ -517,7 +520,7 @@ function luuCsv() {
   l.href = u; l.download = "chuyen-" + c.start + ".csv"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
 }
 function chuyenGia(n) { // chuyến giả cho phần xem thử
-  const c = { start: n, giay: [], ev: [{ t: 11.2, ma: 2, a: 330, b: 30, c: 950, d: 0 }] }, dai = n === 12 ? 5460 : 840;
+  const c = { start: n, giay: [], ev: [{ t: 6.2, ma: 2, a: 570, b: 50, c: 920, d: 3 }] }, dai = n === 12 ? 5460 : 840;
   let mam = 7; const r = () => ((mam = (mam * 1103515245 + 12345) % 2147483648) / 2147483648);
   const bao = n === 12 ? [3010, 4120, 4900] : [], ngap = n === 12 ? [2400, 2950, 3600, 4400] : [];
   for (let t = 3; t < dai; t++) {
@@ -589,17 +592,14 @@ function dongGia(t) {
   const s = (t / 1000) % 70, n = (a) => a * (Math.random() - 0.5), chop = (s % 3.7) < 0.16;
   let o = { st: "AWAKE", mon: 1, cal: "DONE", f: 1, e: 1, p: 0.05 + Math.abs(n(0.06)), y: 0.03, ps: "NORMAL", d: 27 + n(0.6), x: 160 + 5 * Math.sin(s / 3), yy: 86 + 3 * Math.sin(s / 2), lv: 0 };
   if (chop) o.p = 0.85;
-  if (s < 2) Object.assign(o, { mon: 0, cal: "WAIT_FACE" });
-  else if (s < 7) Object.assign(o, { mon: 0, cal: "OPEN" });
-  else if (s < 9.5) Object.assign(o, { mon: 0, cal: "CLOSED", p: s < 7.6 ? 0.1 : 0.93 + n(0.05) });
-  else if (s < 10.5) Object.assign(o, { mon: 0, cal: "GRACE" });
+  if (s < 4) Object.assign(o, { mon: 0, cal: "START" });
   else if (s > 20 && s < 24) Object.assign(o, { p: 0.94 + n(0.05), st: s < 20.75 ? "AWAKE" : s < 21.5 ? "SUSPECT" : "ALARM" });
   else if (s > 30 && s < 33.5) Object.assign(o, { y: 0.9 + n(0.1), p: 0.25 + n(0.1) });
   else if (s > 38 && s < 42) Object.assign(o, { ps: "AWAY", yy: 118, p: 0.7 + n(0.2) });
   else if (s > 48 && s < 53) Object.assign(o, { f: 0, e: 0, st: s < 50 ? "AWAKE" : "NO_FACE", p: 0, d: 0 });
   else if (s > 60) o.lv = 1;
   const c = (v) => Math.min(0.99, Math.max(0, v));
-  return `LIVE t=${Math.round(t)} st=${o.st} mon=${o.mon} cal=${o.cal} f=${o.f} e=${o.e} p=${c(o.p).toFixed(2)} l=${c(o.p + n(0.05)).toFixed(2)} r=${c(o.p + n(0.05)).toFixed(2)} th=0.34 op=0.24 y=${c(o.y).toFixed(2)} ps=${o.ps} d=${o.d.toFixed(0)} x=${o.x.toFixed(0)} yy=${o.yy.toFixed(0)} z=1.0 lv=${o.lv} pc=${s > 60 ? 0.13 : 0.04} pb=0.030 lo=${s > 60 ? 3 : 1} mi=${s > 24 ? 1 : 0} yw=${s > 33.5 ? 1 : 0} dr=${Math.round(1500 + t / 1000)}`;
+  return `LIVE t=${Math.round(t)} st=${o.st} mon=${o.mon} cal=${o.cal} f=${o.f} e=${o.e} p=${c(o.p).toFixed(2)} l=${c(o.p + n(0.05)).toFixed(2)} r=${c(o.p + n(0.05)).toFixed(2)} th=0.57 op=0.47 y=${c(o.y).toFixed(2)} ps=${o.ps} d=${o.d.toFixed(0)} x=${o.x.toFixed(0)} yy=${o.yy.toFixed(0)} z=1.0 lv=${o.lv} pc=${s > 60 ? 0.13 : 0.04} pb=0.030 lo=${s > 60 ? 3 : 1} mi=${s > 24 ? 1 : 0} yw=${s > 33.5 ? 1 : 0} dr=${Math.round(1500 + t / 1000)}`;
 }
 function batThu(nhanh) {
   dangXem = true; nut(); bao("Đang xem thử với số liệu giả, không phải của board.");
@@ -609,7 +609,7 @@ function batThu(nhanh) {
     t += 90; const s = dongGia(t); dong(s);
     const o = song;
     if (o.st !== truocSt) { dong(`ALERT_STATE from=${truocSt} to=${o.st}`); truocSt = o.st; }
-    if (o.cal !== truocCal) { if (o.cal === "OPEN") dong("CALIB_EVENT ev=CUE_OPEN"); if (o.cal === "CLOSED") dong("CALIB_EVENT ev=CUE_CLOSE"); if (o.cal === "GRACE") dong("CALIB_DONE thr=0.34 default=0"); truocCal = o.cal; }
+    if (o.cal !== truocCal) { if (truocCal === "START") dong("EYE_LEVEL how=start thr=0.57"); truocCal = o.cal; }
     if (Math.abs((t / 1000) % 70 - 33.6) < 0.046) dong("YAWN_EVENT ms=3100 count=1");
     if (Math.abs((t / 1000) % 70 - 60.1) < 0.046) dong("DROWSY_ADVICE level=1 reasons=0x01 cue=L1");
   };

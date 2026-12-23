@@ -21,7 +21,7 @@ bool eye_calib_config_valid(const eye_calib_config_t *k)
     if (!(k->fallback_min > 0.0f && k->fallback_min <= k->thr_max)) return false;
     if (k->steady_gap_ms >= k->face_steady_ms || k->wait_ms <= k->face_steady_ms) return false;
     if (!(k->max_hyst >= CALIB_MIN_HYST && k->max_hyst < k->thr_min)) return false;
-    if (!(k->max_rise > 0.5f * k->min_separation && k->max_rise <= 1.0f)) return false;
+    if (!(k->at > 0.0f && k->at < 1.0f)) return false;
     return k->max_attempts > 0U;
 }
 
@@ -139,8 +139,7 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
     }
     c->phase_ms = at_ms;
     if (reason == NULL) {
-        float thr = 0.5f * (c->median_open + c->median_closed);
-        thr = thr < c->median_open + k->max_rise ? thr : c->median_open + k->max_rise;
+        float thr = c->median_open + k->at * (c->median_closed - c->median_open);
         thr = thr < k->thr_min ? k->thr_min : (thr > k->thr_max ? k->thr_max : thr);
         c->threshold = thr;
         c->hyst = fit_hyst(k, thr, c->median_open);
@@ -150,6 +149,10 @@ static eye_calib_event_t finish_attempt(eye_calib_t *c, uint64_t at_ms)
         return CALIB_EV_CUE_DONE;
     }
     c->fail_reason = reason;
+    if (c->attempt >= k->max_attempts && c->redo) {
+        c->phase = CALIB_DONE;
+        return CALIB_EV_KEEP;
+    }
     if (c->attempt >= k->max_attempts) {
         give_up(c);
         c->phase = CALIB_GRACE;

@@ -1,4 +1,4 @@
-/* Feature 004 T014 (D-019): host tests for components/eye_calib. */
+/* Feature 004 T014 (D-019): host tests for components/eye_calib, the guided calibration. */
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,7 +16,7 @@ static int s_fail = 0;
 
 static const eye_calib_config_t CFG = {
     1000U, 5000U, 1000U, 2500U, 900U, 20U, 8U, 0.15f, 0.20f, 0.80f, 0.50f, 3U, 2000U, 1000U,
-    0.35f, 0.15f, 0.25f, 400U, 20000U, 0.10f, 0.30f,
+    0.35f, 0.15f, 0.25f, 400U, 20000U, 0.10f, 0.60f,
 };
 
 #define FRAME_MS 60U /* about 17 fps */
@@ -89,7 +89,7 @@ static void test_happy_path(void)
     CHECK(feed(&c, 6900, 8500, true, 0.42f, &at) == CALIB_EV_NONE, "closed phase runs 2.5 s");
     CHECK(eye_calib_frame(&c, true, 0.42f, 8500) == CALIB_EV_CUE_DONE, "2.5 s after the CLOSE cue: DONE cue");
     CHECK(fabsf(c.median_open - 0.02f) < 1e-6f && fabsf(c.median_closed - 0.42f) < 1e-6f, "medians");
-    CHECK(fabsf(c.threshold - 0.22f) < 1e-6f && !c.used_default, "threshold = (0.02 + 0.42) / 2");
+    CHECK(fabsf(c.threshold - 0.26f) < 1e-6f && !c.used_default, "threshold = 0.02 + 0.60 x 0.40");
     CHECK(c.phase == CALIB_GRACE && !eye_calib_done(&c), "grace before monitoring");
     CHECK(feed(&c, 8560, 9500, false, 0.9f, NULL) == CALIB_EV_NONE, "no monitoring during the grace");
     CHECK(eye_calib_frame(&c, true, 0.0f, 9500) == CALIB_EV_MONITOR, "1 s after DONE: MONITOR");
@@ -101,16 +101,16 @@ static void test_medians_and_clamp(void)
     eye_calib_t c;
     uint64_t t = 0;
     eye_calib_init(&c, &CFG, 0);
-    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.30f) < 1e-6f,
-          "far apart: 0.30 above the open eyes, not the middle (D-027)");
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.60f) < 1e-6f,
+          "far apart: 0.60 of the way (D-034)");
     eye_calib_init(&c, &CFG, 0);
     t = 0;
-    CHECK(attempt(&c, &t, 0.20f, 0.70f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.45f) < 1e-6f,
-          "closer: the middle");
+    CHECK(attempt(&c, &t, 0.20f, 0.70f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.50f) < 1e-6f,
+          "closer: the same share");
     eye_calib_init(&c, &CFG, 0);
     t = 0;
-    CHECK(attempt(&c, &t, 0.10f, 0.90f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.40f) < 1e-6f,
-          "open 0.10: 0.40");
+    CHECK(attempt(&c, &t, 0.10f, 0.90f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.58f) < 1e-6f,
+          "open 0.10: 0.58");
     eye_calib_init(&c, &CFG, 0);
     t = 0;
     CHECK(attempt(&c, &t, 0.0f, 0.30f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.20f) < 1e-6f,
@@ -181,7 +181,7 @@ static void test_give_up(void)
     eye_calib_restart(&c, false, at + 100U);
     CHECK(c.phase == CALIB_WAIT_FACE && c.attempt == 0U && !c.used_default && !eye_calib_done(&c), "restart");
     t = at + 200U;
-    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.30f) < 1e-6f,
+    CHECK(attempt(&c, &t, 0.0f, 1.0f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.60f) < 1e-6f,
           "restart calibrates again");
 }
 
@@ -260,7 +260,7 @@ static void test_open_high(void)
     CHECK(attempt(&c, &t, 0.385f, 0.618f, true) == CALIB_EV_CUE_FAIL && strcmp(c.fail_reason, "open_high") == 0,
           "open eyes read as half closed: refused");
     t += 2100U;
-    CHECK(attempt(&c, &t, 0.02f, 0.60f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.31f) < 1e-6f &&
+    CHECK(attempt(&c, &t, 0.02f, 0.60f, true) == CALIB_EV_CUE_DONE && fabsf(c.threshold - 0.368f) < 1e-6f &&
               !c.used_default && !c.used_fallback, "the next good attempt counts as usual");
 }
 
@@ -357,8 +357,10 @@ static void test_waiting_ends(void)
     bad.max_hyst = 0.2f;
     CHECK(!eye_calib_config_valid(&bad), "hysteresis as large as the lowest threshold");
     bad = CFG;
-    bad.max_rise = 0.05f;
-    CHECK(!eye_calib_config_valid(&bad), "threshold closer to the open eyes than the smallest separation allows");
+    bad.at = 0.0f;
+    CHECK(!eye_calib_config_valid(&bad), "threshold on the open eyes");
+    bad.at = 1.0f;
+    CHECK(!eye_calib_config_valid(&bad), "threshold on the closed eyes");
 
     eye_calib_t c;
     uint64_t at = 0;
@@ -396,6 +398,15 @@ static void test_waiting_ends(void)
     CHECK(attempt(&c, &t, 0.05f, 0.05f, true) == CALIB_EV_CUE_FAIL, "eyes not closed: fails");
     CHECK(feed(&c, t, t + 21000U, false, 0.0f, NULL) == CALIB_EV_NONE, "pause 2 s, then 20 s");
     CHECK(feed(&c, t + 21000U, t + 23000U, false, 0.0f, &at) == CALIB_EV_KEEP, "then given up");
+    /* D-034: three failed attempts change nothing either: the caller goes on with the levels in use */
+    eye_calib_restart(&c, true, 350000);
+    t = 350000;
+    CHECK(attempt(&c, &t, 0.05f, 0.05f, true) == CALIB_EV_CUE_FAIL, "attempt 1 of a driver who does not follow the beeps");
+    t += 2100U;
+    CHECK(attempt(&c, &t, 0.05f, 0.05f, true) == CALIB_EV_CUE_FAIL, "attempt 2");
+    t += 2100U;
+    CHECK(attempt(&c, &t, 0.05f, 0.05f, true) == CALIB_EV_KEEP && eye_calib_done(&c) && !c.used_default, "attempt 3: over, nothing changed");
+    CHECK(feed(&c, t, t + 20000U, true, 0.05f, NULL) == CALIB_EV_NONE, "no MONITOR with other levels after it");
     /* without a threshold to keep (first calibration still running) the button starts it again in full */
     eye_calib_restart(&c, false, 400000);
     CHECK(feed(&c, 400000, 460000, false, 0.0f, NULL) == CALIB_EV_NONE, "no KEEP without something to keep");
@@ -411,7 +422,7 @@ static void test_hysteresis(void)
     t = 0;
     eye_calib_init(&c, &CFG, 0);
     CHECK(attempt(&c, &t, 0.30f, 0.46f, true) == CALIB_EV_CUE_DONE, "just far enough apart");
-    CHECK(c.threshold - c.hyst > 0.30f + 0.03f && fabsf(c.hyst - 0.04f) < 1e-5f, "back to OPEN above the open eyes");
+    CHECK(c.threshold - c.hyst > 0.30f + 0.03f && fabsf(c.hyst - 0.048f) < 1e-5f, "back to OPEN above the open eyes");
     /* the D-025 fallback measures from the 90 % point */
     t = 0;
     eye_calib_init(&c, &CFG, 0);

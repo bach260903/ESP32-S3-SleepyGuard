@@ -1,22 +1,22 @@
 # Feature 006 T007 (D-023): hear the patterned cues, then face lost after a closure (2 long-beep groups only).
-# A person in front of the camera; calibration (1-2-3 beeps) runs first. Seconds after ALERT_READY.
-# ASCII only. Run for 150 s, normal build (CONFIG_BRINGUP_ALERT_MOCK_INPUT=y for the CUE commands).
-0 SAY - Ngoi truoc camera, nhin thang, MO mat. Hieu chinh: 1 bip = mo mat, 2 bip = nham mat, 3 bip = xong.
-40 SAY - Nghe cac tieng nhac (mat van mo, nhin camera).
-42 SAY - 1 bip: buoc 1 mo mat
-43 CUE OPEN
-46 SAY - 2 bip: buoc 2 nham mat (khong can nham)
-47 CUE CLOSE
-50 SAY - 3 bip: hieu chinh xong
-51 CUE DONE
-54 SAY - 1 bip dai: hieu chinh hong, lam lai
-55 CUE FAIL
-59 SAY - Bac 1 (buon ngu, ngap nhieu, lai 2 gio): bip-bip x 2
-60 CUE REST1
-64 SAY - Bac 2 (khong du tinh tao, tap vao nghi): 4 bip x 3
-65 CUE REST2
-72 SAY - Sap toi: NHAM MAT den khi coi bao dong keu nhanh, roi VAN NHAM va quay mat ra khoi camera, giu ~35 giay.
-78 SAY C NHAM MAT, doi coi keu roi quay mat di (van nham)
-84 SAY N Quay mat di, giu nguyen. Mong doi: im 5 s, 2 bip dai, im 15 s, 2 bip dai, roi chi LED nhay.
-120 SAY O Quay lai, MO MAT, nhin camera
-135 SAY - Xong.
+# A person in front of the camera; the watch starts by itself first (3 beeps, D-034). Seconds after ALERT_READY.
+# ASCII only. Run for 122 s, normal build (CONFIG_BRINGUP_ALERT_MOCK_INPUT=y for the CUE commands).
+0 SAY - Ngoi truoc camera, nhin thang, MO mat. Sau khoang 3 giay nghe 3 bip: may bat dau canh.
+12 SAY - Nghe cac tieng nhac (mat van mo, nhin camera).
+14 SAY - Hieu chinh ky (giu nut BOOT). 1 bip: mo mat
+15 CUE OPEN
+18 SAY - 2 bip: nham mat (khong can nham)
+19 CUE CLOSE
+22 SAY - 3 bip: bat dau canh, hoac hieu chinh xong
+23 CUE DONE
+26 SAY - 1 bip dai: chua do duoc
+27 CUE FAIL
+31 SAY - Bac 1 (buon ngu, ngap nhieu, lai 2 gio): bip-bip x 2
+32 CUE REST1
+36 SAY - Bac 2 (khong du tinh tao, tap vao nghi): 4 bip x 3
+37 CUE REST2
+44 SAY - Sap toi: NHAM MAT den khi coi bao dong keu nhanh, roi VAN NHAM va quay mat ra khoi camera, giu ~35 giay.
+50 SAY C NHAM MAT, doi coi keu roi quay mat di (van nham)
+56 SAY N Quay mat di, giu nguyen. Mong doi: im 5 s, 2 bip dai, im 15 s, 2 bip dai, roi chi LED nhay.
+92 SAY O Quay lai, MO MAT, nhin camera
+107 SAY - Xong.

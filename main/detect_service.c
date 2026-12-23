@@ -10,6 +10,7 @@
 #include "yawn_detect.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "eye_auto.h"
 #include "eye_calib.h"
 #include "eye_decision.h"
 #include "face_eye.h"
@@ -20,10 +21,13 @@ static const char *TAG = "detect";
 static bool s_detect_ok;
 static const char *s_init_cause = "not_started";
 static eye_decision_t s_decision;
-static eye_calib_t s_calib;       /* D-019 */
+static eye_auto_t s_auto;         /* D-034: the start of the watch and the running threshold */
+static bool s_auto_ok;
+static float s_thr_told;          /* the threshold as last logged and recorded */
+static eye_calib_t s_calib;       /* D-019, only when asked for */
 static bool s_calibrating;        /* a calibration is running or waiting for steady eyes */
-static bool s_monitoring;         /* OPEN/CLOSED go to the alert service: off until the first threshold, and
-                                   * while an attempt is measuring (D-028) */
+static bool s_monitoring;         /* OPEN/CLOSED go to the alert service: off until the watch starts, and
+                                   * while a calibration attempt is measuring (D-028) */
 static posture_model_t s_posture; /* D-028: the driving postures of this trip */
 static bool s_posture_ok;
 static drowsy_monitor_t s_drowsy; /* D-021, supervisor task only */
@@ -74,7 +78,12 @@ static const eye_calib_config_t CALIB_CFG = {
     CALIB_MIN_OPEN_FRAMES, CALIB_MIN_CLOSED_FRAMES, CALIB_MIN_SEPARATION, CALIB_THR_MIN, CALIB_THR_MAX,
     EYE_CLOSED_THRESHOLD, CALIB_MAX_ATTEMPTS, CALIB_RETRY_PAUSE_MS, CALIB_GRACE_MS,
     CALIB_MAX_OPEN, CALIB_FALLBACK_MARGIN, CALIB_FALLBACK_MIN, CALIB_STEADY_GAP_MS, CALIB_WAIT_MS, EYE_HYSTERESIS,
-    CALIB_MAX_RISE,
+    CALIB_AT,
+};
+
+static const eye_auto_config_t AUTO_CFG = {
+    START_STEADY_MS, START_GAP_MS, START_WAIT_MS, START_SAME, START_MAX_P, LEVEL_TAU_MS, LEVEL_QUANTILE,
+    LEVEL_CLOSED_WEIGHT, LEVEL_CLOSED, LEVEL_AT, CALIB_THR_MIN, CALIB_THR_MAX, EYE_HYSTERESIS,
 };
 
 /* camera worker context: runs before esp_camera_fb_return */
@@ -132,7 +141,7 @@ bool detect_service_start(void)
     }
     eye_decision_init(&s_decision, &EYE_CFG, 0);
     eye_calib_init(&s_calib, &CALIB_CFG, 0);
-    s_calibrating = true;
+    s_calibrating = false;
     s_monitoring = false;
     s_trip = false;
     s_drowsy_on = false;
@@ -142,9 +151,10 @@ bool detect_service_start(void)
         ESP_LOGE(TAG, "POSTURE_CONFIG invalid: posture gate off");
     }
     posture_model_init(&s_posture, &(posture_baseline_t){0}); /* no posture yet: the gate stays open */
-    if (!eye_calib_config_valid(&CALIB_CFG)) {
-        ESP_LOGE(TAG, "CALIB_CONFIG invalid: monitoring with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
-        s_calibrating = false;
+    s_auto_ok = eye_auto_config_valid(&AUTO_CFG);
+    eye_auto_init(&s_auto, &AUTO_CFG, 0);
+    if (!s_auto_ok) {
+        ESP_LOGE(TAG, "START_CONFIG invalid: watching with the default threshold %.2f", (double)EYE_CLOSED_THRESHOLD);
         s_monitoring = true;
         drowsy_init(&s_drowsy, &DROWSY_CFG, 0); /* D-021 runs from the start (no personal PERCLOS baseline later) */
         s_trip = true;
@@ -174,6 +184,11 @@ static void post_obs(eye_out_t out)
 const eye_calib_config_t *detect_service_calib_config(void)
 {
     return &CALIB_CFG;
+}
+
+const eye_auto_config_t *detect_service_auto_config(void)
+{
+    return &AUTO_CFG;
 }
 
 const eye_decision_config_t *detect_service_eye_config(void)
@@ -215,11 +230,69 @@ static void suspend_monitoring(uint64_t at_ms)
 static void resume_monitoring(void)
 {
     if (s_monitoring || !s_trip) {
-        return; /* running, or no threshold yet: the first calibration */
+        return; /* running, or the watch has not started yet */
     }
     /* the next readable frame reports the eyes afresh */
     (void)eye_decision_set_levels(&s_decision, s_decision.config.closed_thr, s_decision.config.hyst);
     s_monitoring = true;
+}
+
+/* logs and records the threshold in use. how: 0 measured, 3 started by itself, 4 follows the driver (trip_log.h) */
+static void tell_threshold(uint32_t how, uint64_t at_ms)
+{
+    s_thr_told = s_auto.thr;
+    ESP_LOGI(TAG, "EYE_LEVEL how=%s thr=%.3f hyst=%.3f open=%.3f closed=%.3f at_ms=%llu",
+             how == 0U ? "measured" : (how == 3U ? "start" : "follows"), (double)s_auto.thr, (double)s_auto.hyst,
+             (double)s_auto.level, (double)s_auto.config.closed_level, (unsigned long long)at_ms);
+    trip_service_event(TRIP_EV_CALIB, (uint32_t)(1000.0f * s_auto.thr), (uint32_t)(1000.0f * s_auto.level),
+                       (uint32_t)(1000.0f * s_auto.config.closed_level), how);
+}
+
+static void use_posture(const posture_baseline_t *b, uint64_t at_ms)
+{
+    posture_model_init(&s_posture, b);
+    ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f yaw=%.2f gate=%s at_ms=%llu",
+             b->valid ? 1 : 0, (double)b->base.d, (double)b->base.cx, (double)b->base.cy, (double)b->base.pitch,
+             (double)b->base.roll_deg, (double)b->base.yaw, b->valid && s_posture_ok ? "on" : "off",
+             (unsigned long long)at_ms);
+}
+
+/* the watch begins, or goes on with measured levels */
+static void begin_watch(const posture_baseline_t *posture, uint64_t at_ms)
+{
+    if (!eye_decision_set_levels(&s_decision, s_auto.thr, s_auto.hyst)) {
+        ESP_LOGE(TAG, "EYE_LEVEL refused thr=%.3f, keeping %.3f", (double)s_auto.thr, (double)s_decision.config.closed_thr);
+    }
+    s_monitoring = true;
+    if (s_trip) {
+        drowsy_recalibrated(&s_drowsy, at_ms); /* D-026: same trip, new threshold: only PERCLOS starts again */
+    } else {
+        drowsy_init(&s_drowsy, &DROWSY_CFG, at_ms); /* D-021: the trip starts now */
+        s_trip = true;
+    }
+    s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
+    ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f drowsy=%s at_ms=%llu", (double)s_decision.config.closed_thr,
+             s_drowsy_on ? "on" : "off", (unsigned long long)at_ms);
+    use_posture(posture, at_ms);
+}
+
+/* D-034: a readable frame of the driver outside a calibration attempt. Starts the watch by itself; from then on the
+ * threshold follows the way the open eyes read */
+static void auto_step(const posture_t *pose, float p, uint64_t at_ms)
+{
+    const eye_auto_event_t ev = eye_auto_frame(&s_auto, pose, p, s_decision.eye == EYE_STATE_CLOSED, at_ms);
+    if (ev == EYE_AUTO_START) {
+        begin_watch(&s_auto.posture, at_ms);
+        tell_threshold(3U, at_ms);
+        alert_service_cue(ALERT_CUE_DONE); /* 3 beeps: watching */
+    } else if (ev == EYE_AUTO_POSTURE) {
+        use_posture(&s_auto.posture, at_ms);
+    } else if (s_monitoring) {
+        (void)eye_decision_adjust(&s_decision, s_auto.thr, s_auto.hyst);
+        if (s_auto.thr - s_thr_told >= LEVEL_REPORT || s_thr_told - s_auto.thr >= LEVEL_REPORT) {
+            tell_threshold(4U, at_ms);
+        }
+    }
 }
 
 static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
@@ -229,60 +302,39 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
     case CALIB_EV_CUE_OPEN:
         suspend_monitoring(at_ms);
         alert_service_cue(ALERT_CUE_OPEN);
-        break;
-    case CALIB_EV_CUE_CLOSE: alert_service_cue(ALERT_CUE_CLOSE); break;
-    case CALIB_EV_CUE_DONE: alert_service_cue(ALERT_CUE_DONE); break;
-    case CALIB_EV_CUE_FAIL:
-        alert_service_cue(ALERT_CUE_FAIL);
-        resume_monitoring(); /* until the next attempt begins */
-        break;
-    case CALIB_EV_DEFAULT:
-    case CALIB_EV_KEEP: alert_service_cue(ALERT_CUE_FAIL); break;
-    default: break;
-    }
-    if (ev == CALIB_EV_CUE_OPEN || ev == CALIB_EV_CUE_CLOSE) {
         ESP_LOGI(TAG, "CALIB_EVENT ev=%s attempt=%u at_ms=%llu", eye_calib_event_name(ev), (unsigned)c->attempt + 1U,
                  (unsigned long long)at_ms);
-    } else if (ev == CALIB_EV_CUE_FAIL) {
-        ESP_LOGW(TAG, "CALIB_FAIL reason=%s med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempt=%u at_ms=%llu",
-                 c->fail_reason, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
-                 (unsigned)c->n_closed, (unsigned)c->attempt, (unsigned long long)at_ms);
+        break;
+    case CALIB_EV_CUE_CLOSE:
+        alert_service_cue(ALERT_CUE_CLOSE);
+        ESP_LOGI(TAG, "CALIB_EVENT ev=%s attempt=%u at_ms=%llu", eye_calib_event_name(ev), (unsigned)c->attempt + 1U,
+                 (unsigned long long)at_ms);
+        break;
+    case CALIB_EV_CUE_FAIL:
+    case CALIB_EV_KEEP:
+        alert_service_cue(ALERT_CUE_FAIL);
+        ESP_LOGW(TAG, "%s reason=%s med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempt=%u thr=%.3f at_ms=%llu",
+                 ev == CALIB_EV_KEEP ? "CALIB_KEEP" : "CALIB_FAIL", c->fail_reason, (double)c->median_open,
+                 (double)c->median_closed, (unsigned)c->n_open, (unsigned)c->n_closed, (unsigned)c->attempt,
+                 (double)s_decision.config.closed_thr, (unsigned long long)at_ms);
         trip_service_event(TRIP_EV_CALIB_FAIL, c->attempt, (uint32_t)(1000.0f * c->median_open),
                            (uint32_t)(1000.0f * c->median_closed), 0U);
-    } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
-        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f hyst=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f reason=%s at_ms=%llu",
-                 (double)c->threshold, (double)c->hyst, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
-                 (unsigned)c->n_closed, (unsigned)c->attempt, c->used_default ? 1 : 0,
-                 c->used_fallback ? 1 : 0, (double)c->best_open_p90,
-                 c->used_default ? c->fail_reason : "ok", (unsigned long long)at_ms);
-        trip_service_event(TRIP_EV_CALIB, (uint32_t)(1000.0f * c->threshold), (uint32_t)(1000.0f * c->median_open),
-                           (uint32_t)(1000.0f * c->median_closed), (c->used_default ? 1U : 0U) + (c->used_fallback ? 1U : 0U));
-    } else if (ev == CALIB_EV_KEEP) {
+        s_calibrating = ev != CALIB_EV_KEEP;
+        resume_monitoring(); /* until the next attempt begins, or for good */
+        break;
+    case CALIB_EV_CUE_DONE:
+        alert_service_cue(ALERT_CUE_DONE);
+        ESP_LOGI(TAG, "CALIB_DONE thr=%.3f hyst=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=0 at_ms=%llu",
+                 (double)c->threshold, (double)c->hyst, (double)c->median_open, (double)c->median_closed,
+                 (unsigned)c->n_open, (unsigned)c->n_closed, (unsigned)c->attempt, (unsigned long long)at_ms);
+        break;
+    case CALIB_EV_MONITOR:
         s_calibrating = false;
-        ESP_LOGW(TAG, "CALIB_KEEP reason=%s thr=%.3f at_ms=%llu", c->fail_reason, (double)s_decision.config.closed_thr,
-                 (unsigned long long)at_ms);
-    } else if (ev == CALIB_EV_MONITOR) {
-        s_calibrating = false;
-        if (!eye_decision_set_levels(&s_decision, c->threshold, c->hyst)) {
-            ESP_LOGE(TAG, "CALIB_THRESHOLD refused thr=%.3f, keeping %.3f", (double)c->threshold,
-                     (double)s_decision.config.closed_thr);
-        }
-        s_monitoring = true;
-        if (s_trip) {
-            drowsy_recalibrated(&s_drowsy, at_ms); /* D-026: same trip, new threshold: only PERCLOS starts again */
-        } else {
-            drowsy_init(&s_drowsy, &DROWSY_CFG, at_ms); /* D-021: the trip starts now */
-            s_trip = true;
-        }
-        s_drowsy_on = drowsy_config_valid(&DROWSY_CFG);
-        ESP_LOGI(TAG, "CALIB_MONITOR thr=%.3f drowsy=%s at_ms=%llu", (double)s_decision.config.closed_thr,
-                 s_drowsy_on ? "on" : "off", (unsigned long long)at_ms);
-        const posture_baseline_t *b = &c->posture;
-        posture_model_init(&s_posture, b);
-        ESP_LOGI(TAG, "CALIB_POSTURE valid=%d d=%.1f cx=%.1f cy=%.1f pit=%.3f roll=%.1f yaw=%.2f gate=%s at_ms=%llu",
-                 b->valid ? 1 : 0, (double)b->base.d, (double)b->base.cx, (double)b->base.cy, (double)b->base.pitch,
-                 (double)b->base.roll_deg, (double)b->base.yaw, b->valid && s_posture_ok ? "on" : "off",
-                 (unsigned long long)at_ms);
+        eye_auto_measured(&s_auto, c->median_open, c->median_closed, c->posture.valid, at_ms);
+        begin_watch(&c->posture, at_ms);
+        tell_threshold(0U, at_ms);
+        break;
+    default: break;
     }
 }
 
@@ -343,7 +395,7 @@ static void live_line(const bringup_frame_analysis_t *a, const posture_frame_t *
     ESP_LOGI(TAG, "LIVE t=%llu st=%s mon=%d cal=%s f=%d e=%d p=%.2f l=%.2f r=%.2f th=%.2f op=%.2f y=%.2f yb=%.2f ps=%s d=%.0f x=%.0f yy=%.0f z=%.1f "
                   "lv=%d pc=%.3f pb=%.3f lo=%u mi=%u yw=%u dr=%llu",
              (unsigned long long)at_ms, alert_phase_name(alert_service_phase()), s_monitoring ? 1 : 0,
-             s_calibrating ? eye_calib_phase_name(s_calib.phase) : "DONE", a->face ? 1 : 0, a->eye_ok ? 1 : 0,
+             s_calibrating ? eye_calib_phase_name(s_calib.phase) : (s_trip ? "DONE" : "START"), a->face ? 1 : 0, a->eye_ok ? 1 : 0,
              (double)a->p_closed, (double)a->p_left, (double)a->p_right, (double)s_decision.config.closed_thr,
              (double)eye_decision_open_below(&s_decision), (double)a->p_yawn, (double)s_yawn.busy,
              pf->use_eyes ? posture_class_name(pf->cls) : "OTHER", (double)a->eye_dist_px, (double)a->eye_cx,
@@ -374,9 +426,9 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
         return; /* DETECTOR_INIT stays active: no eye decisions from an unusable model */
     }
     if (alert_service_take_calibrate_request() && eye_calib_config_valid(&CALIB_CFG)) {
-        /* D-019 / D-026: calibrate again (parked). The threshold in use goes on until the first beep, and stays
-         * if the eyes cannot be measured (D-028) */
-        eye_calib_restart(&s_calib, s_trip, event->at_ms);
+        /* D-019 / D-026: calibrate (parked). The threshold in use goes on until the first beep, and stays
+         * if the eyes cannot be measured (D-028, D-034) */
+        eye_calib_restart(&s_calib, true, event->at_ms);
         s_calibrating = true;
         resume_monitoring();
         ESP_LOGI(TAG, "CALIB_START reason=request trip=%d at_ms=%llu", s_trip ? 1 : 0, (unsigned long long)event->at_ms);
@@ -402,6 +454,12 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
             trip_service_event(TRIP_EV_POSTURE, s_posture.learned, 0U, 0U, 0U);
         }
     }
+    /* not while an attempt measures: then the eyes are closed because the beeps say so. Asked for before the watch has
+     * started, the calibration comes first */
+    const bool measuring = s_calibrating && (!s_trip || (s_calib.phase != CALIB_WAIT_FACE && s_calib.phase != CALIB_PAUSE));
+    if (s_auto_ok && !measuring && a->face && a->eye_ok && !a->broken && pf.use_eyes) {
+        auto_step(&pose, a->p_closed, event->at_ms);
+    }
     const posture_class_t pc = pf.cls;
     if (s_monitoring && a->face && !a->broken && pf.use_eyes && pc != POSTURE_AWAY) {
         /* feature 008: the face zoom may enlarge a face here, and only here */
@@ -416,7 +474,8 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
     const uint32_t expiries_before = s_decision.away_hold_expiries;
     const eye_out_t out = eye_decision_frame(&s_decision, &f, event->at_ms);
     if (out != EYE_OUT_NONE) {
-        /* before the calibration ends only NO_FACE and camera faults reach the alert: no eye alarm yet */
+        /* before the watch starts, and while a calibration attempt measures, only NO_FACE and camera faults reach the
+         * alert: no eye alarm */
         const bool forward = s_monitoring || (out != EYE_OUT_OPEN && out != EYE_OUT_CLOSED);
         /* D-026: a readable face during the calibration is reported as OPEN, whatever the eyes do: it ends a
          * NO_FACE or face-lost phase, so the calibration cues can be heard */
@@ -466,7 +525,8 @@ void detect_service_report(uint64_t at_ms)
              s_win.analyzed ? (double)(s_win.ms_sum / (float)s_win.analyzed) : 0.0, (double)s_win.ms_max,
              s_detect_ok ? 1 : 0, (unsigned long long)at_ms);
     ESP_LOGI(TAG, "DETECT_STATE monitoring=%d calib=%s thr=%.3f away=%u nod=%u other=%u learned=%u cancels=%u expired=%u at_ms=%llu",
-             s_monitoring ? 1 : 0, eye_calib_phase_name(s_calib.phase), (double)s_decision.config.closed_thr, s_win.away,
+             s_monitoring ? 1 : 0, s_calibrating ? eye_calib_phase_name(s_calib.phase) : (s_trip ? "DONE" : "START"),
+             (double)s_decision.config.closed_thr, s_win.away,
              s_win.nod, s_win.other, (unsigned)s_posture.learned, (unsigned)s_decision.away_cancels,
              (unsigned)s_decision.away_hold_expiries, (unsigned long long)at_ms);
     if (s_drowsy_on) {

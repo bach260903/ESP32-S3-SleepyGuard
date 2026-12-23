@@ -72,9 +72,10 @@ chạy riêng v2 và v4 đêm trước, lệch nhiều nhất 0,0005 trên 3.928
 | Có kính | 238/244 (97,5 %) | 115/116 (99,1 %) |
 
 Mô hình thứ hai tốn thêm 10 ms: 27,4 → 37,5 ms mỗi ảnh khi đang bám mặt. Trong lượt đo với người, bản đo cũng đã chạy cả hai mô hình trên
-mọi khung: phần lớn thời gian vẫn 20 khung mỗi giây.
+mọi khung: trung bình 15 khung mỗi giây khi thấy mặt. Bản thường cũng vậy: 14–15 theo máy ghi chuyến (trước là 18–21).
 
 **Bản thường** (`n09`, 12:14): tám mẫu kiểm tra mắt và bốn mẫu ngáp đều lệch 0,000; nạp mô hình 0,59 giây; RAM trong còn 125 KB (trước 128 KB);
 0 cảnh báo; `PRODUCTION_BINARY PASS`.
 
-**Chưa thử:** bản thường mới với người ngồi thật trước camera (lượt đo ở trên là bản đo, quyết định được chạy lại trên PC).
+**Với người ngồi thật:** máy ghi chuyến trưa và chiều cùng ngày cho thấy lúc bật máy hiệu chỉnh luôn hỏng khi không ai làm theo bíp. Vì vậy có
+D-034 (`reports/011-auto-start/01-why-and-check.md`).

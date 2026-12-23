@@ -433,6 +433,14 @@ static void test_model(void)
     CHECK(turned.face && turned.use_eyes && turned.cls == POSTURE_AWAY, "a head turned far to the side is the driver's");
     side = at(0.45f, 5.0f, 0.0f, 2.0f, 0.0f);
     CHECK(!posture_model_frame(&d.m, &CFG, &LEARN, &side, true, true, 0U, 60).use_eyes, "but not one far beside him");
+    /* D-034: the known posture was taken too early, while he sat down farther from the camera: the larger face 3.6 of the
+     * small eye distances beside it is he (start 16 of 2026-12-23), one 6 of them away is not */
+    d = trip();
+    side = at(1.7f, 3.6f, 0.5f, 1.0f, 0.0f);
+    const posture_frame_t closer = posture_model_frame(&d.m, &CFG, &LEARN, &side, true, true, 0U, 0);
+    CHECK(closer.face && closer.use_eyes && closer.cls == POSTURE_AWAY, "sat down closer to the camera: still the driver");
+    side = at(1.7f, 6.0f, 0.5f, 1.0f, 0.0f);
+    CHECK(!posture_model_frame(&d.m, &CFG, &LEARN, &side, true, true, 0U, 60).use_eyes, "somebody else leaning forward is not");
     d = trip();
     posture_t other = at(0.8f, 5.0f, 0.5f, 0.7f, 25.0f);
     const posture_frame_t o = posture_model_frame(&d.m, &CFG, &LEARN, &other, true, true, 0U, 0);

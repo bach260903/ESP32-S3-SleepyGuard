@@ -239,6 +239,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   hiện có của một người thử; chưa đủ để bảo đảm hiệu quả với nhiều người lái ngoài thực tế (D-012).
 - **Sửa bởi D-025:** sau 3 lần hỏng thì lấy ngưỡng từ mắt mở. D-027 từng chặn ngưỡng ở "mắt mở + 0,30"; D-033 bỏ, ngưỡng lại là
   trung điểm.
+- **Thay bởi D-034 (2026-12-23):** lúc khởi động máy tự canh, không hiệu chỉnh; hai bước này chỉ còn khi giữ nút BOOT.
 
 ## D-020 – Không tính "nhắm mắt" khi thân đã rời tư thế lái (cúi xem điện thoại)
 - **Trạng thái:** Accepted · 2026-12-16 (người dùng giao chọn phương án tốt nhất)
@@ -400,6 +401,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
     (tự dùng ảnh board nếu có). Ảnh board chiếm 1/3 (mắt) hoặc 1/4 (ngáp) mỗi lô; chọn mô hình theo cả hai nguồn;
     tách kiểm tra theo lượt chụp (từ 3 lượt) hoặc theo khối 15 giây.
   - Xoá log và `.npz` khi huấn luyện xong. Claude chỉ đọc số liệu (số ô, tỉ lệ đúng), không xem ảnh.
+  - **Đã xoá ngày 2026-12-23** theo yêu cầu của người dùng: 2.988 ô của ba lượt chụp. Muốn huấn luyện thêm thì phải chụp lại.
 - **Rủi ro còn lại:** dữ liệu của một người nên mô hình có thể quen người đó; luôn so trên tập công khai và thử
   trên board trước khi thay mô hình đang dùng.
 
@@ -418,6 +420,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   báo động): 0,80 cố định 8/30 và 2/55; trung vị + 0,25: 25/30 và 10/55; **mức 90 % + 0,15: 23/30 và 4/55**.
 - **Giới hạn:** các số này chọn trên chính 7 log đó; cần đo lại trên lượt mới. Nhãn theo giờ ra hiệu nên một số "bước
   nhắm" có thể người thử chưa nhắm.
+- **Thay bởi D-034 (2026-12-23):** hiệu chỉnh hỏng thì giữ mức đang dùng. Ngưỡng dự phòng chỉ còn trong bản đo có nhãn.
 
 ## D-026 – Nút BOOT: nhấn để tắt tiếng, giữ 2 giây để hiệu chỉnh lại
 - **Trạng thái:** Accepted · 2026-12-22 (người dùng: "xem có gì hay ho thì thêm vào"); nút thật còn chờ thử với người
@@ -584,8 +587,9 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   lượt chụp buổi tối nên hợp với buổi tối; D-027 đã kết luận quá rộng từ hai lượt đó.
 - **Quyết định:**
   - **Mỗi mắt được cả v2 và v4 đọc, lấy trung bình.** Ở mỗi tình huống đã đo, số trung bình gần bằng mô hình tốt hơn; ảnh công khai
-    có kính, mắt nhắm: v4 một mình 93 %, trung bình 99 %. Tốn thêm 10 ms mỗi khung (đo trên board với cùng ảnh: 27 → 37 ms).
-  - **Ngưỡng là trung điểm** giữa mắt mở và mắt nhắm như D-019. Mức chặn "mắt mở + 0,30" của D-027 làm ngưỡng tụt còn khoảng 0,32, trong
+    có kính, mắt nhắm: v4 một mình 93 %, trung bình 99 %. Tốn thêm 10 ms mỗi khung (đo trên board với cùng ảnh: 27 → 37 ms); khi thấy
+    mặt còn trung bình 14–15 khung mỗi giây, trước là 18–21.
+  - **Ngưỡng là trung điểm** giữa mắt mở và mắt nhắm như D-019 (tối cùng ngày D-034 đổi thành 60 % quãng đường). Mức chặn "mắt mở + 0,30" của D-027 làm ngưỡng tụt còn khoảng 0,32, trong
     khi mắt mở lúc quay đầu đọc 0,3–0,6. Chạy lại cả chuỗi quyết định: báo nhầm ban ngày 9,2 giây với bản đêm qua, ngưỡng giữa còn 0 giây
     với v4 và 4,2 giây với trung bình (một lần, xem báo cáo); buổi tối từ 2/26 bước xuống 0/26.
   - **Đầu quay mạnh không phải mặt người khác:** khi quay đầu nhiều, hai mắt sát lại còn một nửa nên 63 khung bị coi là hành khách và
@@ -596,6 +600,31 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   người ngủ thật nhắm lâu hơn thế. Người dùng đã nhiều lần yêu cầu ưu tiên bớt báo nhầm.
 - **Rủi ro còn lại:** vẫn chỉ một người, một cặp kính. Nhắm mắt lúc đầu đang quay mạnh rồi mở ra mà đầu vẫn quay thì còi có thể kêu thêm vài
   giây.
+
+## D-034 – Máy tự bắt đầu canh, không bắt làm theo bíp; ngưỡng đi theo người lái
+- **Trạng thái:** Accepted · 2026-12-23 (người dùng: "làm việc tiếp theo"; chọn theo số liệu máy ghi chuyến của chính ngày này); sửa D-019,
+  D-025, D-026, D-033
+- **Bối cảnh:** Đọc máy ghi chuyến cho cả ngày 23/12: có 5 lần bật máy mà người dùng ngồi trước camera ngoài các lượt đo. **Cả 5 lần hiệu
+  chỉnh đều hỏng cả 3 lượt**, vì người đang làm việc không làm theo tiếng bíp. Mỗi lần mất khoảng 35 giây kêu bíp mà không canh, rồi máy lấy
+  ngưỡng dự phòng từ 0,29 tới 0,80. Hai lần hỏng nặng: ngưỡng 0,29 kêu 8 lần trong 3 phút; lần kia tư thế gốc lấy lúc đang ngồi xuống nên
+  người lái bị coi là hành khách trong phần lớn 100 giây sau đó.
+- **Quyết định:**
+  - **Tự bắt đầu:** ngồi yên 3 giây mà mắt đọc là mở thì đó là tư thế lái, máy phát 3 bíp và canh. Không ngồi yên, cúi xem điện thoại hoặc
+    ngủ từ đầu thì sau 15 giây vẫn canh, tư thế lấy sau. Không còn tiếng bíp nào phải làm theo lúc bật máy.
+  - **Ngưỡng đi theo người lái:** máy nhớ các số đọc trong khoảng một phút gần nhất; mức 40 % là "mắt mở của người này, với kính này, ánh sáng
+    này". Chớp mắt, liếc đồng hồ và cả người rất buồn ngủ không làm mức đó xê dịch. Trong lúc mắt đang nhắm, số đọc chỉ tính 1/4, nên một phút
+    ngủ không biến thành "mở"; ngược lại ánh sáng đổi hẳn thì trong ba phút máy cũng quen lại.
+  - **Ngưỡng = mắt mở + 60 % quãng đường tới mắt nhắm** (thay cho điểm giữa). Mắt nhắm lấy là 0,92, mức đo được ở mọi lượt với hai mô hình.
+    Mắt đọc rõ thì ngưỡng khoảng 0,57; mắt mở đọc 0,45 (kính loá, nhìn màn hình thấp) thì ngưỡng 0,73.
+  - **Hiệu chỉnh hai bước chỉ khi giữ nút BOOT 2 giây.** Đo được thì mức nhắm riêng thay cho 0,92; hỏng 3 lượt thì giữ nguyên mức đang dùng.
+  - **Người ngồi gần camera hơn lúc đầu không phải người lạ:** khoảng cách sang bên tính theo khuôn mặt lớn hơn trong hai lần.
+- **Số liệu** (`reports/011-auto-start/01-why-and-check.md`): ba lượt có nhãn đọc bằng cả hai mô hình: số bước mắt mở bị báo nhầm không tăng
+  (0–1/46), báo nhầm ban ngày 4,2 → 0 giây, bắt được 7/20 như trước. Chuyến ngồi làm việc 20 phút chạy lại: ngưỡng cố định 0,46 kêu 17 lần,
+  cách mới 5 lần. Trên board, có người ngồi, buổi tối: tự canh sau 4,3 giây.
+- **Cái giá:** ai có mắt nhắm sau kính chỉ đọc khoảng 0,4 (như v2 tối 15/12) thì mức tự động sẽ bỏ sót; bảy lượt cũ chỉ có số của v2 tụt từ
+  23/26 xuống 6/26. Với cả hai mô hình chưa gặp lại mức thấp như vậy. Vì thế hướng dẫn dùng có bước **thử nhắm mắt 2 giây khi xe còn đỗ**; không
+  kêu thì giữ nút BOOT để hiệu chỉnh.
+- **Rủi ro còn lại:** mới một người. Mắt lim dim rất lâu làm ngưỡng nhích lên theo, nhưng không bao giờ quá 0,80.
 
 ---
 

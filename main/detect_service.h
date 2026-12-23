@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "bringup_camera.h"
+#include "eye_auto.h"
 #include "eye_calib.h"
 #include "drowsy_monitor.h"
 #include "eye_decision.h"
@@ -23,6 +24,9 @@ void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigne
 
 /* D-019 calibration settings from bringup_config.h (shared with the eval mode). */
 const eye_calib_config_t *detect_service_calib_config(void);
+
+/* D-034: settings of the automatic start and of the running threshold (shared with the eval mode). */
+const eye_auto_config_t *detect_service_auto_config(void);
 
 /* Eye decision settings from bringup_config.h (shared with the eval mode, which runs the same decision). */
 const eye_decision_config_t *detect_service_eye_config(void);

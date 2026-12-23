@@ -100,6 +100,12 @@ $calibExe = Join-Path $outputDir 'test_eye_calib.exe'
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib test compilation failed' }
 & $calibExe
 if ($LASTEXITCODE -ne 0) { throw 'eye_calib assertions failed' }
+$autoSource = Join-Path $testDir '../../components/eye_calib/eye_auto.c'
+$autoExe = Join-Path $outputDir 'test_eye_auto.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I $calibInclude -I $postureInclude (Join-Path $testDir 'test_eye_auto.c') $autoSource -lm -o $autoExe
+if ($LASTEXITCODE -ne 0) { throw 'eye_auto test compilation failed' }
+& $autoExe
+if ($LASTEXITCODE -ne 0) { throw 'eye_auto assertions failed' }
 # the whole chain: real detect_service.c + decision components + alert state machine, faked edges
 $rootDir = Join-Path $testDir '../..'
 $chain = 'alert_logic', 'eye_decision', 'eye_calib', 'posture_gate', 'drowsy_monitor', 'yawn_detect'
@@ -109,6 +115,7 @@ $chainArgs = @('-std=c11', '-Wall', '-Wextra', '-Werror', '-I', (Join-Path $test
 foreach ($m in $chain) { $chainArgs += @('-I', (Join-Path $rootDir "components/$m/include")) }
 $chainArgs += @((Join-Path $testDir 'test_detect_service.c'), (Join-Path $rootDir 'main/detect_service.c'))
 foreach ($m in $chain) { $chainArgs += (Join-Path $rootDir "components/$m/$m.c") }
+$chainArgs += $autoSource
 $chainExe = Join-Path $outputDir 'test_detect_service.exe'
 & $Compiler @chainArgs -lm -o $chainExe
 if ($LASTEXITCODE -ne 0) { throw 'detect_service test compilation failed' }

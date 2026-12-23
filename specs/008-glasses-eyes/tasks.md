@@ -17,4 +17,4 @@
   phóng to giúp ít (SC-004 không đủ để bật).
 - [x] T012 D-033: v2 và v4 cùng đọc, lấy trung bình; ngưỡng lại là trung điểm; đầu quay mạnh không còn bị coi là hành khách. Test PC, board.
 - [ ] T009 Người dùng: ban ngày và không đeo kính.
-- [ ] T010 Xoá log có ô mắt và tệp `.npz` khi người dùng đồng ý không huấn luyện thêm (D-024).
+- [x] T010 Người dùng đồng ý, đã xoá hẳn ngày 2026-12-23: 2.988 ô mắt và miệng của ba lượt chụp (log và `.npz`). Chỉ giữ phần số (D-024).

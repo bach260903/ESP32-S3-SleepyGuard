@@ -131,6 +131,23 @@ static void test_set_threshold(void)
     CHECK(eyes(&d, 0.1f, 500) == EYE_OUT_NONE && eyes(&d, 0.1f, 1500) == EYE_OUT_RECOVERED, "recovery still reported");
 }
 
+/* D-034: the levels follow the driver while the watch goes on */
+static void test_adjust(void)
+{
+    eye_decision_t d;
+    eye_decision_init(&d, &CFG, 0);
+    CHECK(eye_decision_adjust(&d, 0.57f, 0.10f), "levels accepted before anything was seen");
+    CHECK(eyes(&d, 0.05f, 100) == EYE_OUT_OPEN && eyes(&d, 0.90f, 200) == EYE_OUT_CLOSED, "0.57: closed at 0.90");
+    CHECK(eye_decision_adjust(&d, 0.62f, 0.08f) && d.eye == EYE_STATE_CLOSED && eye_decision_closed_ms(&d, 1200) == 1000U,
+          "the running closure goes on, from its own start");
+    CHECK(eyes(&d, 0.90f, 1300) == EYE_OUT_NONE, "and is not reported again");
+    CHECK(eyes(&d, 0.55f, 1400) == EYE_OUT_NONE && eyes(&d, 0.53f, 1500) == EYE_OUT_OPEN, "open below 0.62 - 0.08");
+    away(&d, 0.95f, 1600);
+    CHECK(d.holding && eye_decision_adjust(&d, 0.60f, 0.10f) && d.holding && d.hold_since_ms == 1600U, "a hold goes on too");
+    CHECK(!eye_decision_adjust(&d, 0.05f, 0.10f) && d.config.closed_thr == 0.60f && !eye_decision_adjust(NULL, 0.5f, 0.1f),
+          "levels that make no sense: refused");
+}
+
 static void test_posture_gate(void)
 {
     eye_decision_t d;
@@ -309,6 +326,7 @@ int main(void)
     test_garbled();
     test_time();
     test_set_threshold();
+    test_adjust();
     test_posture_gate();
     printf("EYE_DECISION_TESTS %s failures=%d\n", s_fail ? "FAIL" : "PASS", s_fail);
     return s_fail ? 1 : 0;

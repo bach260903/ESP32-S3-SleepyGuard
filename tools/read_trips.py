@@ -121,16 +121,22 @@ def report(start, trip, say):
     full = [s["pictures"] for s in watched if s["face"] == 100]
     if full:
         say("  Toc do khi thay mat: %d khung moi giay (thap nhat 10 %%: %d)" % (med(full), sorted(full)[len(full) // 10]))
-    thr = None
+    thr, moved = None, []
     for e in ev:
         if e["code"] == EV_CALIB:
             thr = e["a"] / 1000
-            how = {0: "", 1: " (muc mac dinh)", 2: " (tu mat mo)"}.get(e["d"], "")
-            say("  %s hieu chinh: mo %.2f, nham %.2f, nguong %.2f%s" % (clock(e["t"]), e["b"] / 1000, e["c"] / 1000, thr, how))
+            if e["d"] == 4:  # D-034: follows the driver; summed up below
+                moved.append((e["t"], thr, e["b"] / 1000))
+                continue
+            how = {0: "hieu chinh", 1: "hieu chinh hong, muc mac dinh", 2: "hieu chinh hong, tu mat mo", 3: "tu bat dau canh"}.get(e["d"], "?")
+            say("  %s %s: mo %.2f, nham %.2f, nguong %.2f" % (clock(e["t"]), how, e["b"] / 1000, e["c"] / 1000, thr))
         elif e["code"] == EV_CALIB_FAIL:
             say("  %s hieu chinh hong lan %d: mo %.2f, nham %.2f" % (clock(e["t"]), e["a"], e["b"] / 1000, e["c"] / 1000))
         elif e["code"] == EV_BUTTON:
             say("  %s nut BOOT: %s" % (clock(e["t"]), "bam" if e["a"] == 1 else "giu 2 giay"))
+    if moved:
+        say("  Nguong doi theo mat mo %d lan, tu %.2f den %.2f: %s" % (len(moved), min(m[1] for m in moved), max(m[1] for m in moved),
+            ", ".join("%s %.2f" % (clock(m[0]), m[1]) for m in moved[:10])))
     if watched:
         ps = [s["p"] for s in watched if s["p"] is not None and s["closed"] is not None]
         opened = [s["p"] for s in watched if s["closed"] == 0 and s["p"] is not None]

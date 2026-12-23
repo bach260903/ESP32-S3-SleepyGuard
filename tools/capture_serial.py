@@ -29,6 +29,7 @@ def arguments() -> argparse.Namespace:
 # Feature 004 bench runs: the board's own cues are also shown in this window, so a person in front of
 # the camera can glance at the screen when a beep sounds (the log is unchanged).
 CUE_HINTS = {
+    "how=start": "DANG CANH (tu bat dau, 3 bip)",
     "ev=CUE_OPEN": "HIEU CHINH: MO mat, nhin camera (khoang 5 giay)",
     "ev=CUE_CLOSE": "HIEU CHINH: NHAM mat, giu nham den khi nghe 3 bip",
     "CALIB_DONE": "HIEU CHINH XONG: mo mat",
@@ -42,7 +43,7 @@ def echo_cue(text: str) -> None:
         print("\n>>> " + step + "\n", flush=True)
         return
     for key, hint in CUE_HINTS.items():
-        if key in text and ("CALIB_EVENT" in text or key.startswith("CALIB_")):
+        if key in text and ("CALIB_EVENT" in text or "EYE_LEVEL" in text or key.startswith("CALIB_")):
             print(f"\n>>> {hint}\n", flush=True)
             return
 

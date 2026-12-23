@@ -131,13 +131,15 @@ static float size_of(const posture_t *p, const posture_t *o)
 }
 
 /* somebody else's face: well to the side of every known posture, or much smaller. Not judged by height: a driver
- * who falls asleep sinks straight down */
+ * who falls asleep sinks straight down. The way to the side is measured in the larger of the two faces (D-034): the driver
+ * who was first seen while sitting down, farther from the camera, is no stranger when he has moved up */
 static bool far_from_known(const posture_model_t *m, const posture_gate_config_t *g, float far_dist, const posture_t *p)
 {
     for (uint32_t i = 0; i < POSTURE_KNOWN_MAX; i++) {
         const posture_t *o = &m->known[i].base;
         if (!m->known[i].valid) continue;
-        if (fabsf(p->cx - o->cx) <= far_dist * o->d && size_of(p, o) >= g->min_scale) return false;
+        const float d = p->d > o->d ? p->d : o->d;
+        if (fabsf(p->cx - o->cx) <= far_dist * d && size_of(p, o) >= g->min_scale) return false;
     }
     return true;
 }

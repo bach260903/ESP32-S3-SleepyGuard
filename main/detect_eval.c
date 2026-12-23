@@ -1,5 +1,5 @@
-/* Feature 004 US3 (T010, T017): labelled bench run. The board first calibrates the eye threshold like
- * the normal firmware (D-019: 1 long beep = eyes open, 2 beeps = eyes closed, 3 beeps = done), then
+/* Feature 004 US3 (T010, T017): labelled bench run. The board first runs the guided calibration
+ * (D-019: 1 long beep = eyes open, 2 beeps = eyes closed, 3 beeps = done), then
  * plays its own cue schedule (1 beep = open the eyes, 2 beeps = close them, 3 beeps = read the screen, or the end) and logs
  * one EVAL_FRAME line of numbers per analysed frame with the current label (K during the calibration),
  * for tools/check_detect_log.py. The alert service does not run; after the calibration the same eye
@@ -146,6 +146,7 @@ static const cue_t CUES[] = {
 
 /* silent copy of the normal decision path (eval task only) */
 static eye_decision_t s_dec;
+static eye_auto_t s_auto;         /* D-034 */
 static alert_state_t s_alert;
 static drowsy_monitor_t s_drowsy; /* D-021 */
 static yawn_detect_t s_yawn;      /* feature 006 */
@@ -326,6 +327,10 @@ static bool calib_step(eye_calib_t *calib, const bringup_frame_analysis_t *a, ui
 static void shadow_start(const eye_calib_t *c, uint64_t at_ms)
 {
     eye_decision_init(&s_dec, detect_service_eye_config(), at_ms);
+    eye_auto_init(&s_auto, detect_service_auto_config(), at_ms);
+    if (!c->used_default) {
+        eye_auto_measured(&s_auto, c->median_open, c->median_closed, c->posture.valid, at_ms); /* as in detect_service.c */
+    }
     if (!eye_decision_set_levels(&s_dec, c->threshold, c->hyst)) {
         ESP_LOGE(TAG, "EVAL_SHADOW threshold refused thr=%.3f", (double)c->threshold);
     }
@@ -352,6 +357,11 @@ static void shadow_log(const alert_transition_t *t, uint64_t at_ms)
 
 static void shadow_frame(const bringup_frame_analysis_t *a, const posture_frame_t *pf, uint64_t at_ms)
 {
+    if (a->face && a->eye_ok && !a->broken && pf->use_eyes) { /* D-034: the threshold follows the driver */
+        const posture_t pose = detect_service_posture_of(a);
+        (void)eye_auto_frame(&s_auto, &pose, a->p_closed, s_dec.eye == EYE_STATE_CLOSED, at_ms);
+        (void)eye_decision_adjust(&s_dec, s_auto.thr, s_auto.hyst);
+    }
     const eye_frame_t f = {a->broken, a->face && pf->face, a->eye_ok && pf->use_eyes, a->p_closed,
                            pf->cls == POSTURE_AWAY};
     const uint32_t cancels_before = s_dec.away_cancels;

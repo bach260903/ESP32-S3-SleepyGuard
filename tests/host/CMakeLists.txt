@@ -50,12 +50,15 @@ target_include_directories(drowsy_monitor PUBLIC ../../components/drowsy_monitor
 add_executable(test_drowsy_monitor test_drowsy_monitor.c)
 target_link_libraries(test_drowsy_monitor PRIVATE drowsy_monitor)
 add_test(NAME drowsy_monitor COMMAND test_drowsy_monitor)
-add_library(eye_calib STATIC ../../components/eye_calib/eye_calib.c)
+add_library(eye_calib STATIC ../../components/eye_calib/eye_calib.c ../../components/eye_calib/eye_auto.c)
 target_include_directories(eye_calib PUBLIC ../../components/eye_calib/include)
 target_link_libraries(eye_calib PUBLIC posture_gate)
 add_executable(test_eye_calib test_eye_calib.c)
 target_link_libraries(test_eye_calib PRIVATE eye_calib m)
 add_test(NAME eye_calib COMMAND test_eye_calib)
+add_executable(test_eye_auto test_eye_auto.c)
+target_link_libraries(test_eye_auto PRIVATE eye_calib m)
+add_test(NAME eye_auto COMMAND test_eye_auto)
 # the whole chain: real detect_service.c + decision components + alert state machine, faked edges
 add_executable(test_detect_service test_detect_service.c ../../main/detect_service.c
                ../../components/yawn_detect/yawn_detect.c)

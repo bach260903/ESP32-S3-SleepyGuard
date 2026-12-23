@@ -15,22 +15,25 @@ và không gửi hình ảnh.
 ## Cách dùng
 
 1. Đặt camera cách mặt 40–60 cm, gần ngang mắt, đủ sáng để thấy rõ mặt.
-2. Cấp điện, ngồi đúng tư thế lái, nhìn thẳng. Máy tự hiệu chỉnh theo mắt của bạn, khoảng 10 giây. **Làm khi xe đang đỗ:**
+2. Cấp điện, ngồi vào lái như bình thường. **Không phải làm gì thêm:** khi bạn ngồi yên nhìn đường khoảng 3 giây, máy kêu **3 bíp**
+   là bắt đầu canh. Sau đó máy tự chỉnh theo mắt của bạn và ánh sáng.
+3. Thử ngay khi xe còn đỗ: nhắm hẳn mắt 2 giây, còi phải kêu, mở mắt là im. Nếu còi không kêu thì hiệu chỉnh kỹ một lần: **giữ nút
+   BOOT 2 giây** rồi làm theo tiếng bíp.
 
    | Nghe | Làm |
    |---|---|
    | 1 bíp | Mở mắt bình thường, nhìn như khi lái |
    | 2 bíp | Nhắm hẳn mắt cho tới khi nghe 3 bíp |
-   | 3 bíp | Xong. Máy bắt đầu canh sau 1 giây |
-   | 1 bíp dài 1 giây | Chưa đo được, máy tự làm lại (tối đa 3 lần, sau đó tự chọn ngưỡng) |
+   | 3 bíp | Xong. Máy canh tiếp sau 1 giây |
+   | 1 bíp dài 1 giây | Chưa đo được, máy tự làm lại (tối đa 3 lần, sau đó giữ mức đang dùng) |
 
-3. Đeo hay tháo kính, đổi ánh sáng nhiều, dịch camera: đỗ xe rồi **giữ nút BOOT 2 giây** để hiệu chỉnh lại. Máy vẫn nhớ
-   đã lái bao lâu và đã buồn ngủ mấy lần.
+   Máy vẫn nhớ đã lái bao lâu và đã buồn ngủ mấy lần.
 
 ### Các tiếng bíp và đèn
 
 | Chuyện gì | Loa | Đèn |
 |---|---|---|
+| Bắt đầu canh (một lần, sau khi cấp điện) | 3 bíp | nháy theo |
 | Đang canh, mọi thứ bình thường | im | sáng đều |
 | Mắt nhắm 0,75 giây | 1 bíp ngắn mỗi giây | nháy theo |
 | Mắt nhắm 1,5 giây | bíp nhanh, dày hơn sau 3 giây; tối đa 1 phút, im ngay khi mở mắt | nháy theo |
@@ -43,7 +46,7 @@ và không gửi hình ảnh.
 ### Nút BOOT
 
 - **Nhấn:** tắt tiếng đang kêu. Lần nhắm mắt sau vẫn kêu bình thường.
-- **Giữ 2 giây:** hiệu chỉnh lại mắt.
+- **Giữ 2 giây:** hiệu chỉnh kỹ theo tiếng bíp (bình thường không cần).
 - Đừng giữ nút lúc cắm điện: board sẽ vào chế độ nạp chương trình và không chạy.
 
 ## Máy quyết định thế nào
@@ -54,7 +57,8 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
                                          → thống kê nhiều phút: tỉ lệ nhắm mắt, chớp dài, ngáp, giờ lái → lời khuyên nghỉ
 ```
 
-- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh, ở giữa mắt mở và mắt nhắm (D-019, D-025, D-033).
+- **Ngưỡng riêng** đi theo bạn suốt chuyến: máy nhớ mắt mở của bạn đọc bao nhiêu trong khoảng một phút gần nhất (kính, ánh sáng, chỗ
+  ngồi) và đặt ngưỡng ở 60 % quãng đường từ đó tới mắt nhắm. Không cần làm theo bíp (D-034).
 - **Cúi xem điện thoại, nhìn gương** làm mắt trông như nhắm, nên khi cả người rời tư thế lái hoặc đầu quay sang bên, máy chờ
   thêm tối đa 5 giây rồi mới tính (D-020, D-030). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
 - **Người ngồi bên cạnh** không gây báo động và cũng không tắt được báo động của bạn (D-028).
@@ -80,6 +84,7 @@ Dùng nó khi đặt camera hoặc đổi kính: chỉnh tới khi trang báo "R
 
 **Chuyến đã ghi:** board tự ghi lại mỗi chuyến bằng số (mỗi giây một dòng, khoảng 72 giờ gần nhất), kể cả khi chỉ cắm sạc trên
 xe. Về nhà cắm vào máy tính, bấm **Chuyến đã ghi** để xem lại từng lần báo động, lưu ra tệp CSV hoặc xoá hết. (D-031)
+Hoặc bấm đúp `tools/doc_chuyen_di.bat`: đọc mọi chuyến và in bản tóm tắt, không làm board khởi động lại.
 
 ## Phần cứng
 

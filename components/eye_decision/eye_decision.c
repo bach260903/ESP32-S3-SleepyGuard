@@ -225,7 +225,7 @@ bool eye_decision_set_threshold(eye_decision_t *d, float closed_thr)
     return d != NULL && eye_decision_set_levels(d, closed_thr, d->config.hyst);
 }
 
-bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst)
+bool eye_decision_adjust(eye_decision_t *d, float closed_thr, float hyst)
 {
     if (d == NULL) return false;
     eye_decision_config_t k = d->config;
@@ -233,6 +233,12 @@ bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst)
     k.hyst = hyst;
     if (!eye_decision_config_valid(&k)) return false;
     d->config = k;
+    return true;
+}
+
+bool eye_decision_set_levels(eye_decision_t *d, float closed_thr, float hyst)
+{
+    if (!eye_decision_adjust(d, closed_thr, hyst)) return false;
     d->eye = EYE_STATE_UNKNOWN; /* the next readable frame reports the eye state under the new threshold */
     d->holding = false;
     d->closed_no_cancel = false;
