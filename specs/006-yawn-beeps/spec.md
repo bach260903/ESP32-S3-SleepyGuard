@@ -27,7 +27,8 @@ nó có quy luật hơn nữa là rời khỏi ghế lái tôi nghĩ không cầ
   cách hai mắt, cạnh 1,3 lần, xoay theo đường mắt), huấn luyện trên PC (`spikes/006-yawn/training`), có kiểm tra
   tự động trên board bằng 4 mẫu. Không có tệp mô hình thì firmware vẫn build và chạy, chỉ tắt phần ngáp.
 - **FR-005:** Một cái ngáp: xác suất ≥ 0,6 rồi giữ ≥ 0,4 trong 1,5–8 giây; chỗ hụt hoặc mất khung dưới 0,4 giây
-  không cắt đôi cái ngáp. 3 cái trong 15 phút là lý do bậc 1 (`DROWSY_R_YAWN`).
+  không cắt đôi cái ngáp. 3 cái trong 15 phút là lý do bậc 1 (`DROWSY_R_YAWN`). Từ D-032 thêm hai điều: trung bình trong
+  lúc đó ≥ 0,80, và miệng há không quá 25 % thời gian trước đó (khoảng 30 giây).
 - **FR-006:** Log chỉ có số: `YAWN_READY`, `YAWN_EVENT`, `ALERT_CUE`; bản thử có nhãn thêm `py=` mỗi khung và
   `EVAL_YAWN`. Không lưu, không gửi ảnh (D-009), trừ bản chụp dữ liệu ở FR-007.
 - **FR-007 (D-024):** bản thử kiểu CAPTURE gửi ô xám 48×48 của hai mắt và miệng (`EVAL_CROP`, base64) tối đa 4 lần

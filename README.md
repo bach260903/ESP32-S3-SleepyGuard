@@ -67,7 +67,7 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 - Mô hình mắt học thêm từ một người đeo kính; người khác dùng thì nên thử kỹ trước.
 - Chỉ liếc mắt xuống (đầu không cúi) quá 1,5 giây sẽ kêu, vì camera thấy giống nhắm mắt. Cười híp mắt cũng có thể gây kêu nhầm.
 - Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
-- Ngáp che miệng thì không đếm được.
+- Ngáp che miệng, hoặc ngáp trong lúc đang ăn hay nói liên tục, thì không đếm được (D-032).
 - Người lái đổ hẳn ra khỏi khung hình: chỉ có 2 nhóm bíp dài, vì máy không phân biệt được với rời ghế.
 
 ## Xem trực tiếp trên máy tính

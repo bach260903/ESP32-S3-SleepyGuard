@@ -19,7 +19,7 @@ static int s_fail = 0;
 #define SECTORS 8U
 static uint8_t s_mem[SECTORS * TRIP_SECTOR];
 static uint8_t s_buf[TRIP_SECTOR];
-static unsigned s_erases, s_writes;
+static unsigned s_erases, s_writes, s_looked; /* s_looked: whole sectors read */
 static long s_power = -1; /* bytes that can still be written or erased before the power goes; -1: no end */
 static bool s_broken;     /* the flash answers with errors */
 
@@ -27,6 +27,7 @@ static bool f_read(void *ctx, uint32_t off, void *to, uint32_t n)
 {
     (void)ctx;
     CHECK(off + n <= sizeof s_mem, "read inside the partition");
+    s_looked += n == TRIP_SECTOR;
     memcpy(to, s_mem + off, n);
     return true;
 }
@@ -239,7 +240,10 @@ static void test_forget(void)
     for (uint32_t i = 1001; i <= 1010; i++) put_n(&t, i);
     CHECK(trip_log_fresh(&t), "go on in a new sector");
     unsigned n = 0;
+    s_looked = 0U;
     while (trip_log_forget_one(&t, s_buf)) n++;
+    CHECK(s_looked < SECTORS, "each sector is looked at once: a full log is not read again for every sector");
+    CHECK(trip_log_room_s(&t) == TRIP_PER_SECTOR - 1U + (SECTORS - 1U) * TRIP_PER_SECTOR, "and all of them are free now");
     uint32_t first = 0, last = 0, gaps, boots;
     CHECK(n >= 4U && n < SECTORS && read_back(&t, &first, &last, &gaps, &boots) == 0U && boots == 1U, "nothing old is left");
     for (uint32_t i = 0; i < sizeof s_mem; i++) {

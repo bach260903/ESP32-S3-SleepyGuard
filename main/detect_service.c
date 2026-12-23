@@ -31,7 +31,8 @@ static bool s_drowsy_on;
 static bool s_trip; /* D-026: a trip has started: a later calibration keeps its history */
 static drowsy_advice_t s_drowsy_last;
 static yawn_detect_t s_yawn; /* feature 006, supervisor task only */
-static const yawn_config_t YAWN_CFG = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS};
+static const yawn_config_t YAWN_CFG = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS,
+                                       YAWN_MEAN_THR, YAWN_BUSY_MAX, YAWN_BUSY_MS};
 static unsigned s_worker_seen; /* camera worker task only */
 
 /* report window (supervisor task only) */
@@ -338,12 +339,12 @@ static void live_line(const bringup_frame_analysis_t *a, const posture_frame_t *
     }
     last_ms = at_ms;
     const drowsy_advice_t *d = &s_drowsy_last;
-    ESP_LOGI(TAG, "LIVE t=%llu st=%s mon=%d cal=%s f=%d e=%d p=%.2f l=%.2f r=%.2f th=%.2f op=%.2f y=%.2f ps=%s d=%.0f x=%.0f yy=%.0f z=%.1f "
+    ESP_LOGI(TAG, "LIVE t=%llu st=%s mon=%d cal=%s f=%d e=%d p=%.2f l=%.2f r=%.2f th=%.2f op=%.2f y=%.2f yb=%.2f ps=%s d=%.0f x=%.0f yy=%.0f z=%.1f "
                   "lv=%d pc=%.3f pb=%.3f lo=%u mi=%u yw=%u dr=%llu",
              (unsigned long long)at_ms, alert_phase_name(alert_service_phase()), s_monitoring ? 1 : 0,
              s_calibrating ? eye_calib_phase_name(s_calib.phase) : "DONE", a->face ? 1 : 0, a->eye_ok ? 1 : 0,
              (double)a->p_closed, (double)a->p_left, (double)a->p_right, (double)s_decision.config.closed_thr,
-             (double)eye_decision_open_below(&s_decision), (double)a->p_yawn,
+             (double)eye_decision_open_below(&s_decision), (double)a->p_yawn, (double)s_yawn.busy,
              pf->use_eyes ? posture_class_name(pf->cls) : "OTHER", (double)a->eye_dist_px, (double)a->eye_cx,
              (double)a->eye_cy, (double)a->zoom, d->level, (double)d->perclos, (double)s_drowsy.base_perclos,
              (unsigned)d->long_count, (unsigned)d->micro_count, (unsigned)d->yawn_count,

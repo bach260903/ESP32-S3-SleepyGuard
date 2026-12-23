@@ -334,7 +334,8 @@ static void shadow_start(const eye_calib_t *c, uint64_t at_ms)
                                 ALERT_ALARM_MAX_MS, ALERT_FACE_LOST_ALARM_MS};
     alert_init(&s_alert, &cfg, at_ms);
     drowsy_init(&s_drowsy, detect_service_drowsy_config(), at_ms);
-    const yawn_config_t ycfg = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS};
+    const yawn_config_t ycfg = {YAWN_ON_THR, YAWN_OFF_THR, YAWN_MIN_MS, YAWN_MAX_MS, YAWN_GAP_MS,
+                                YAWN_MEAN_THR, YAWN_BUSY_MAX, YAWN_BUSY_MS};
     yawn_init(&s_yawn, &ycfg);
     s_drowsy_level = 0;
 }

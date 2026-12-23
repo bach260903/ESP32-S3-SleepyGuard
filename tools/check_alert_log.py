@@ -67,6 +67,7 @@ def main() -> int:
     in_fault = False
     phase = "AWAKE"
     buzzer = 0
+    cue_on = False  # the buzzer is playing a calibration cue or an advice, which open eyes do not stop
     muted_since = None
     suspect_d, alarm_d, off_lat, fault_on_lat = [], [], [], []
     pending_off = None
@@ -85,7 +86,7 @@ def main() -> int:
             elif kind in ("OPEN", "NO_FACE") and not in_fault:
                 closure = None
                 muted_since = None
-                if buzzer:
+                if buzzer and not cue_on:
                     pending_off = at
             elif kind == "ACK" and phase in ("SUSPECT", "ALARM", "CAMERA_FAULT", "FACE_LOST_ALARM"):
                 muted_since = at
@@ -124,6 +125,7 @@ def main() -> int:
                 fault_on_lat.append(at - fault_start)
                 fault_start = None
             buzzer = new
+            cue_on = e.get("cue", "NONE") != "NONE"
         elif tag == "ALERT_FAULT":
             fault_logs.append(int(e["at_ms"]))
 

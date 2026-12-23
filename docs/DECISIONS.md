@@ -526,6 +526,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   - Board chỉ gửi **số** qua cáp USB, khoảng 10 lần mỗi giây, và chỉ khi trang hỏi (`LIVE ON`, tự hết sau 60 giây nếu không
     hỏi lại). Không có ảnh, không có gì được lưu. Có trong bản thường vì không khác gì log số đang có.
   - Không ai đọc cổng USB thì việc canh không chậm lại: driver bỏ dòng chữ sau tối đa 50 ms.
+  - Trang hạ hai dây DTR, RTS ngay khi mở cổng. Để nguyên như trình duyệt mở ra thì mỗi lần ngắt kết nối board khởi động lại và
+    hiệu chỉnh lại từ đầu (đo bằng `tools/page_port_check.py`).
 - **Chưa làm:** trang cho điện thoại qua Wi-Fi. Constitution V cấm gửi dữ liệu ra ngoài thiết bị; cần người dùng quyết định.
 
 ## D-030 – Quay đầu (nhìn gương, nhìn sang đường) thì chờ như khi rời tư thế lái
@@ -556,6 +558,21 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   - Đọc lại và xoá bằng trang `tools/xem_truc_tiep.html` qua cáp USB.
 - **Đã cân nhắc:** thẻ nhớ (chưa có tài liệu chân của người bán, D-001), Wi-Fi (Constitution V).
 - **Rủi ro còn lại:** không có giờ thật, chỉ đếm theo lần bật máy. Ai cầm board và cáp USB đều đọc được số liệu này.
+
+## D-032 – Cái ngáp phải nổi bật khỏi một cái miệng đang ngậm
+- **Trạng thái:** Accepted · 2026-12-23 (sửa lỗi thấy trong lượt chạy thử đầu tiên có người ngồi làm việc bình thường); sửa D-022
+- **Bối cảnh:** Máy ghi chuyến (D-031) cho thấy trong 21 phút người dùng ngồi làm việc trước camera, máy đếm **55 cái ngáp**. Từ
+  phút thứ 5, số đọc miệng nhảy khắp nơi, 0,3–0,9, suốt 15 phút (ăn, nói, chống tay lên cằm, hoặc ngồi thấp và xa: chưa biết).
+  Ảnh công khai ở cùng khoảng cách thì đọc đúng 100 %, nên không phải do mặt nhỏ. Ba cái ngáp là đủ để máy khuyên dừng nghỉ.
+- **Quyết định:** há miệng 1,5–8 giây chỉ là ngáp khi có thêm hai điều:
+  - số đọc trung bình trong lúc đó từ **0,80** trở lên (năm cái ngáp có nhãn: 0,88–0,97; 55 cái nhầm: phần lớn dưới 0,8);
+  - trước đó miệng **không há quá 25 %** thời gian, tính trên khoảng 30 giây gần nhất (ngáp có nhãn: nhiều nhất 6 %; 55 cái nhầm:
+    khoảng 40–95 %).
+  - Miệng ngậm lại chừng một phút thì đếm bình thường trở lại. Trang xem trực tiếp hiện "tạm nghỉ đếm" khi đang ở tình trạng này.
+- **Đã kiểm tra:** giữ đủ năm cái ngáp có nhãn; không cái nào trong 55 cái nhầm còn qua được. Mô phỏng 1.600 lượt miệng cử động liên
+  tục 15 phút: 0 cái ngáp; 1.600 cái ngáp thật của người vừa lái vừa nói: sót 6.
+- **Rủi ro còn lại:** ngáp trong lúc đang ăn hoặc nói liên tục thì không được đếm. Ngáp chỉ là một dấu hiệu phụ; báo động nhắm mắt
+  không đổi.
 
 ---
 

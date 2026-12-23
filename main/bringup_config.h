@@ -122,6 +122,9 @@
 #define YAWN_MIN_MS 1500U
 #define YAWN_MAX_MS 8000U
 #define YAWN_GAP_MS 400U
+#define YAWN_MEAN_THR 0.80f         /* D-032: mean p during a yawn, at least (labelled yawns: 0.88 to 0.97) */
+#define YAWN_BUSY_MAX 0.25f         /* the mouth was open this share of the time before it, at most (labelled: 0.06) */
+#define YAWN_BUSY_MS 30000U         /* time constant of that share */
 #define CROP_CAPTURE_EVERY_MS 150U /* D-024 capture build: eye and mouth crops at most about 6 times a second */
 #define FRAME_BROKEN_DIFF 18        /* mean |luma change| vs the previous frame (80x60) = garbled */
 #define FRAME_BROKEN_ROW_JUMP 30    /* row-mean jump that marks a torn row */

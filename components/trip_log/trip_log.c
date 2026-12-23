@@ -190,8 +190,12 @@ bool trip_log_forget_one(trip_log_t *t, uint8_t *buf)
     for (uint32_t i = t->blank + 1U; t->ok && t->started && i < t->f.sectors; i++) {
         const uint32_t s = behind(t, i);
         if (!flash_result(t, t->f.read(t->f.ctx, s * TRIP_SECTOR, buf, TRIP_SECTOR))) return true;
-        if (blank_bytes(buf, TRIP_SECTOR)) continue;
-        (void)erase(t, s);
+        const bool next = i == t->blank + 1U; /* right behind the ones that are known to be blank: one more of them */
+        if (blank_bytes(buf, TRIP_SECTOR)) {
+            t->blank += next;
+            continue;
+        }
+        if (erase(t, s)) t->blank += next;
         return true;
     }
     return false;

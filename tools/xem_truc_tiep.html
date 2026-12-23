@@ -179,7 +179,7 @@ ol button:focus-visible { outline: 3px solid var(--bien-vang); }
         <dt>Mức của bạn lúc đầu</dt><dd id="s-pb">–</dd>
         <dt>Chớp mắt dài, 5 phút</dt><dd id="s-dai">–</dd>
         <dt>Ngủ gật, 15 phút</dt><dd id="s-gat">–</dd>
-        <dt>Ngáp, 15 phút</dt><dd id="s-ngap">–</dd>
+        <dt id="t-ngap">Ngáp, 15 phút</dt><dd id="s-ngap">–</dd>
       </dl>
     </section>
     <section>
@@ -227,7 +227,7 @@ function dong(s) {
   if (m) {
     const o = {};
     for (const x of m[1].trim().split(/\s+/)) { const i = x.indexOf("="); o[x.slice(0, i)] = x.slice(i + 1); }
-    for (const k of ["t", "mon", "f", "e", "p", "l", "r", "th", "op", "y", "d", "x", "yy", "z", "lv", "pc", "pb", "lo", "mi", "yw", "dr"]) o[k] = Number(o[k]);
+    for (const k of ["t", "mon", "f", "e", "p", "l", "r", "th", "op", "y", "yb", "d", "x", "yy", "z", "lv", "pc", "pb", "lo", "mi", "yw", "dr"]) o[k] = Number(o[k]);
     if (!Number.isFinite(o.t) || !o.st) return;
     if (song && o.t < song.t) truoc = []; // board vừa khởi động lại
     song = o;
@@ -388,6 +388,9 @@ function chuyenDi() {
   $("s-pc").textContent = o.pc >= 0 && o.dr > 60 ? so(100 * o.pc, 0) + " %" : "–";
   $("s-pb").textContent = o.pb > 0 ? so(100 * o.pb, 0) + " %" : "–";
   $("s-dai").textContent = o.lo; $("s-gat").textContent = o.mi; $("s-ngap").textContent = o.yw;
+  const ban = o.yb > 0.25; // miệng cử động nhiều (D-032)
+  $("t-ngap").textContent = ban ? "Ngáp (tạm nghỉ đếm)" : "Ngáp, 15 phút";
+  $("t-ngap").title = ban ? "Miệng cử động nhiều: ăn, nói, hoặc tay che miệng. Ngậm miệng khoảng một phút thì đếm lại." : "";
 }
 let hen = 0;
 function ve() { if (!hen) hen = requestAnimationFrame(veThat); }
@@ -540,6 +543,9 @@ async function ketNoi() {
   try { await p.open({ baudRate: 115200, bufferSize: 8192 }); } catch (e) {
     return bao("Không mở được cổng. Đóng cửa sổ khác đang đọc board (board_run, idf.py monitor), rồi bấm Kết nối board lần nữa.");
   }
+  // Cổng mở ra với DTR và RTS bật. Để nguyên thì khi ngắt kết nối hoặc đóng trang, board khởi động lại (đo 2026-12-23). Hạ xuống
+  // ngay, RTS trước: DTR tắt khi RTS còn bật chính là lệnh khởi động lại. Windows chỉ gửi DTR đi cùng lúc với RTS.
+  try { await p.setSignals({ requestToSend: false }); await p.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
   cong = p; song = null; truoc = []; nut();
   gui("LIVE ON"); if (!$("chuyen").hidden) setTimeout(hoiDanhSach, 500);
   giu = setInterval(() => gui("LIVE ON").catch(() => {}), 20000);

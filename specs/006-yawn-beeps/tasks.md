@@ -26,5 +26,8 @@
   firmware, tự kiểm tra trên board lệch 0,000. Bản thường, YAWN, CAPTURE đều build 0 cảnh báo.
 - [ ] T015 Mắt nheo khi cười bị đọc là nhắm (báo động giả ở lượt 1): huấn luyện mắt với ô chụp từ board, gồm bước cười
   mắt vẫn mở; đo lại bằng bản YAWN.
+- [x] T017 D-032: 55 cái ngáp đếm nhầm trong 21 phút ngồi làm việc bình thường (thấy nhờ máy ghi chuyến): cái ngáp phải nổi bật khỏi
+  một cái miệng đang ngậm; test PC, giữ đủ năm cái ngáp có nhãn (`reports/006-yawn/03-restless-mouth.md`).
+- [ ] T018 Xem lại số ngáp của một buổi ngồi bình thường sau D-032 bằng máy ghi chuyến.
 - [x] T016 D-025: từ chối hiệu chỉnh khi mắt mở có trung vị > 0,35 (`open_high`); sau 3 lần hỏng lấy ngưỡng từ mức 90 % của
   mắt mở + 0,15 thay cho 0,80; test PC đỏ/xanh, chạy lại 7 log, build 0 cảnh báo.
