@@ -13,6 +13,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "trip_service.h"
 
 static const char *TAG = "button";
 
@@ -38,6 +39,7 @@ static void button_task(void *arg)
             } else {
                 alert_service_request_calibration();
             }
+            trip_service_event(TRIP_EV_BUTTON, ev == BUTTON_EV_PRESS ? 1U : 2U, 0U, 0U, 0U);
             ESP_LOGI(TAG, "BUTTON_EVENT ev=%s at_ms=%llu", button_event_name(ev), (unsigned long long)now);
         }
         vTaskDelay(poll);

@@ -74,6 +74,12 @@ $buttonExe = Join-Path $outputDir 'test_button_logic.exe'
 if ($LASTEXITCODE -ne 0) { throw 'button_logic test compilation failed' }
 & $buttonExe
 if ($LASTEXITCODE -ne 0) { throw 'button_logic assertions failed' }
+$tripDir = Join-Path $testDir '../../components/trip_log'
+$tripExe = Join-Path $outputDir 'test_trip_log.exe'
+& $Compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $tripDir 'include') (Join-Path $testDir 'test_trip_log.c') (Join-Path $tripDir 'trip_log.c') -o $tripExe
+if ($LASTEXITCODE -ne 0) { throw 'trip_log test compilation failed' }
+& $tripExe
+if ($LASTEXITCODE -ne 0) { throw 'trip_log assertions failed' }
 $viewDir = Join-Path $testDir '../../components/view_frame'
 $viewExe = Join-Path $outputDir 'test_view_frame.exe'
 & $Compiler -std=c11 -Wall -Wextra -Werror -I (Join-Path $viewDir 'include') (Join-Path $testDir 'test_view_frame.c') (Join-Path $viewDir 'view_frame.c') -lm -o $viewExe
@@ -98,7 +104,8 @@ if ($LASTEXITCODE -ne 0) { throw 'eye_calib assertions failed' }
 $rootDir = Join-Path $testDir '../..'
 $chain = 'alert_logic', 'eye_decision', 'eye_calib', 'posture_gate', 'drowsy_monitor', 'yawn_detect'
 $chainArgs = @('-std=c11', '-Wall', '-Wextra', '-Werror', '-I', (Join-Path $testDir 'fakes'), '-I', (Join-Path $rootDir 'main'),
-               '-I', (Join-Path $rootDir 'components/board_io/include'), '-I', (Join-Path $rootDir 'components/face_eye/include'))
+               '-I', (Join-Path $rootDir 'components/board_io/include'), '-I', (Join-Path $rootDir 'components/face_eye/include'),
+               '-I', (Join-Path $rootDir 'components/trip_log/include'))
 foreach ($m in $chain) { $chainArgs += @('-I', (Join-Path $rootDir "components/$m/include")) }
 $chainArgs += @((Join-Path $testDir 'test_detect_service.c'), (Join-Path $rootDir 'main/detect_service.c'))
 foreach ($m in $chain) { $chainArgs += (Join-Path $rootDir "components/$m/$m.c") }

@@ -184,6 +184,15 @@
 #define POSTURE_FAR_MS 20000U         /* only such a face for this long: the camera has moved, judge it */
 /* the sixth value is ALERT_SUSPECT_MS: a closure that is sounding goes on when the driver leaves the view */
 
+/* Feature 010, D-031: the trips in numbers in the flash of the board (main/trip_service.c, partitions.csv "trips") */
+#define TRIP_PARTITION_SUBTYPE 0x40
+#define TRIP_AHEAD_S 10800U           /* erased flash for so many seconds of recording is kept ready (3 h, 43 sectors) */
+#define TRIP_BOOT_ERASE_MS 4000U      /* at the start, before the camera: not longer than this */
+#define TRIP_ERASE_PAUSE_MS 60U       /* deleting everything: the others work between two sectors */
+#define TRIP_QUEUE_DEPTH 64U          /* about a minute of records while the flash is busy */
+#define TRIP_TASK_PRIORITY 1U
+#define TRIP_TASK_STACK_BYTES 4096U
+
 /* Feature 005, D-021: drowsiness over minutes (components/drowsy_monitor). Starting values from the
  * literature (PERCLOS 12 % over 3 min: AAA 2018 and the CMU/FMCSA system; a break every 2 h; Euro NCAP:
  * microsleep 1-2 s), relative to the driver's own first 3 minutes after calibration so that camera misreads

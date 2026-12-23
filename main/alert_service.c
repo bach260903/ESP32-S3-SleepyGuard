@@ -18,6 +18,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
+#include "trip_service.h"
 
 static const char *TAG = "alert";
 
@@ -199,6 +200,7 @@ static void alert_task(void *arg)
             if (t.changed) {
                 alog("ALERT_STATE from=%s to=%s reason=%s at_ms=%llu source=%s", alert_phase_name(t.from),
                      alert_phase_name(t.to), t.reason, (unsigned long long)now, alert_source_name(item.source));
+                trip_service_event(TRIP_EV_STATE, (uint32_t)t.from, (uint32_t)t.to, 0U, 0U);
                 if (t.to == ALERT_PHASE_CAMERA_FAULT) {
                     frames_at_fault = atomic_load(&s_valid_frames);
                     fault_log_now = true; /* log the fault line right away */
@@ -213,6 +215,7 @@ static void alert_task(void *arg)
         if (d.changed) {
             alog("ALERT_STATE from=%s to=%s reason=%s at_ms=%llu source=TIMER", alert_phase_name(d.from),
                  alert_phase_name(d.to), d.reason, (unsigned long long)tnow);
+            trip_service_event(TRIP_EV_STATE, (uint32_t)d.from, (uint32_t)d.to, 0U, 0U);
         }
         if (st.alarm_timed_out && !timeout_logged) {
             alog("ALERT_ALARM_TIMEOUT sounded_ms=%llu at_ms=%llu (buzzer stops, LED keeps flashing)",
@@ -245,6 +248,9 @@ static void handle_command(const char *cmd)
         /* feature 009: tools/xem_truc_tiep.html asks again every 20 s; no answer line, the numbers are the answer */
         atomic_store(&s_live_until, cmd[6] == 'N' ? (unsigned)(now_ms() / 1000U) + LIVE_LEASE_S : 0U);
         return;
+    }
+    if (trip_service_command(cmd)) {
+        return; /* feature 010: the trip task answers */
     }
     if (strncmp(cmd, "CUE ", 4) == 0) {
         /* D-023 bench command: play one cue by name (OPEN, CLOSE, DONE, FAIL, REST1, REST2) to hear it */

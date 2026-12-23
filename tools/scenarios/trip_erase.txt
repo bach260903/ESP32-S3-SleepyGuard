@@ -1,0 +1,9 @@
+# Feature 010 bench (silent build): reads a long trip, then deletes everything while the device works. The beeps must
+# stay on time and the recording must go on. The start number is that of the long trip before (TRIP LIST). Run for 80 s.
+3 TRIP LIST
+6 TRIP DUMP 2
+25 TRIP ERASE ALL
+26 EYE CLOSED
+30 EYE OPEN
+55 TRIP LIST
+60 TRIP DUMP 999

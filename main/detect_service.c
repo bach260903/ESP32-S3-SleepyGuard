@@ -6,6 +6,7 @@
 #include "alert_service.h"
 #include "bringup_config.h"
 #include "drowsy_monitor.h"
+#include "trip_service.h"
 #include "yawn_detect.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -243,12 +244,16 @@ static void calib_event(eye_calib_event_t ev, uint64_t at_ms)
         ESP_LOGW(TAG, "CALIB_FAIL reason=%s med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempt=%u at_ms=%llu",
                  c->fail_reason, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
                  (unsigned)c->n_closed, (unsigned)c->attempt, (unsigned long long)at_ms);
+        trip_service_event(TRIP_EV_CALIB_FAIL, c->attempt, (uint32_t)(1000.0f * c->median_open),
+                           (uint32_t)(1000.0f * c->median_closed), 0U);
     } else if (ev == CALIB_EV_CUE_DONE || ev == CALIB_EV_DEFAULT) {
         ESP_LOGI(TAG, "CALIB_DONE thr=%.3f hyst=%.3f med_open=%.3f med_closed=%.3f n_open=%u n_closed=%u attempts=%u default=%d fallback=%d open_p90=%.3f reason=%s at_ms=%llu",
                  (double)c->threshold, (double)c->hyst, (double)c->median_open, (double)c->median_closed, (unsigned)c->n_open,
                  (unsigned)c->n_closed, (unsigned)c->attempt, c->used_default ? 1 : 0,
                  c->used_fallback ? 1 : 0, (double)c->best_open_p90,
                  c->used_default ? c->fail_reason : "ok", (unsigned long long)at_ms);
+        trip_service_event(TRIP_EV_CALIB, (uint32_t)(1000.0f * c->threshold), (uint32_t)(1000.0f * c->median_open),
+                           (uint32_t)(1000.0f * c->median_closed), (c->used_default ? 1U : 0U) + (c->used_fallback ? 1U : 0U));
     } else if (ev == CALIB_EV_KEEP) {
         s_calibrating = false;
         ESP_LOGW(TAG, "CALIB_KEEP reason=%s thr=%.3f at_ms=%llu", c->fail_reason, (double)s_decision.config.closed_thr,
@@ -296,6 +301,7 @@ static void drowsy_step(const bringup_frame_analysis_t *a, const posture_frame_t
         drowsy_yawn(&s_drowsy, at_ms);
         ESP_LOGI(TAG, "YAWN_EVENT ms=%u count=%u at_ms=%llu", (unsigned)yawn_ms, (unsigned)s_yawn.yawns,
                  (unsigned long long)at_ms);
+        trip_service_event(TRIP_EV_YAWN, yawn_ms, 0U, 0U, 0U);
     }
     const bool usable = a->face && a->eye_ok && !a->broken && pf->cls != POSTURE_AWAY;
     const bool closed = s_decision.eye == EYE_STATE_CLOSED;
@@ -307,6 +313,10 @@ static void drowsy_step(const bringup_frame_analysis_t *a, const posture_frame_t
                  adv.level, (unsigned)adv.reasons, drowsy_cue_name(adv.cue), (double)adv.perclos,
                  (double)s_drowsy.base_perclos, (double)adv.coverage, (unsigned)adv.long_count,
                  (unsigned)adv.micro_count, (unsigned long long)(adv.drive_ms / 1000U), (unsigned long long)at_ms);
+        if (adv.cue != DROWSY_CUE_NONE) {
+            trip_service_event(TRIP_EV_ADVICE, (uint32_t)adv.level, adv.reasons,
+                               adv.perclos > 0.0f ? (uint32_t)(1000.0f * adv.perclos) : 0U, 0U);
+        }
     }
     /* D-023: one sound per level, whatever the reason (the log names the reason) */
     if (adv.cue == DROWSY_CUE_L2) {
@@ -386,6 +396,7 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
                      (unsigned)s_posture.learned, (double)s_posture.mean.d, (double)s_posture.mean.cx,
                      (double)s_posture.mean.cy, (double)s_posture.mean.pitch, (double)s_posture.mean.roll_deg,
                      (double)s_posture.mean.yaw, (unsigned long long)event->at_ms);
+            trip_service_event(TRIP_EV_POSTURE, s_posture.learned, 0U, 0U, 0U);
         }
     }
     const posture_class_t pc = pf.cls;
@@ -419,6 +430,11 @@ void detect_service_on_frame(const bringup_camera_event_t *event)
                     s_decision.away_hold_expiries != expiries_before, event->at_ms);
     }
     live_line(a, &pf, event->at_ms);
+    /* feature 010: the same numbers, once a second, into the flash */
+    const trip_frame_t tf = {a->face && !a->broken, a->eye_ok, s_decision.eye == EYE_STATE_CLOSED, pc == POSTURE_AWAY, a->p_closed,
+                             a->p_yawn, a->eye_dist_px, a->eye_cx, a->eye_cy, a->yaw, (uint8_t)alert_service_phase(),
+                             (uint8_t)s_drowsy_last.level, s_monitoring};
+    trip_service_frame(&tf, event->at_ms);
 }
 
 void detect_service_camera_recovered(uint64_t at_ms)

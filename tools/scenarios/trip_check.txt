@@ -1,0 +1,12 @@
+# Feature 010 bench (silent build, nobody needed): the recorder writes a few made-up events, gives the list and this
+# start back, then the live numbers run beside a dump. Seconds after ALERT_READY. Run for 75 s.
+5 EYE CLOSED
+9 EYE OPEN
+14 FACE LOST
+20 EYE OPEN
+25 TRIP LIST
+30 TRIP DUMP 1
+40 LIVE ON
+45 TRIP DUMP 1
+55 TRIP LIST
+60 TRIP NONSENSE

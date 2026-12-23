@@ -37,6 +37,13 @@ config BRINGUP_ALERT_MOCK_INPUT
         Bench input for the alert controller (contracts/serial.md). Text commands
         only; no image data. The alert task and outputs run either way.
 
+config BRINGUP_TRIP_LOG
+    bool "Feature 010: record every trip in numbers in the flash of the board"
+    default y
+    help
+        D-031. One record of 16 bytes a second and one for every event (alarm, yawn, calibration), about 72 hours in the
+        "trips" partition, the oldest are overwritten. Never a picture. tools/xem_truc_tiep.html shows them.
+
 config BRINGUP_FACE_ZOOM
     bool "Feature 008: the sensor reads only a window around the driver's face (1.6 x more pixels per eye)"
     default n

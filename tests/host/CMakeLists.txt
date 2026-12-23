@@ -42,6 +42,9 @@ add_executable(test_view_frame test_view_frame.c ../../components/view_frame/vie
 target_include_directories(test_view_frame PRIVATE ../../components/view_frame/include)
 target_link_libraries(test_view_frame PRIVATE m)
 add_test(NAME view_frame COMMAND test_view_frame)
+add_executable(test_trip_log test_trip_log.c ../../components/trip_log/trip_log.c)
+target_include_directories(test_trip_log PRIVATE ../../components/trip_log/include)
+add_test(NAME trip_log COMMAND test_trip_log)
 add_library(drowsy_monitor STATIC ../../components/drowsy_monitor/drowsy_monitor.c)
 target_include_directories(drowsy_monitor PUBLIC ../../components/drowsy_monitor/include)
 add_executable(test_drowsy_monitor test_drowsy_monitor.c)
@@ -57,6 +60,7 @@ add_test(NAME eye_calib COMMAND test_eye_calib)
 add_executable(test_detect_service test_detect_service.c ../../main/detect_service.c
                ../../components/yawn_detect/yawn_detect.c)
 target_include_directories(test_detect_service PRIVATE fakes ../../main ../../components/board_io/include
-                           ../../components/face_eye/include ../../components/yawn_detect/include)
+                           ../../components/face_eye/include ../../components/yawn_detect/include
+                           ../../components/trip_log/include)
 target_link_libraries(test_detect_service PRIVATE alert_logic eye_decision eye_calib posture_gate drowsy_monitor m)
 add_test(NAME detect_service COMMAND test_detect_service)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xem trực tiếp máy cảnh báo ngủ gật</title>
-<!-- Feature 009. Mở bằng Chrome hoặc Edge trên máy đang cắm board. Trang chạy ngay trên máy, không cần mạng, không gửi gì
+<!-- Feature 009 và 010. Mở bằng Chrome hoặc Edge trên máy đang cắm board. Trang chạy ngay trên máy, không cần mạng, không gửi gì
      đi đâu. Board chỉ gửi số qua cáp USB, không có hình ảnh (D-009). -->
 <style>
 :root {
@@ -66,6 +66,25 @@ ol li:last-child { border-bottom: 0; }
 ol time { font-family: var(--so); font-variant-numeric: tabular-nums; color: var(--chu-nhat); }
 ol .trong { display: block; color: var(--chu-nhat); }
 
+.chuyen { margin-top: 30px; border-top: 2px solid var(--nhua); padding-top: 16px; }
+.chuyen[hidden] { display: none; }
+.chuyen > header { align-items: baseline; }
+.chuyen h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; }
+th { text-align: left; font-weight: 400; color: var(--chu-nhat); font-size: 0.95rem; }
+th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid #c3ccd0; }
+td { font-family: var(--so); font-variant-numeric: tabular-nums; font-size: 1.08rem; }
+td:last-child, th:last-child { text-align: right; padding-right: 0; }
+td button { padding: 8px 14px; font-size: 0.95rem; }
+tr[aria-current="true"] td { background: var(--giay); }
+.xemlai { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px 36px; }
+.xemlai canvas { display: block; width: 100%; height: 146px; border-radius: 3px; }
+.xemlai .duong + .duong { margin-top: 18px; }
+.xemlai ol { max-height: 360px; overflow: auto; }
+.xemlai ol li { grid-template-columns: 5.6em 1fr; }
+ol button { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: #9aa6ac; text-underline-offset: 3px; }
+ol button:focus-visible { outline: 3px solid var(--bien-vang); }
+
 @media (max-width: 980px) {
   .dau { grid-template-columns: 1fr; gap: 14px; }
   .bien { display: grid; grid-template-columns: 110px 1fr; gap: 0 18px; text-align: left; align-items: center; }
@@ -77,6 +96,7 @@ ol .trong { display: block; color: var(--chu-nhat); }
   .duoi section:nth-child(odd) { padding-left: 0; border-left: 0; }
   .duoi section:nth-child(n + 3) { border-top: 1px solid #c3ccd0; }
 }
+@media (max-width: 860px) { .xemlai { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   main { padding: 16px; }
   .duoi { grid-template-columns: 1fr; }
@@ -93,6 +113,7 @@ ol .trong { display: block; color: var(--chu-nhat); }
     <div class="nut">
       <button id="hieuchinh" hidden>Hiệu chỉnh lại</button>
       <button id="tattieng" hidden>Tắt tiếng đang kêu</button>
+      <button id="mochuyen">Chuyến đã ghi</button>
       <button id="xemthu">Xem thử không cần board</button>
       <button id="ketnoi" class="chinh">Kết nối board</button>
     </div>
@@ -166,6 +187,31 @@ ol .trong { display: block; color: var(--chu-nhat); }
       <ol id="nhatky"><li class="trong">Chưa có gì.</li></ol>
     </section>
   </div>
+
+  <section class="chuyen" id="chuyen" hidden>
+    <header>
+      <h2>Chuyến đã ghi trong board</h2>
+      <div class="nut">
+        <button id="luucsv" hidden>Lưu số liệu chuyến này</button>
+        <button id="xoachuyen" hidden>Xoá hết chuyến đã ghi</button>
+      </div>
+    </header>
+    <p class="phu" id="ds-loi"></p>
+    <div style="overflow-x:auto"><table id="ds" hidden>
+      <thead><tr><th>Lần bật máy</th><th>Dài</th><th>Có người lái</th><th>Báo động</th><th>Ngáp</th><th>Khuyên nghỉ</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="xemlai" id="xemlai" hidden>
+      <div>
+        <p id="tomtat"></p>
+        <figure class="duong"><canvas id="cachuyen" role="img" aria-label="Tỉ lệ nhắm mắt suốt chuyến đi"></canvas>
+          <figcaption><span id="cc-dau"></span><span>Cột vàng: phần thời gian nhắm mắt. Đỏ: báo động. Vòng trắng: ngáp. Xám nhạt: không thấy mặt.</span><span id="cc-cuoi"></span></figcaption></figure>
+        <figure class="duong"><canvas id="phongto" role="img" aria-label="Một phút quanh sự kiện đang chọn"></canvas>
+          <figcaption><span id="pt-dau"></span><span id="pt-giua"></span><span id="pt-cuoi"></span></figcaption></figure>
+      </div>
+      <ol id="sukien"></ol>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -176,6 +222,7 @@ let song = null, truoc = [], fps = null, cong = null, doc = null, thu = 0, giu =
 
 /* ---------------------------------------------------------------- đọc một dòng log của board */
 function dong(s) {
+  if (s.includes("TRIP_")) return dongChuyen(s);
   let m = s.match(/LIVE (t=.*)/);
   if (m) {
     const o = {};
@@ -352,6 +399,133 @@ function veThat() {
   if (song) { danhGia(); choNgoi(); chuyenDi(); }
 }
 
+/* ---------------------------------------------------------------- chuyến đã ghi trong board (feature 010) */
+const PHA = ["AWAKE", "SUSPECT", "ALARM", "CAMERA_FAULT", "NO_FACE", "FACE_LOST_ALARM"];
+let dsChuyen = [], dangDoc = null, chuyenXem = null, tam = 0, dongThieu = 0, dongToi = 0;
+
+function ma(b, tu) { // byte kiểm tra như components/trip_log
+  let c = 0x5a;
+  for (let i = tu; i < tu + 15; i++) { c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 255 : (c << 1) & 255; }
+  return c === 255 ? 254 : c;
+}
+function banGhi(b, i) { // 16 byte -> một giây hoặc một sự kiện
+  if (b[i] < 1 || b[i] > 3 || b[i + 15] !== ma(b, i)) return null;
+  const u16 = (k) => b[i + k] | (b[i + k + 1] << 8), t = b[i + 1] | (b[i + 2] << 8) | (b[i + 3] << 16), ko = (v) => (v === 255 ? null : v);
+  if (b[i] === 1) return { loai: "bat" };
+  if (b[i] === 3) return { loai: "ev", t: t + u16(13) / 1000, ma: b[i + 4], a: u16(5), b: u16(7), c: u16(9), d: u16(11) };
+  const v = b[i + 4];
+  return { loai: "giay", t, pha: v & 7, canh: (v >> 3) & 1, muc: (v >> 4) & 3, mat: b[i + 5], nham: ko(b[i + 6]), p: ko(b[i + 7]), ngap: ko(b[i + 8]), d: b[i + 9], x: 2 * b[i + 10], y: b[i + 11], roi: ko(b[i + 12]), khung: b[i + 13], quay: b[i + 14] > 127 ? b[i + 14] - 256 : b[i + 14] };
+}
+function dongChuyen(s) {
+  let m;
+  if ((m = s.match(/TRIP_ITEM (start=.*)/))) {
+    const o = Object.fromEntries(m[1].trim().split(/\s+/).map((x) => x.split("=").map((v, i) => (i ? Number(v) : v))));
+    dsChuyen.push(o);
+  } else if (/TRIP_LIST_END/.test(s)) veDanhSach();
+  else if ((m = s.match(/TRIP_DATA i=(\d+) (\S+)/)) && dangDoc) {
+    if (Number(m[1]) !== dongToi) dongThieu += Math.max(1, Number(m[1]) - dongToi);
+    dongToi = Number(m[1]) + 1;
+    let b; try { b = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)); } catch (e) { dongThieu++; return; }
+    for (let i = 0; i + 16 <= b.length; i += 16) { const r = banGhi(b, i); if (r && r.loai === "giay") dangDoc.giay.push(r); else if (r && r.loai === "ev") dangDoc.ev.push(r); }
+    if (dongToi % 200 === 0) $("ds-loi").textContent = "Đang đọc chuyến " + dangDoc.start + ", " + doDai(dangDoc.giay.length) + "…";
+  } else if (/TRIP_DUMP_END/.test(s) && dangDoc) { chuyenXem = dangDoc; dangDoc = null; tam = 0; veChuyen(); }
+  else if (/TRIP_ERASED/.test(s)) { $("ds-loi").textContent = "Đã xoá. Máy tiếp tục ghi chuyến đang chạy."; chuyenXem = null; hoiDanhSach(); }
+}
+const doDai = (s) => (s >= 3600 ? Math.floor(s / 3600) + " giờ " + (Math.floor(s / 60) % 60) + " phút" : s >= 60 ? Math.floor(s / 60) + " phút" : Math.round(s) + " giây");
+const gio = (s) => { const g = Math.floor(s / 3600), p = Math.floor(s / 60) % 60, x = Math.floor(s) % 60; return (g ? g + ":" + String(p).padStart(2, "0") : String(p)) + ":" + String(x).padStart(2, "0"); };
+
+function hoiDanhSach() {
+  dsChuyen = [];
+  if (cong) gui("TRIP LIST").catch(() => {});
+  else if (dangXem) { dsChuyen = [{ start: 12, seconds: 5460, watched: 5210, alarms: 3, yawns: 4, advice: 2 }, { start: 13, seconds: 840, watched: 800, alarms: 0, yawns: 0, advice: 0, now: 1 }]; veDanhSach(); }
+  else { $("ds").hidden = $("xemlai").hidden = $("xoachuyen").hidden = true; $("ds-loi").textContent = "Cắm board và bấm Kết nối board để đọc các chuyến đã ghi. Board ghi mỗi giây một dòng số, giữ khoảng 72 giờ gần nhất, không có hình."; }
+}
+function veDanhSach() {
+  const t = $("ds").tBodies[0]; t.textContent = "";
+  for (const o of dsChuyen.slice().reverse()) {
+    const r = t.insertRow();
+    r.dataset.start = o.start;
+    for (const v of [o.start + (o.now ? " (đang chạy)" : ""), doDai(o.seconds), doDai(o.watched), o.alarms, o.yawns, o.advice]) r.insertCell().textContent = v;
+    const b = document.createElement("button"); b.textContent = "Xem"; b.onclick = () => docChuyen(o.start); r.insertCell().append(b);
+  }
+  $("ds").hidden = !dsChuyen.length; $("xoachuyen").hidden = !dsChuyen.length || !cong;
+  $("ds-loi").textContent = dsChuyen.length ? "Máy không có đồng hồ, nên các chuyến được đếm theo lần bật máy. Lần mới nhất ở trên cùng." : "Board chưa ghi chuyến nào.";
+}
+function docChuyen(n) {
+  dangDoc = { start: n, giay: [], ev: [] }; dongToi = dongThieu = 0;
+  $("ds-loi").textContent = "Đang đọc chuyến " + n + "…";
+  if (cong) gui("TRIP DUMP " + n).catch(() => {});
+  else { chuyenXem = chuyenGia(n); dangDoc = null; tam = 0; veChuyen(); }
+}
+function tenSuKien(e) {
+  if (e.ma === 1) return ({ ALARM: "Báo động", SUSPECT: "Mắt nhắm 0,75 giây", NO_FACE: "Không thấy mặt", CAMERA_FAULT: "Camera lỗi", FACE_LOST_ALARM: "Mất mặt sau khi nhắm mắt", AWAKE: PHA[e.a] === "ALARM" ? "Hết báo động" : "" })[PHA[e.b]] || "";
+  return { 2: "Hiệu chỉnh xong, ngưỡng " + so(e.a / 1000, 2) + (e.d ? " (máy tự chọn)" : ""), 3: "Hiệu chỉnh chưa được", 4: "Ngáp " + so(e.a / 1000, 1) + " giây", 5: e.a === 2 ? "Khuyên tấp xe vào nghỉ" : "Khuyên nghỉ ngơi", 6: "Nhớ thêm một tư thế lái", 7: e.a === 2 ? "Giữ nút BOOT" : "Nhấn nút BOOT" }[e.ma] || "";
+}
+function veChuyen() {
+  const c = chuyenXem; if (!c) return;
+  for (const r of $("ds").tBodies[0].rows) r.setAttribute("aria-current", String(Number(r.dataset.start) === c.start));
+  $("xemlai").hidden = $("luucsv").hidden = false;
+  $("ds-loi").textContent = dongThieu ? "Thiếu " + dongThieu + " dòng khi đọc. Bấm Xem lần nữa để đọc lại." : "";
+  const canh = c.giay.filter((g) => g.canh && g.mat > 0).length, bd = c.ev.filter((e) => e.ma === 1 && PHA[e.b] === "ALARM"), ngap = c.ev.filter((e) => e.ma === 4).length;
+  $("tomtat").textContent = "Lần bật máy " + c.start + ": dài " + doDai(c.giay.length) + ", máy canh được mắt trong " + doDai(canh) + ". Báo động " + bd.length + " lần" + (canh > 600 ? ", tức " + so(bd.length / (canh / 3600), 1) + " lần mỗi giờ" : "") + ". Ngáp " + ngap + " cái.";
+  const o = $("sukien"); o.textContent = "";
+  for (const e of c.ev) {
+    const ten = tenSuKien(e); if (!ten || ten.startsWith("Mắt nhắm")) continue;
+    const li = document.createElement("li"), t = document.createElement("time"), b = document.createElement("button");
+    t.textContent = gio(e.t); b.textContent = ten; b.onclick = () => { tam = e.t; veHaiDuong(); }; li.append(t, b); o.append(li);
+  }
+  if (!o.children.length) o.innerHTML = '<li class="trong">Chuyến này không có sự kiện nào.</li>';
+  tam = bd.length ? bd[0].t : c.giay.length ? c.giay[0].t + 30 : 30;
+  veHaiDuong();
+}
+function veHaiDuong() {
+  const c = chuyenXem; if (!c || !c.giay.length) return;
+  const a = c.giay[0].t, b = c.giay[c.giay.length - 1].t + 1;
+  doanDuong($("cachuyen"), a, b, tam); doanDuong($("phongto"), tam - 30, tam + 30, null);
+  $("cc-dau").textContent = gio(a); $("cc-cuoi").textContent = gio(b);
+  $("pt-dau").textContent = gio(Math.max(0, tam - 30)); $("pt-giua").textContent = "Một phút quanh " + gio(tam); $("pt-cuoi").textContent = gio(tam + 30);
+}
+function doanDuong(cv, a, b, danhDau) { // một đoạn chuyến đi trên mặt đường
+  const k = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight, g = cv.getContext("2d"), X = (t) => (t - a) / (b - a) * W, day = H - 16;
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k); g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = "#3a4046"; g.fillRect(0, 0, W, H);
+  const cot = Math.max(1, Math.ceil((b - a) / W * 3)), o = new Map();
+  for (const s of chuyenXem.giay) if (s.t >= a - 1 && s.t < b) { const q = Math.floor((s.t - a) / cot), v = o.get(q) || { n: 0, mat: 0, nham: 0, m: 0 }; v.n++; v.mat += s.mat; if (s.nham !== null) { v.nham += s.nham; v.m++; } o.set(q, v); }
+  const w = Math.max(1, X(a + cot) - 0.6);
+  for (const [q, v] of o) {
+    const x = X(a + q * cot);
+    if (v.mat / v.n < 10) { g.fillStyle = "#59636b"; g.fillRect(x, 12, w + 0.6, H - 24); }
+    else if (v.m) { const h = (H - 34) * v.nham / v.m / 100; g.fillStyle = "#f6c416"; g.fillRect(x, day - h, w, h); }
+  }
+  let tu = null; // báo động: từ lúc vào pha ALARM tới lúc rời
+  for (const e of chuyenXem.ev) if (e.ma === 1) { if (PHA[e.b] === "ALARM") tu = e.t; else if (tu !== null) { g.fillStyle = "rgba(200,32,47,.82)"; g.fillRect(X(tu), 12, Math.max(3, X(e.t) - X(tu)), H - 24); tu = null; } }
+  for (const e of chuyenXem.ev) if (e.ma === 4) { g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(X(e.t), 27, 5, 7, 0, 0, 7); g.stroke(); }
+  g.fillStyle = "#dfe6e8"; g.fillRect(0, 9, W, 3); g.fillRect(0, H - 12, W, 3);
+  if (danhDau !== null) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(X(danhDau - 30), 4, Math.max(8, X(danhDau + 30) - X(danhDau - 30)), H - 8); }
+}
+function luuCsv() {
+  const c = chuyenXem, ev = new Map();
+  for (const e of c.ev) { const ten = tenSuKien(e); if (ten) ev.set(Math.floor(e.t), (ev.has(Math.floor(e.t)) ? ev.get(Math.floor(e.t)) + "; " : "") + ten); }
+  const v = (x) => (x === null ? "" : x), dg = ["giay,trang_thai,dang_canh,thay_mat_%,nham_%,p_nham_tb_%,p_ngap_max_%,khoang_cach_hai_mat_px,mat_x,mat_y,roi_tu_the_%,so_khung,quay_dau_x100,su_kien"];
+  for (const s of c.giay) dg.push([s.t, PHA[s.pha], s.canh, s.mat, v(s.nham), v(s.p), v(s.ngap), s.d, s.x, s.y, v(s.roi), s.khung, s.quay, '"' + (ev.get(s.t) || "") + '"'].join(","));
+  const u = URL.createObjectURL(new Blob(["\ufeff" + dg.join("\r\n")], { type: "text/csv" })), l = document.createElement("a");
+  l.href = u; l.download = "chuyen-" + c.start + ".csv"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+function chuyenGia(n) { // chuyến giả cho phần xem thử
+  const c = { start: n, giay: [], ev: [{ t: 11.2, ma: 2, a: 330, b: 30, c: 950, d: 0 }] }, dai = n === 12 ? 5460 : 840;
+  let mam = 7; const r = () => ((mam = (mam * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const bao = n === 12 ? [3010, 4120, 4900] : [], ngap = n === 12 ? [2400, 2950, 3600, 4400] : [];
+  for (let t = 3; t < dai; t++) {
+    const met = n === 12 ? Math.max(0, t / dai - 0.35) : 0, vang = n === 12 && t > 1500 && t < 1740, trongBao = bao.some((x) => t >= x - 2 && t < x + 3);
+    c.giay.push({ t, pha: trongBao ? 2 : vang ? 4 : 0, canh: t > 12 ? 1 : 0, muc: 0, mat: vang ? 0 : 100, nham: vang ? null : trongBao ? 100 : Math.round(100 * (r() < 0.12 + 0.3 * met ? 0.1 + 0.5 * r() * (0.5 + met) : 0)), p: vang ? null : 4, ngap: vang ? null : 3, d: 27, x: 160, y: 86, roi: vang ? null : 0, khung: 20, quay: 0 });
+  }
+  if (n === 12) c.ev.push({ t: 1500, ma: 1, a: 0, b: 4 }, { t: 1740, ma: 1, a: 4, b: 0 }, { t: 3620, ma: 5, a: 1, b: 0, c: 0 }, { t: 4905, ma: 5, a: 2, b: 0, c: 0 });
+  for (const x of bao) c.ev.push({ t: x - 0.75, ma: 1, a: 0, b: 1 }, { t: x, ma: 1, a: 1, b: 2 }, { t: x + 2.6, ma: 1, a: 2, b: 0 });
+  for (const x of ngap) c.ev.push({ t: x, ma: 4, a: 3200, b: 0 });
+  c.ev.sort((a, b) => a.t - b.t);
+  return c;
+}
+
 /* ---------------------------------------------------------------- cáp USB */
 async function gui(lenh) {
   if (!cong || !cong.writable) return;
@@ -367,7 +541,8 @@ async function ketNoi() {
     return bao("Không mở được cổng. Đóng cửa sổ khác đang đọc board (board_run, idf.py monitor), rồi bấm Kết nối board lần nữa.");
   }
   cong = p; song = null; truoc = []; nut();
-  gui("LIVE ON"); giu = setInterval(() => gui("LIVE ON").catch(() => {}), 20000);
+  gui("LIVE ON"); if (!$("chuyen").hidden) setTimeout(hoiDanhSach, 500);
+  giu = setInterval(() => gui("LIVE ON").catch(() => {}), 20000);
   const cho = setTimeout(() => { if (!song) bao("Board đã nối nhưng chưa gửi số. Bản chương trình trên board có thể cũ hơn trang này."); }, 6000);
   let du = "";
   const giai = new TextDecoder();
@@ -420,6 +595,7 @@ function dongGia(t) {
 }
 function batThu(nhanh) {
   dangXem = true; nut(); bao("Đang xem thử với số liệu giả, không phải của board.");
+  if (!$("chuyen").hidden) hoiDanhSach();
   let t = 0, truocSt = "AWAKE", truocCal = "";
   const mot = () => {
     t += 90; const s = dongGia(t); dong(s);
@@ -433,16 +609,25 @@ function batThu(nhanh) {
   for (; t < (nhanh || 0);) mot(); // ?thu=giây: nhảy tới một lúc trong chuyến đi giả, để chụp hình kiểm tra
   thu = nhanh ? 0 : setInterval(mot, 90);
 }
-function dungThu() { clearInterval(thu); thu = 0; if (!dangXem) return; dangXem = false; song = null; truoc = []; fps = null; bao(""); $("nhatky").innerHTML = '<li class="trong">Chưa có gì.</li>'; nut(); ve(); }
+function dungThu() { clearInterval(thu); thu = 0; if (!dangXem) return; dangXem = false; chuyenXem = null; hoiDanhSach(); song = null; truoc = []; fps = null; bao(""); $("nhatky").innerHTML = '<li class="trong">Chưa có gì.</li>'; nut(); ve(); }
 
 $("ketnoi").onclick = () => (cong ? ngat() : ketNoi());
 $("xemthu").onclick = () => (dangXem ? dungThu() : batThu());
 $("hieuchinh").onclick = () => gui("CALIBRATE");
 $("tattieng").onclick = () => gui("ALERT ACK");
-addEventListener("resize", ve);
+$("mochuyen").onclick = () => { $("chuyen").hidden = !$("chuyen").hidden; if (!$("chuyen").hidden) { hoiDanhSach(); $("chuyen").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } };
+$("luucsv").onclick = luuCsv;
+let xacNhan = 0; // xoá: bấm hai lần trong 4 giây
+$("xoachuyen").onclick = () => {
+  if (Date.now() - xacNhan > 4000) { xacNhan = Date.now(); $("xoachuyen").textContent = "Bấm lần nữa để xoá hết"; setTimeout(() => { $("xoachuyen").textContent = "Xoá hết chuyến đã ghi"; }, 4000); return; }
+  xacNhan = 0; $("xoachuyen").textContent = "Xoá hết chuyến đã ghi"; $("ds-loi").textContent = "Đang xoá, mất tới vài phút. Đừng rút cáp."; $("ds").hidden = $("xemlai").hidden = $("luucsv").hidden = $("xoachuyen").hidden = true;
+  gui("TRIP ERASE ALL");
+};
+addEventListener("resize", () => { ve(); veHaiDuong(); });
 nut(); veThat();
-const q = new URLSearchParams(location.search).get("thu");
-if (q) batThu(Number(q) * 1000);
+const q = new URLSearchParams(location.search);
+if (q.get("thu")) batThu(Number(q.get("thu")) * 1000);
+if (q.has("chuyen")) { $("chuyen").hidden = false; hoiDanhSach(); if (dangXem) docChuyen(Number(q.get("chuyen")) || 12); }
 </script>
 </body>
 </html>

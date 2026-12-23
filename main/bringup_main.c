@@ -18,6 +18,7 @@
 #include "bringup_psram.h"
 #include "button_service.h"
 #include "detect_service.h"
+#include "trip_service.h"
 
 static const char *TAG = "bringup";
 
@@ -174,6 +175,7 @@ void app_main(void)
         ESP_LOGE(TAG, "BOOT_INFO flash_error=%s", esp_err_to_name(flash_result));
     }
 
+    trip_service_start(); /* feature 010: optional; before the camera, because it erases flash */
     /* feature 002: alert task, outputs and bench input start before the camera */
     alert_service_start();
 #if CONFIG_BRINGUP_BOOT_BUTTON

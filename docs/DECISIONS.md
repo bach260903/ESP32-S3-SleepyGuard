@@ -455,9 +455,9 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   | | Lượt 1 | Lượt 3 | Cả chuỗi quyết định² |
   |---|---|---|---|
   | v2, ngưỡng cũ (đang dùng tới hôm nay) | 42 % / 14 % | 47 % / 23 % | báo nhầm 5/26 bước mắt mở, bắt được 7/15 bước nhắm |
-  | **v4¹, ngưỡng mới** | **21 % / 10 %** | **36 % / 17 %** | báo nhầm **2/26**, bắt được 7/15 |
+  | **v4¹, ngưỡng mới** | **21 % / 13 %** | **37 % / 20 %** | báo nhầm **2/26**, bắt được 7/15 |
 
-  ¹ Mô hình cùng công thức, bỏ lượt đang thử ra khỏi phần học. ² Chạy lại bằng mã thật trên PC; bước nhắm chỉ dài 4 giây nên
+  ¹ Mô hình cùng công thức, bỏ lượt đang thử ra khỏi phần học, trung bình 3 lần học. ² Chạy lại bằng mã thật trên PC; bước nhắm chỉ dài 4 giây nên
   bước nào có người rời tư thế lái (được giữ lại tối đa 5 giây) không kịp kêu.
 - **Ảnh công khai:** ngang v2 trên ảnh thường (99,7 % số mắt; mặt có kính khoảng 98 %, v2 khoảng 99 %). Kém hơn khoảng 3
   điểm trên ảnh **hồng ngoại** của người khác (MRL); camera này không chụp hồng ngoại nên chấp nhận, nhưng **nếu sau này
@@ -540,6 +540,22 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Đo lại 9 log có nhãn:** số lần nhắm bắt được không đổi (32/41), thời gian báo nhầm 19,4 → 19,0 giây. Lợi ích nhỏ trên log,
   vì các bước quay đầu trong log chỉ dài 4 giây.
 - **Rủi ro còn lại:** ngủ đúng lúc đầu đang quay sang bên thì báo động đến sau 6,5 giây thay vì 1,5 giây.
+
+## D-031 – Ghi lại chuyến đi bằng số vào flash của board
+- **Trạng thái:** Accepted · 2026-12-23 (làm trong đêm theo "xem có gì hay ho thì thêm vào"; người dùng xem lại sau, tắt được bằng
+  `BRINGUP_TRIP_LOG`); không trái D-009 và Constitution V: không có hình, không ra khỏi thiết bị
+- **Bối cảnh:** Mọi số đo tới nay đều trên bàn thử có máy tính. Muốn biết trên xe thật máy báo nhầm mấy lần mỗi giờ thì phải có
+  cách ghi lại khi chỉ cắm sạc.
+- **Quyết định:**
+  - Phân vùng `trips` 4 MB trong flash 16 MB có sẵn. Mỗi giây 16 byte (trạng thái, mắt nhắm bao nhiêu phần trăm, vị trí mặt), thêm
+    một bản ghi cho mỗi sự kiện. Đủ khoảng 72 giờ, đầy thì ghi đè chuyến cũ nhất. Mỗi ô flash chỉ bị xoá một lần mỗi 72 giờ nên
+    không lo mòn.
+  - Viết ngay từng giây, byte kiểm tra viết sau cùng: tắt máy xe là mất điện, nhưng chỉ mất tối đa giây đang ghi.
+  - Việc canh luôn được ưu tiên: ghi chậm thì bỏ bản ghi, không chờ. Xoá flash làm hai lõi đứng khoảng 50 ms nên làm trước khi
+    camera chạy, đủ chỗ cho 3 giờ; lái lâu hơn thì xoá thêm khi không có ai ngồi, hoặc khi thật sự hết chỗ.
+  - Đọc lại và xoá bằng trang `tools/xem_truc_tiep.html` qua cáp USB.
+- **Đã cân nhắc:** thẻ nhớ (chưa có tài liệu chân của người bán, D-001), Wi-Fi (Constitution V).
+- **Rủi ro còn lại:** không có giờ thật, chỉ đếm theo lần bật máy. Ai cầm board và cáp USB đều đọc được số liệu này.
 
 ---
 

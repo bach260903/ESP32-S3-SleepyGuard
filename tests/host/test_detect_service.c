@@ -10,6 +10,7 @@
 #include "bringup_config.h"
 #include "detect_service.h"
 #include "face_eye.h"
+#include "trip_service.h"
 
 int g_host_log = 0;
 static int s_fail = 0;
@@ -101,6 +102,25 @@ bool alert_service_live(void)
 alert_phase_t alert_service_phase(void)
 {
     return s_al.phase;
+}
+
+/* feature 010: what the trip recorder would get */
+static unsigned s_trip_frames, s_trip_closed, s_trip_away, s_trip_ev[8];
+static uint32_t s_trip_a;
+void trip_service_frame(const trip_frame_t *f, uint64_t at_ms)
+{
+    (void)at_ms;
+    s_trip_frames++;
+    s_trip_closed += f->closed;
+    s_trip_away += f->away;
+}
+void trip_service_event(trip_event_t code, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    (void)b;
+    (void)c;
+    (void)d;
+    s_trip_ev[code]++;
+    s_trip_a = a;
 }
 
 /* ---------------------------------------------------------------- driver */
@@ -648,6 +668,33 @@ static void test_live(void)
     s_live = false;
 }
 
+/* feature 010: the numbers of a trip reach the recorder */
+static void test_trip_record(void)
+{
+    boot();
+    memset(s_trip_ev, 0, sizeof s_trip_ev);
+    s_trip_frames = 0;
+    calibrate(0.05f, 0.90f);
+    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_a == 350U, "the calibration with its threshold");
+    CHECK(s_trip_frames > 100U, "every picture");
+    run(60000, true, 0.05f, 0.0f);
+    s_trip_closed = s_trip_away = 0;
+    run(600, true, 0.9f, 0.0f);
+    CHECK(s_trip_closed == 10U && s_trip_away == 0U, "closed eyes");
+    run_at(600, 0.05f, 0.0f, 1.2f);
+    CHECK(s_trip_closed == 10U && s_trip_away == 10U, "away from the driving posture");
+    run(600, false, 0.0f, 0.0f);
+    CHECK(s_trip_closed == 10U && s_trip_away == 10U, "no face: neither");
+    for (int i = 0; i < 3; i++) yawn();
+    run(1000, true, 0.05f, 0.0f);
+    CHECK(s_trip_ev[TRIP_EV_YAWN] == 3U && s_trip_ev[TRIP_EV_ADVICE] == 1U, "three yawns and the advice");
+    run_at(35000, 0.05f, 0.0f, 0.5f);
+    CHECK(s_trip_ev[TRIP_EV_POSTURE] == 1U, "a new driving posture");
+    alert_service_request_calibration();
+    calibrate(0.05f, 0.05f);
+    CHECK(s_trip_ev[TRIP_EV_CALIB_FAIL] == 1U, "a failed calibration");
+}
+
 static void test_analyzer(void)
 {
     static const uint8_t px[4] = {0};
@@ -680,6 +727,7 @@ int main(void)
     test_button_and_faults();
     test_yawn_gaps();
     test_live();
+    test_trip_record();
     test_analyzer();
     printf("DETECT_SERVICE_TESTS %s failures=%d alarms=%d cues=%d\n", s_fail ? "FAIL" : "PASS", s_fail, alarms, cues);
     return s_fail ? 1 : 0;

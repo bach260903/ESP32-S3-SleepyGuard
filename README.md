@@ -78,6 +78,9 @@ cáp, không có hình; trang không cần mạng và không gửi gì đi. Chư
 
 Dùng nó khi đặt camera hoặc đổi kính: chỉnh tới khi trang báo "Rõ".
 
+**Chuyến đã ghi:** board tự ghi lại mỗi chuyến bằng số (mỗi giây một dòng, khoảng 72 giờ gần nhất), kể cả khi chỉ cắm sạc trên
+xe. Về nhà cắm vào máy tính, bấm **Chuyến đã ghi** để xem lại từng lần báo động, lưu ra tệp CSV hoặc xoá hết. (D-031)
+
 ## Phần cứng
 
 | Thành phần | Chi tiết |
@@ -110,6 +113,7 @@ Log chỉ ghi số, không có hình.
 | `BRINGUP_DETECT_INJECT` | Bơm ảnh công khai từ PC vào board để đo cả chuỗi nhận diện, không cần ai ngồi trước camera |
 | `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027), chưa bật |
 | `BRINGUP_SILENT_BENCH` | Không kêu loa, để thử ban đêm. Không bao giờ dùng trong xe |
+| `BRINGUP_TRIP_LOG` (bật sẵn) | Ghi chuyến đi bằng số vào flash; tắt nếu không muốn ghi |
 
 ## Thư mục
 
