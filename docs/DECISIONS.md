@@ -651,7 +651,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   Ba lượt có nhãn: báo nhầm 1 → 0/46, bắt được 7 → 6/20 (lần mất: quay đầu sang phải, số đọc 0,75, chỉ nhắm 2,9 giây). Lái giả lập 1.000 giờ:
   12.703 giấc ngủ, sót 1; mắt nhắm đọc từ 0,88 thì báo sau 1,6 giây, từ 0,70 thì 2,9 giây.
 - **Cái giá:** người có mắt nhắm chỉ đọc 0,6–0,75 (kính loá, quay đầu) được báo chậm hơn 2,5 giây. Ở 60 km/h đó là thêm khoảng 40 m. Hiệu chỉnh
-  bằng nút BOOT đo mức nhắm riêng, khi đó "chắc" được tính theo mức của chính người đó.
+  bằng nút BOOT đo mức nhắm riêng, khi đó "chắc" được tính theo mức của chính người đó. Với người như vậy, các lần chớp dài dưới 2,5 giây cũng
+  không vào lời khuyên nghỉ, và nhắm lưng chừng dưới 3,25 giây rồi đổ ra khỏi khung hình thì không có hai bíp dài của D-018.
 - **Vẫn còn:** mắt hạ hẳn mí xuống để nhìn thứ ở thấp trông giống hệt nhắm mắt. Máy vẫn kêu sau 1,5 giây nếu đầu đứng yên, sau 6,5 giây nếu cúi.
 
 ---
