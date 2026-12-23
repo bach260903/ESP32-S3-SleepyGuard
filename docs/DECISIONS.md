@@ -237,7 +237,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   ngưỡng 0,500: 98,1%; ngày có kính (spike), ngưỡng 0,495: ngang ngưỡng 0,80.
 - **Hệ quả:** Thêm FR-014 và SC-008 vào spec 004, và các task T014–T018. Đây là độ chính xác theo khung trên dữ liệu
   hiện có của một người thử; chưa đủ để bảo đảm hiệu quả với nhiều người lái ngoài thực tế (D-012).
-- **Sửa bởi D-025 và D-027:** ngưỡng không cao hơn mắt mở quá 0,30; sau 3 lần hỏng thì lấy ngưỡng từ mắt mở.
+- **Sửa bởi D-025:** sau 3 lần hỏng thì lấy ngưỡng từ mắt mở. D-027 từng chặn ngưỡng ở "mắt mở + 0,30"; D-033 bỏ, ngưỡng lại là
+  trung điểm.
 
 ## D-020 – Không tính "nhắm mắt" khi thân đã rời tư thế lái (cúi xem điện thoại)
 - **Trạng thái:** Accepted · 2026-12-16 (người dùng giao chọn phương án tốt nhất)
@@ -583,15 +584,16 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
   lượt chụp buổi tối nên hợp với buổi tối; D-027 đã kết luận quá rộng từ hai lượt đó.
 - **Quyết định:**
   - **Mỗi mắt được cả v2 và v4 đọc, lấy trung bình.** Ở mỗi tình huống đã đo, số trung bình gần bằng mô hình tốt hơn; ảnh công khai
-    có kính, mắt nhắm: v4 một mình 93 %, trung bình 99 %. Tốn thêm khoảng 11 ms mỗi khung.
+    có kính, mắt nhắm: v4 một mình 93 %, trung bình 99 %. Tốn thêm 10 ms mỗi khung (đo trên board với cùng ảnh: 27 → 37 ms).
   - **Ngưỡng là trung điểm** giữa mắt mở và mắt nhắm như D-019. Mức chặn "mắt mở + 0,30" của D-027 làm ngưỡng tụt còn khoảng 0,32, trong
     khi mắt mở lúc quay đầu đọc 0,3–0,6. Chạy lại cả chuỗi quyết định: báo nhầm ban ngày 9,2 giây với bản đêm qua, ngưỡng giữa còn 0 giây
     với v4 và 4,2 giây với trung bình (một lần, xem báo cáo); buổi tối từ 2/26 bước xuống 0/26.
   - **Đầu quay mạnh không phải mặt người khác:** khi quay đầu nhiều, hai mắt sát lại còn một nửa nên 63 khung bị coi là hành khách và
     không được canh. Nay so thêm khoảng cách từ mắt xuống mũi, thứ không đổi khi quay đầu.
   - **Phóng to khuôn mặt vẫn tắt.** Có giúp khi quay đầu nhưng ít, nhìn thẳng thì không khác. Không đáng để mất khung hình rộng.
-- **Cái giá:** ngưỡng cao hơn thì mắt nhắm khi quay đầu buổi tối bị sót nhiều hơn (bắt được 4/15 bước thay vì 7/15, các bước mất thêm đều
-  là lúc quay đầu, vốn đã bị giữ lại 5 giây theo D-030). Người dùng đã nhiều lần yêu cầu ưu tiên bớt báo nhầm khi ngưỡng thấp.
+- **Cái giá:** ngưỡng cao hơn thì buổi tối bắt được 4/15 bước nhắm mắt thay vì 7/15. Ba bước mất thêm: hai lúc quay đầu, một lúc cúi. Con số
+  tuyệt đối thấp vì mỗi bước chỉ dài 5 giây, người thử nhắm muộn 1–3 giây, và rời tư thế lái thì được giữ lại tối đa 5 giây (D-020, D-030);
+  người ngủ thật nhắm lâu hơn thế. Người dùng đã nhiều lần yêu cầu ưu tiên bớt báo nhầm.
 - **Rủi ro còn lại:** vẫn chỉ một người, một cặp kính. Nhắm mắt lúc đầu đang quay mạnh rồi mở ra mà đầu vẫn quay thì còi có thể kêu thêm vài
   giây.
 

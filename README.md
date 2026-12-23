@@ -54,7 +54,7 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
                                          → thống kê nhiều phút: tỉ lệ nhắm mắt, chớp dài, ngáp, giờ lái → lời khuyên nghỉ
 ```
 
-- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh (D-019, D-025, D-027).
+- **Ngưỡng riêng** lấy từ lúc hiệu chỉnh, ở giữa mắt mở và mắt nhắm (D-019, D-025, D-033).
 - **Cúi xem điện thoại, nhìn gương** làm mắt trông như nhắm, nên khi cả người rời tư thế lái hoặc đầu quay sang bên, máy chờ
   thêm tối đa 5 giây rồi mới tính (D-020, D-030). Ngồi lâu ở tư thế mới với mắt mở thì tư thế đó cũng thành tư thế lái (D-028).
 - **Người ngồi bên cạnh** không gây báo động và cũng không tắt được báo động của bạn (D-028).
@@ -115,7 +115,7 @@ phút. Máy tự nạp bản đo, chấm từng mô hình mắt và cả hai cù
 | `BRINGUP_DETECT_EVAL` + lịch EYES, POSTURE, YAWN, POSES | Đo có nhãn: board phát bíp hướng dẫn, ghi số từng khung |
 | `BRINGUP_DETECT_EVAL_CAPTURE` | Lấy ô mắt và miệng để huấn luyện (có gửi ảnh qua USB, chỉ khi người dùng đồng ý, D-024) |
 | `BRINGUP_DETECT_INJECT` | Bơm ảnh công khai từ PC vào board để đo cả chuỗi nhận diện, không cần ai ngồi trước camera |
-| `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027), chưa bật |
+| `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027); đã đo, giúp ít nên vẫn tắt (D-033) |
 | `BRINGUP_SILENT_BENCH` | Không kêu loa, để thử ban đêm. Không bao giờ dùng trong xe |
 | `BRINGUP_TRIP_LOG` (bật sẵn) | Ghi chuyến đi bằng số vào flash; tắt nếu không muốn ghi |
 

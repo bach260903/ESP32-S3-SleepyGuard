@@ -1,6 +1,6 @@
 # Feature 008: labelled head-pose run (CONFIG_BRINGUP_DETECT_EVAL_POSES), numbers only, no pictures. The board plays
 # its own steps; their texts appear in this window (EVAL_CUE). About 3 min with the calibration. Run for 210 s.
-# With CONFIG_BRINGUP_EYE_COMPARE and CONFIG_BRINGUP_FACE_ZOOM one run compares both eye models and both views:
+# Every picture is read by both eye models; with CONFIG_BRINGUP_FACE_ZOOM one run compares both views as well:
 # python tools/compare_eye_models.py <log>. Seconds after EVAL_START. ASCII only.
 0 SAY - Ngoi truoc camera nhu khi lai xe, DEO KINH, nhin thang camera, MO mat.
 1 SAY - Hieu chinh truoc: 1 bip = MO mat, 2 bip = NHAM HAN mat den khi nghe 3 bip.

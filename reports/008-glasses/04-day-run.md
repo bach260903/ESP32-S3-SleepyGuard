@@ -39,7 +39,8 @@ Cả chuỗi quyết định (mã C của firmware, chạy lại trên PC với 
 
 ³ Một lần: mắt nhắm thật khi đầu quay mạnh sang phải (báo động đúng), rồi mở mắt mà đầu vẫn quay nên máy chưa thấy mắt mở, còi kêu thêm 4
 giây. Ngày: cả bốn cách đều bắt được 3/5 lần nhắm dài hơn 2 giây; hai lần còn lại bị giữ vì đầu vừa dịch 6 cm khỏi chỗ hiệu chỉnh và chưa đủ 30
-giây để máy nhớ chỗ mới (D-020, D-028).
+giây để máy nhớ chỗ mới (D-020, D-028). Tối: mỗi bước chỉ dài 5 giây và người thử nhắm muộn 1–3 giây, nên số bắt được thấp; khi nhìn thẳng và đã
+nhắm thật thì cả hai mô hình thường đọc trên 0,9 (lượt 1 có lúc xuống 0,5–0,7).
 
 ## 3. Phóng to khuôn mặt (SC-004)
 
@@ -58,10 +59,22 @@ Quay đầu mạnh sang phải thì hai mắt trong ảnh chỉ còn cách nhau 
 như ghế trống. Ngủ ở tư thế đó thì hơn 20 giây mới kêu. Nay so cả khoảng cách từ mắt xuống mũi (không đổi khi quay đầu), nên vẫn là người lái
 và kêu sau tối đa 6,5 giây. Test: `test_posture_gate.c`, `test_detect_service.c`, đỏ với luật cũ.
 
+Mô hình ngáp trong lượt này: 2.436 khung, chỉ 4 khung vượt 0,5, dài nhất 50 ms: không cái ngáp nhầm nào.
+
 ## 5. Trên board
 
-Bản thường với cả hai mô hình (`n08`, 11:54): tám mẫu kiểm tra mắt và bốn mẫu ngáp đều lệch 0,000; nạp mô hình 0,59 giây; RAM trong còn
-125 KB (trước 128 KB); 0 cảnh báo; `PRODUCTION_BINARY PASS`. Trong lượt đo ở trên board đã chạy cả hai mô hình trên mọi khung: 43,5 ms mỗi
-khung (một mô hình: 38 ms), phần lớn thời gian vẫn 20 khung mỗi giây.
+**2.048 ảnh công khai qua firmware mới** (`04-inject-both.log`, 12:00–12:13, không cần ai): số board đọc ra đúng bằng trung bình của hai lượt
+chạy riêng v2 và v4 đêm trước, lệch nhiều nhất 0,0005 trên 3.928 mắt; thấy mặt như cũ; 0 cảnh báo. Ngưỡng 0,46 và 0,50 cho cùng kết quả:
 
-**Chưa thử:** bản mới với người ngồi thật trước camera (lượt đo trên là bản đo, quyết định được chạy lại trên PC).
+| | Mắt mở đọc đúng | Mắt nhắm đọc đúng |
+|---|---|---|
+| Không kính | 685/685 (100 %) | 701/703 (99,7 %) |
+| Có kính | 238/244 (97,5 %) | 115/116 (99,1 %) |
+
+Mô hình thứ hai tốn thêm 10 ms: 27,4 → 37,5 ms mỗi ảnh khi đang bám mặt. Trong lượt đo với người, bản đo cũng đã chạy cả hai mô hình trên
+mọi khung: phần lớn thời gian vẫn 20 khung mỗi giây.
+
+**Bản thường** (`n09`, 12:14): tám mẫu kiểm tra mắt và bốn mẫu ngáp đều lệch 0,000; nạp mô hình 0,59 giây; RAM trong còn 125 KB (trước 128 KB);
+0 cảnh báo; `PRODUCTION_BINARY PASS`.
+
+**Chưa thử:** bản thường mới với người ngồi thật trước camera (lượt đo ở trên là bản đo, quyết định được chạy lại trên PC).

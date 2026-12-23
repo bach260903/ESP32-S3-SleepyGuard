@@ -4,7 +4,7 @@
 /* Feature 004, D-019: per-driver eye threshold from a two-state calibration at start-up.
  * Face steady -> cue OPEN (1 long beep, eyes open 5 s) -> cue CLOSE (2 beeps, eyes closed) -> cue DONE
  * (3 beeps) -> monitoring after a short grace. threshold = (median_open + median_closed) / 2, but not more
- * than max_rise above median_open (D-027), clamped.
+ * than max_rise above median_open, clamped. The firmware sets max_rise to 0.50: always the middle (D-033).
  * A failed attempt (too few frames, open eyes read as closed, too little separation) plays cue FAIL and
  * starts again. After max_attempts (D-025) the threshold comes from the open eyes alone: the 90 % point of
  * the attempt with the lowest open median plus fallback_margin; without any usable open phase the default.
@@ -47,9 +47,9 @@ typedef struct {
     uint32_t wait_ms;           /* D-028: waiting for steady eyes ends after this (20000) */
     float max_hyst;             /* D-028: hysteresis for the eye decision, smaller when open eyes are close to
                                  * the threshold: the way back to OPEN stays above them (0.10) */
-    float max_rise;             /* D-027: the threshold is at most this far above the open eyes. The driver looks
-                                 * straight ahead in the calibration; closed eyes of a turned or tilted head read
-                                 * lower than there (0.4 to 0.6 behind glasses, against 0.95) (0.30) */
+    float max_rise;             /* the threshold is at most this far above the open eyes. D-027 used 0.30, because
+                                 * closed eyes of a turned head read lower than in the calibration; by day open eyes
+                                 * of a turned head read 0.3 to 0.6 as well, so it is the middle again (D-033) (0.50) */
 } eye_calib_config_t;
 
 typedef enum {

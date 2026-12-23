@@ -64,10 +64,11 @@ const char *posture_class_name(posture_class_t cls);
  *     after keep_ms outside all of them, eyes that have read open half of the time lately are judged as usual.
  *     Back in a known posture for gap_ms, that time starts again;
  *   - a face far to the side of all of them, or much smaller, is somebody else (straight down is the driver who
- *     slumps; a head turned far to the side is not a small one: 63 pictures of the run of 2026-12-23). It counts as no face at all, so a passenger neither starts nor hides anything. Only when a closure
- *     was already sounding as the driver went out of view, it counts as a face whose eyes cannot be read: that
- *     alarm goes on. When only such a face has been seen for far_ms, the camera or the driver has moved for good:
- *     it is judged like any other until a known posture is seen again. */
+ *     slumps; a head turned far to the side has its eyes close together but is not a small one, D-033). It counts
+ *     as no face at all, so a passenger neither starts nor hides anything. Only when a closure was already sounding
+ *     as the driver went out of view, it counts as a face whose eyes cannot be read: that alarm goes on. When only
+ *     such a face has been seen for far_ms, the camera or the driver has moved for good: it is judged like any
+ *     other until a known posture is seen again. */
 #define POSTURE_KNOWN_MAX 3U /* the calibrated posture and the last two learned ones */
 
 typedef struct {
