@@ -38,6 +38,7 @@ static const view_config_t CFG = {
 static view_state_t s_state;
 /* the driver's place from the supervisor task, packed: bit 31 known, 9 bits x, 8 bits y, 8 bits 2 x d */
 static atomic_uint s_home;
+static atomic_bool s_hold;    /* camera_view_hold_wide */
 static bool s_on;             /* zoom usable: valid settings and the sensor takes the windows */
 static bool s_failed;         /* the sensor holds an unknown window */
 static unsigned s_epoch;
@@ -121,6 +122,11 @@ void camera_view_set_home(bool known, float cx, float cy, float d)
                                 : 0U);
 }
 
+void camera_view_hold_wide(bool hold)
+{
+    atomic_store(&s_hold, hold);
+}
+
 bool camera_view_ok(void)
 {
     return !s_failed;
@@ -161,6 +167,7 @@ void camera_view_analysed(sensor_t *sensor, bringup_frame_analysis_t *a, uint64_
     if (!s_on) return;
     const unsigned h = atomic_load(&s_home);
     view_set_home(&s_state, (h >> 31) != 0U, (float)((h >> 16) & 511U), (float)((h >> 8) & 255U), 0.5f * (float)(h & 255U));
+    view_hold_wide(&s_state, atomic_load(&s_hold));
     const view_step_t st = view_update(&s_state, a->face, cx, cy, size, at_ms);
     if (!st.settled) {
         a->eye_ok = false; /* a moment later the same eyes are read with more pixels: no mix of both */

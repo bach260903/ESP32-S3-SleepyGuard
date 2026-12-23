@@ -13,6 +13,9 @@ endif()
 set(cmake_dir ${espdl_dir}/fbs_loader/cmake) # utilities.cmake reads cmake_dir
 include(${cmake_dir}/utilities.cmake)
 target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/eye_state_v4.espdl BINARY)
+if(CONFIG_BRINGUP_EYE_COMPARE) # bench: the model before it on the same pictures
+    target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/eye_state_v2.espdl BINARY)
+endif()
 # feature 006: the yawn model is optional (spikes/006-yawn/training/train_yawn.bat writes it)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn.espdl AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn_testvec.h)
     target_add_aligned_binary_data(${COMPONENT_LIB} ${CMAKE_CURRENT_SOURCE_DIR}/models/mouth_yawn.espdl BINARY)

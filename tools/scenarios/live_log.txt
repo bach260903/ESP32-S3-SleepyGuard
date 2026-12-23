@@ -1,0 +1,9 @@
+# Feature 009: numbers of every picture for 5 minutes (LIVE lines), to look at the readings of somebody who just sits
+# there. Normal or silent build. Run for 305 s.
+2 LIVE ON
+47 LIVE ON
+92 LIVE ON
+137 LIVE ON
+182 LIVE ON
+227 LIVE ON
+272 LIVE ON

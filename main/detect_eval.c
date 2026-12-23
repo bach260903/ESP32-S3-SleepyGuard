@@ -85,6 +85,14 @@ static const cue_t CUES[] = {
 };
 #define EVAL_SETTLE_MS 1500U
 #elif CONFIG_BRINGUP_DETECT_EVAL_CAPTURE || CONFIG_BRINGUP_DETECT_EVAL_POSES
+#if CONFIG_BRINGUP_FACE_ZOOM && CONFIG_BRINGUP_DETECT_EVAL_POSES
+/* POSES with the face zoom: one half of every step in the whole field, the other half enlarged, so that both are
+ * measured on the same person, in the same pose and light (EVAL_FRAME z=, tools/compare_eye_models.py) */
+#define EVAL_BOTH_VIEWS 1
+#define POSE_MS 5000
+#else
+#define POSE_MS 4000
+#endif
 /* Eyes open (O) and closed (C) in several head poses, then the open eyes that are easily read as closed: talking
  * (T), smiling (S), glancing down and squinting. CAPTURE (D-024) also sends the training crops; POSES (feature
  * 008) sends numbers only and is shorter: to compare two builds on the same person, one run after the other.
@@ -94,8 +102,8 @@ static const cue_t CUES[] = {
  * (3 beeps: read, take the pose, look at the camera); during a measurement there is nothing to read: 2 beeps =
  * close the eyes, 1 beep = open them and look at the camera. */
 #define POSE_BLOCK(name) \
-    {'C', 4000, 2, name ": nham 1"}, {'O', 4000, 1, name ": mo 1"}, \
-    {'C', 4000, 2, name ": nham 2"}, {'O', 4000, 1, name ": mo 2"}
+    {'C', POSE_MS, 2, name ": nham 1"}, {'O', POSE_MS, 1, name ": mo 1"}, \
+    {'C', POSE_MS, 2, name ": nham 2"}, {'O', POSE_MS, 1, name ": mo 2"}
 static const cue_t CUES[] = {
     {'B', 6000, 0, "Hieu chinh xong. Tu day CHI NGHE BIP, khong can doc: 2 bip = NHAM HAN mat, 1 bip = MO mat, nhin camera"},
     POSE_BLOCK("Thang"),
@@ -242,9 +250,18 @@ static void play_cue(alert_cue_t cue)
     xTaskCreate(cue_play_task, "eval_cb", 2048, (void *)(uintptr_t)cue, 4, NULL);
 }
 
+static void wait_until(uint64_t t)
+{
+    const uint64_t now = now_ms();
+    if (now < t) vTaskDelay(pdMS_TO_TICKS(t - now));
+}
+
 static void cue_task(void *arg)
 {
     (void)arg;
+#if EVAL_BOTH_VIEWS
+    unsigned measured = 0;
+#endif
     for (size_t i = 0; i < sizeof(CUES) / sizeof(CUES[0]); i++) {
         const cue_t *c = &CUES[i];
         atomic_store(&s_cue_ms, (unsigned)now_ms());
@@ -252,11 +269,20 @@ static void cue_task(void *arg)
         ESP_LOGI(TAG, "EVAL_CUE label=%c t=%llu beeps=%u text=\"%s\"", c->label, (unsigned long long)now_ms(),
                  (unsigned)c->beeps, c->text);
         const uint64_t start = now_ms();
+#if EVAL_BOTH_VIEWS
+        /* whole first, enlarged first, enlarged first, whole first, ...: both orders for open and for closed eyes */
+        const bool whole_first = ((measured + 1U) / 2U) % 2U == 0U;
+        if (c->label != 'B') bringup_camera_hold_wide(whole_first);
+#endif
         beeps(c->beeps);
-        const uint64_t spent = now_ms() - start;
-        if (spent < c->ms) {
-            vTaskDelay(pdMS_TO_TICKS(c->ms - spent));
+#if EVAL_BOTH_VIEWS
+        if (c->label != 'B') {
+            wait_until(start + EVAL_SETTLE_MS + (c->ms - EVAL_SETTLE_MS) / 2U);
+            bringup_camera_hold_wide(!whole_first);
+            measured++;
         }
+#endif
+        wait_until(start + c->ms);
     }
     atomic_store(&s_label, 'B');
     beeps(3);
@@ -399,6 +425,9 @@ void detect_eval_run(void)
     eye_calib_init(&calib, detect_service_calib_config(), now_ms());
     bool calibrated = false;
     bringup_camera_set_analyzer(detect_service_analyze_frame);
+#if EVAL_BOTH_VIEWS
+    bringup_camera_hold_wide(true); /* the calibration as in the firmware without zoom */
+#endif
     QueueHandle_t q = bringup_camera_start(1U, false);
     if (q == NULL) {
         ESP_LOGE(TAG, "EVAL_ABORT reason=camera_start");
@@ -443,11 +472,11 @@ void detect_eval_run(void)
         }
         const char lab = label_at(ev.at_ms);
         ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.1f "
-                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f z=%.2f",
+                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f z=%.2f q=%.3f",
                  (unsigned long long)ev.at_ms, lab, a->face ? 1 : 0, a->eye_ok ? 1 : 0, (double)a->p_closed,
                  (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px,
                  (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->mouth, (double)a->yaw,
-                 (double)a->roll_deg, pose_c, (double)a->p_yawn, (double)a->zoom);
+                 (double)a->roll_deg, pose_c, (double)a->p_yawn, (double)a->zoom, (double)a->p_other);
         if (calibrated) {
             shadow_frame(a, &pf, ev.at_ms); /* after EVAL_FRAME, so a frame's line comes before its decision */
 #if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE

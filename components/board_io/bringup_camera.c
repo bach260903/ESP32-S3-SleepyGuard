@@ -370,6 +370,15 @@ void bringup_camera_set_driver_place(bool known, float cx, float cy, float eye_d
 #endif
 }
 
+void bringup_camera_hold_wide(bool hold)
+{
+#if CONFIG_BRINGUP_FACE_ZOOM
+    camera_view_hold_wide(hold);
+#else
+    (void)hold;
+#endif
+}
+
 void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer)
 {
     frame_analyzer = analyzer;

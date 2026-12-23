@@ -106,12 +106,16 @@ python tools/check_production_binary.py build/ov3660_bringup.elf build/ov3660_br
 Mở `tools/board_run.bat` thì cửa sổ đó tự dựng, nạp và ghi log mỗi khi có tệp `build/board-run/go.flag`.
 Log chỉ ghi số, không có hình.
 
+**Đo mắt đeo kính, một lần bấm:** bấm đúp `tools/do_mat_kinh.bat`, ngồi trước camera và làm theo tiếng bíp khoảng 3 phút rưỡi. Máy
+tự nạp bản đo, so mô hình cũ với mới và có với không phóng to trên cùng một lượt, rồi tự nạp lại bản thường.
+
 | Bản dành cho bàn thử (`idf.py menuconfig` → Camera bring-up diagnostics) | Dùng để |
 |---|---|
 | `BRINGUP_DETECT_EVAL` + lịch EYES, POSTURE, YAWN, POSES | Đo có nhãn: board phát bíp hướng dẫn, ghi số từng khung |
 | `BRINGUP_DETECT_EVAL_CAPTURE` | Lấy ô mắt và miệng để huấn luyện (có gửi ảnh qua USB, chỉ khi người dùng đồng ý, D-024) |
 | `BRINGUP_DETECT_INJECT` | Bơm ảnh công khai từ PC vào board để đo cả chuỗi nhận diện, không cần ai ngồi trước camera |
 | `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027), chưa bật |
+| `BRINGUP_EYE_COMPARE` | Lịch POSES đọc mắt bằng cả mô hình cũ và mới trên cùng ảnh, để so sánh (`tools/compare_eye_models.py`) |
 | `BRINGUP_SILENT_BENCH` | Không kêu loa, để thử ban đêm. Không bao giờ dùng trong xe |
 | `BRINGUP_TRIP_LOG` (bật sẵn) | Ghi chuyến đi bằng số vào flash; tắt nếu không muốn ghi |
 

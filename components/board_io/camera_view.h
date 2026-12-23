@@ -2,7 +2,7 @@
 #define CAMERA_VIEW_H
 
 /* Feature 008, D-027 (CONFIG_BRINGUP_FACE_ZOOM): the sensor side of components/view_frame. Every function is
- * called from the camera worker only, except camera_view_set_home (any task). */
+ * called from the camera worker only, except camera_view_set_home and camera_view_hold_wide (any task). */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -15,6 +15,9 @@ void camera_view_start(sensor_t *sensor, uint64_t now_ms);
 
 /* Where the driver's eyes are, in whole-field pixels (from the detect service): only a face there is enlarged. */
 void camera_view_set_home(bool known, float cx, float cy, float d);
+
+/* Bench: keep the whole field (any task), see view_hold_wide(). */
+void camera_view_hold_wide(bool hold);
 
 /* False after a window could not be set nor taken back: the pictures cannot be trusted, restart the camera. */
 bool camera_view_ok(void);

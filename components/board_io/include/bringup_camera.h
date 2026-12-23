@@ -39,6 +39,7 @@ typedef struct {
     float yaw;
     float roll_deg;
     float p_yawn;      /* feature 006: p(yawning), -1 without a face or the yawn model */
+    float p_other;     /* bench: see face_eye_result_t */
     float zoom;        /* feature 008: of the picture (1: whole field); eye_dist_px, eye_cx and eye_cy are
                         * whole-field pixels whatever the zoom */
 } bringup_frame_analysis_t;
@@ -69,5 +70,7 @@ void bringup_camera_set_analyzer(bringup_frame_analyzer_t analyzer);
 /* Feature 008: where the driver's eyes are, in whole-field pixels: only a face there is enlarged by the face zoom
  * (does nothing without CONFIG_BRINGUP_FACE_ZOOM). known = false: not known. Any task. */
 void bringup_camera_set_driver_place(bool known, float cx, float cy, float eye_dist);
+/* Bench (labelled run): no face zoom while true. Any task; does nothing without CONFIG_BRINGUP_FACE_ZOOM. */
+void bringup_camera_hold_wide(bool hold);
 
 #endif

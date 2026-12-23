@@ -569,7 +569,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - Người lái đổ người ra khỏi khung hình khi trong xe không còn ai khác: kêu tới khi có người (an toàn hơn, nhưng rời ghế ngay
   sau một cái chớp mắt cũng sẽ kêu lâu) hay giữ 2 nhóm bíp như D-018/D-023?
 - Có cho xem trạng thái trên điện thoại qua Wi-Fi không (chỉ số, trong xe, không ra Internet)? Phải sửa Constitution V (D-029).
-- Có bật phóng to khuôn mặt bằng cảm biến không? Chờ hai lượt `poses_eval.txt` với người đeo kính (D-027).
+- Có bật phóng to khuôn mặt bằng cảm biến không? Chờ một lượt `poses_eval.txt` với người đeo kính: lượt này đo cùng lúc mô hình
+  cũ và mới, có và không phóng to (D-027).
 - ~~Mẫu bíp khi lỗi camera cho thiết bị hoàn chỉnh? (D-007)~~ Đã chốt 2026-12-14.
 
 ## D-016 – Ngoại lệ D-009: lấy ảnh vùng mắt để gỡ lỗi (tạm thời)

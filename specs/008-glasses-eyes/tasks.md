@@ -11,6 +11,9 @@
   mới; cố tình cài lỗi vào mã thì test đều bắt được (D-028).
 - [x] T006 Mô hình mắt v4 và luật ngưỡng mới vào firmware (D-027); quay đầu tính là rời tư thế (D-030); test PC.
 - [x] T007 Board: tự kiểm tra mô hình, 2.048 ảnh công khai với v4 (`reports/008-glasses/03-eye-model-v4.md`).
-- [ ] T008 Người dùng, đeo kính: `poses_eval.txt` hai lượt (không phóng to, có phóng to) để quyết định bật phóng to (SC-004).
+- [x] T011 Bài đo một lượt cho tất cả: bản đo chạy cả v2 và v4 trên cùng ảnh (`BRINGUP_EYE_COMPARE`), mỗi bước nửa thời gian
+  ảnh toàn khung, nửa thời gian phóng to; `tools/compare_eye_models.py` chấm cả bốn cách. Chỉ ghi số, không có hình.
+- [ ] T008 Người dùng, đeo kính: `poses_eval.txt` **một lượt**, khoảng 3 phút, để biết v4 có hơn v2 không và quyết định bật phóng
+  to (SC-004).
 - [ ] T009 Người dùng: ban ngày và không đeo kính.
 - [ ] T010 Xoá log có ô mắt và tệp `.npz` khi người dùng đồng ý không huấn luyện thêm (D-024).

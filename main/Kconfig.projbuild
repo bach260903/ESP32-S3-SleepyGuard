@@ -192,6 +192,14 @@ config BRINGUP_DETECT_EVAL
         Bench only. Plays an open/closed cue schedule on the speaker and logs EVAL_FRAME
         lines (numbers only) for tools/check_detect_log.py. The alert service does not run.
 
+config BRINGUP_EYE_COMPARE
+    bool "Bench only: the eye model before this one reads every picture too (EVAL_FRAME q=)"
+    default n
+    depends on BRINGUP_DETECT_EVAL
+    help
+        Two models on the same person, the same light and the same pictures (tools/compare_eye_models.py). About 11 ms
+        more for each picture.
+
 config BRINGUP_DETECT_INJECT
     bool "Bench only: analyse pictures sent by the PC over USB instead of the camera"
     default n

@@ -59,13 +59,14 @@ typedef struct {
     uint32_t misses;     /* near views in a row that never showed the face */
     bool resting;        /* gave up on the near view until rest_until_ms */
     uint64_t rest_until_ms;
+    bool held;           /* view_hold_wide */
     uint32_t moves;      /* views set since the start (for the log) */
 } view_state_t;
 
 typedef struct {
     bool set;            /* set `view` now and drop the pictures taken before it */
     view_t view;
-    const char *reason;  /* "near", "edge", "lost", "close", "home", "recheck" */
+    const char *reason;  /* "near", "edge", "lost", "close", "home", "recheck", "hold" */
     bool settled;        /* this picture's eyes may be judged: not a face that is about to be enlarged */
 } view_step_t;
 
@@ -75,6 +76,10 @@ void view_init(view_state_t *s, const view_config_t *config, uint64_t now_ms);
 /* Where the driver sits, in wide px (known after the calibration). A near view is a narrow one: without this a
  * passenger's face could hold it while the driver is outside. known = false: not known (any more). */
 void view_set_home(view_state_t *s, bool known, float x, float y, float d);
+
+/* Bench: hold = true leaves the near view with the next picture and keeps the whole field, its eyes are judged as they
+ * are. After hold = false a face that has been steady meanwhile is enlarged at once. */
+void view_hold_wide(view_state_t *s, bool hold);
 
 /* One analysed picture of the current view: eye midpoint and eye distance in pixels of that picture. */
 view_step_t view_update(view_state_t *s, bool face, float eye_cx, float eye_cy, float eye_dist, uint64_t at_ms);

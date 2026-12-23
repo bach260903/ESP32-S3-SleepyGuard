@@ -290,6 +290,9 @@ float eye_crop_size(const FaceObs &o, float d, float angle)
 
 FacePipe *s_pipe = nullptr;
 EyeCnn s_cnn;
+#if CONFIG_BRINGUP_EYE_COMPARE
+EyeCnn s_other; // bench: the eye model before this one, on the same crops
+#endif
 MouthCnn s_mouth; // feature 006
 bool s_face_ok = false;
 uint8_t s_cur[SW * SH], s_prev[SW * SH];
@@ -381,6 +384,9 @@ extern "C" bool face_eye_init(face_eye_status_t *status)
             st.selftest_worst_err = s_cnn.self_test();
             st.selftest_ok = st.selftest_worst_err >= 0.0f && st.selftest_worst_err < FACE_EYE_SELFTEST_MAX_ERR;
         }
+#if CONFIG_BRINGUP_EYE_COMPARE
+        ESP_LOGW(TAG, "EYE_COMPARE other_model=%s (bench build)", s_other.init_other() ? "ok" : "failed");
+#endif
         if (s_mouth.init()) { // optional: decisions work without it
             st.yawn_selftest_err = s_mouth.self_test();
             st.yawn_model_ok = st.yawn_selftest_err >= 0.0f && st.yawn_selftest_err < FACE_EYE_SELFTEST_MAX_ERR;
@@ -404,6 +410,7 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
     const int64_t t0 = now_us();
     memset(out, 0, sizeof(*out));
     out->p_yawn = -1.0f;
+    out->p_other = -1.0f;
     const int W = (int)width, H = (int)height;
     small_luma(rgb565, W, H, s_cur);
     out->broken = frame_broken(s_cur, s_prev, s_have_prev);
@@ -452,6 +459,12 @@ extern "C" void face_eye_analyze(const uint8_t *rgb565, unsigned width, unsigned
             out->p_right = s_cnn.p_closed(rgb565, W, H, o.kp[6], o.kp[7], side, angle);
             out->p_closed = 0.5f * (out->p_left + out->p_right);
             out->eye_ok = true;
+#if CONFIG_BRINGUP_EYE_COMPARE
+            if (s_other.ok()) {
+                out->p_other = 0.5f * (s_other.p_closed(rgb565, W, H, o.kp[0], o.kp[1], side, angle) +
+                                       s_other.p_closed(rgb565, W, H, o.kp[6], o.kp[7], side, angle));
+            }
+#endif
         }
         if (s_mouth.ok() && out->eye_dist_px >= FACE_EYE_MIN_DIST_PX) {
             // feature 006: mouth crop as in train_yawn.py: below the middle of the mouth corners, along the face

@@ -7,12 +7,16 @@
 #include <math.h>
 #include <algorithm>
 
+#include "sdkconfig.h"
 #include "dl_model_base.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "models/eye_state_v4_testvec.h"
 
 extern const uint8_t eye_state_espdl[] asm("_binary_eye_state_v4_espdl_start");
+#if CONFIG_BRINGUP_EYE_COMPARE
+extern const uint8_t eye_state_other_espdl[] asm("_binary_eye_state_v2_espdl_start");
+#endif
 
 namespace {
 constexpr int N = 32;
@@ -22,7 +26,21 @@ const char *TAG = "face_eye";
 
 bool EyeCnn::init()
 {
-    dl::Model *m = new dl::Model((const char *)eye_state_espdl, fbs::MODEL_LOCATION_IN_FLASH_RODATA);
+    return load(eye_state_espdl);
+}
+
+bool EyeCnn::init_other()
+{
+#if CONFIG_BRINGUP_EYE_COMPARE
+    return load(eye_state_other_espdl);
+#else
+    return false;
+#endif
+}
+
+bool EyeCnn::load(const uint8_t *espdl)
+{
+    dl::Model *m = new dl::Model((const char *)espdl, fbs::MODEL_LOCATION_IN_FLASH_RODATA);
     m->minimize();
     auto &inputs = m->get_inputs();
     if (inputs.empty() || m->get_output() == nullptr) {

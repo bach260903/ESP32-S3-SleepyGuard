@@ -286,6 +286,38 @@ int main(void)
     }
     CHECK(w.sets == 0U, "a moving face is not enlarged");
 
+    /* bench: the whole field is kept while held, its eyes are judged as they are; then the near view comes at once */
+    world(&w, 165.0f, 85.0f, 27.0f);
+    view_hold_wide(&w.s, true);
+    run(&w, 10000);
+    CHECK(w.sets == 0U && w.found > 100U && w.judged == w.found, "held: whole field, every picture judged");
+    view_hold_wide(&w.s, false);
+    run(&w, 60);
+    CHECK(near(&w) && w.sets == 1U, "let go: a steady face is enlarged with the next picture");
+    run(&w, 2000);
+    view_hold_wide(&w.s, true);
+    run(&w, 60);
+    CHECK(!near(&w) && strcmp(w.last_reason, "hold") == 0, "held again: whole field with the next picture");
+    w.judged = w.found = 0U;
+    run(&w, 1500);
+    CHECK(!near(&w) && w.found > 10U && w.judged == w.found, "and it is judged");
+    view_hold_wide(&w.s, false);
+    run(&w, 60);
+    CHECK(near(&w), "enlarged at once again");
+    world(&w, 165.0f, 85.0f, 27.0f); /* let go while the head is moving: not judged at first, as without the bench */
+    view_hold_wide(&w.s, true);
+    for (int i = 0; i < 60; i++) {
+        w.x += i % 2 ? 20.0f : -20.0f;
+        run(&w, 60);
+    }
+    view_hold_wide(&w.s, false);
+    w.judged = 0U;
+    for (int i = 0; i < 16; i++) {
+        w.x += i % 2 ? 20.0f : -20.0f;
+        run(&w, 60);
+    }
+    CHECK(!near(&w) && w.judged == 0U, "let go while moving: waits for the near view");
+
     /* time going backwards changes nothing */
     world(&w, 165.0f, 85.0f, 27.0f);
     run(&w, 2000);

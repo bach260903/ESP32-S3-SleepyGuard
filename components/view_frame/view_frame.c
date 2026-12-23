@@ -79,6 +79,7 @@ void view_init(view_state_t *s, const view_config_t *config, uint64_t now_ms)
     s->misses = 0U;
     s->resting = false;
     s->rest_until_ms = now_ms;
+    s->held = false;
     s->moves = 0U;
 }
 
@@ -88,6 +89,11 @@ void view_set_home(view_state_t *s, bool known, float x, float y, float d)
     s->home_x = x;
     s->home_y = y;
     s->home_d = d;
+}
+
+void view_hold_wide(view_state_t *s, bool hold)
+{
+    s->held = hold;
 }
 
 /* somebody else's face: far from the driver's place, or much smaller */
@@ -141,11 +147,11 @@ static view_step_t wide_step(view_state_t *s, bool face, float x, float y, float
     }
     /* its eyes are not judged while it waits for the near view, but it never waits long: the eyes of a face that
      * does not come to rest are read as they are */
-    if (!s->waiting) {
+    if (!s->waiting || s->held) {
         s->waiting = true;
         s->wait_ms = at_ms;
     }
-    const bool judge = at_ms - s->wait_ms >= c->judge_ms;
+    const bool judge = s->held || at_ms - s->wait_ms >= c->judge_ms;
     if (!s->steady || absf(x - s->steady_x) > c->steady * d || absf(y - s->steady_y) > c->steady * d) {
         s->steady = true;
         s->steady_ms = at_ms;
@@ -153,13 +159,14 @@ static view_step_t wide_step(view_state_t *s, bool face, float x, float y, float
         s->steady_y = y;
         return keep(s, judge);
     }
-    if (at_ms - s->steady_ms < c->settle_ms) return keep(s, judge);
+    if (s->held || at_ms - s->steady_ms < c->settle_ms) return keep(s, judge);
     return change(s, near_view(c, x, y, d), "near", judge, at_ms);
 }
 
 static view_step_t near_step(view_state_t *s, bool face, float x, float y, float d, uint64_t at_ms)
 {
     const view_config_t *c = &s->config;
+    if (s->held) return change(s, WIDE, "hold", true, at_ms);
     if (!face) {
         s->edge = false;
         if (at_ms - s->face_ms < c->lost_ms) return keep(s, true);
