@@ -436,7 +436,8 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 
 ## D-027 – Mô hình mắt v4 cho người đeo kính; ngưỡng không cao hơn mắt mở quá 0,30
 - **Trạng thái:** Accepted · 2026-12-23 (người dùng: "làm thứ tự 1 2 đi, 3 4 không cần"; số liệu và lựa chọn làm trong đêm,
-  người dùng xem lại sau); sửa D-004, D-019, D-025
+  người dùng xem lại sau); sửa D-004, D-019, D-025. **Sửa cùng ngày bởi D-033** sau lượt đo ban ngày: v2 và v4 cùng đọc, ngưỡng
+  lại là trung điểm
 - **Bối cảnh:** Hai lượt chụp có nhãn của người dùng (đeo kính, buổi tối, 1.446 ô mắt) cho thấy mô hình v2 đọc mắt mở thành
   nhắm ở 42–47 % số khung khi quay, ngửa, cúi đầu hoặc nói chuyện, dù nhìn thẳng thì tốt.
 - **Quyết định:**
@@ -574,6 +575,26 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Rủi ro còn lại:** ngáp trong lúc đang ăn hoặc nói liên tục thì không được đếm. Ngáp chỉ là một dấu hiệu phụ; báo động nhắm mắt
   không đổi.
 
+## D-033 – Hai mô hình mắt cùng đọc, lấy trung bình; ngưỡng trở lại mức giữa
+- **Trạng thái:** Accepted · 2026-12-23 (sau lượt đo có nhãn đầu tiên ban ngày, đeo kính); **sửa D-027**: bỏ mức chặn "mắt mở + 0,30",
+  không dùng một mình v4 nữa
+- **Bối cảnh:** Lượt `do_mat_kinh.bat` lúc 11:36 cho v2 và v4 đọc cùng một khung hình. Nhìn thẳng và cúi đầu: cả hai gần như hoàn hảo.
+  Quay đầu: v4 đọc nhầm 39 % khung mắt mở, v2 chỉ 7 %. Buổi tối thì ngược lại: nhìn thẳng, v2 nhầm 26–35 %, v4 8–11 %. v4 học từ hai
+  lượt chụp buổi tối nên hợp với buổi tối; D-027 đã kết luận quá rộng từ hai lượt đó.
+- **Quyết định:**
+  - **Mỗi mắt được cả v2 và v4 đọc, lấy trung bình.** Ở mỗi tình huống đã đo, số trung bình gần bằng mô hình tốt hơn; ảnh công khai
+    có kính, mắt nhắm: v4 một mình 93 %, trung bình 99 %. Tốn thêm khoảng 11 ms mỗi khung.
+  - **Ngưỡng là trung điểm** giữa mắt mở và mắt nhắm như D-019. Mức chặn "mắt mở + 0,30" của D-027 làm ngưỡng tụt còn khoảng 0,32, trong
+    khi mắt mở lúc quay đầu đọc 0,3–0,6. Chạy lại cả chuỗi quyết định: báo nhầm ban ngày 9,2 giây với bản đêm qua, ngưỡng giữa còn 0 giây
+    với v4 và 4,2 giây với trung bình (một lần, xem báo cáo); buổi tối từ 2/26 bước xuống 0/26.
+  - **Đầu quay mạnh không phải mặt người khác:** khi quay đầu nhiều, hai mắt sát lại còn một nửa nên 63 khung bị coi là hành khách và
+    không được canh. Nay so thêm khoảng cách từ mắt xuống mũi, thứ không đổi khi quay đầu.
+  - **Phóng to khuôn mặt vẫn tắt.** Có giúp khi quay đầu nhưng ít, nhìn thẳng thì không khác. Không đáng để mất khung hình rộng.
+- **Cái giá:** ngưỡng cao hơn thì mắt nhắm khi quay đầu buổi tối bị sót nhiều hơn (bắt được 4/15 bước thay vì 7/15, các bước mất thêm đều
+  là lúc quay đầu, vốn đã bị giữ lại 5 giây theo D-030). Người dùng đã nhiều lần yêu cầu ưu tiên bớt báo nhầm khi ngưỡng thấp.
+- **Rủi ro còn lại:** vẫn chỉ một người, một cặp kính. Nhắm mắt lúc đầu đang quay mạnh rồi mở ra mà đầu vẫn quay thì còi có thể kêu thêm vài
+  giây.
+
 ---
 
 ## Câu hỏi còn mở
@@ -586,8 +607,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - Người lái đổ người ra khỏi khung hình khi trong xe không còn ai khác: kêu tới khi có người (an toàn hơn, nhưng rời ghế ngay
   sau một cái chớp mắt cũng sẽ kêu lâu) hay giữ 2 nhóm bíp như D-018/D-023?
 - Có cho xem trạng thái trên điện thoại qua Wi-Fi không (chỉ số, trong xe, không ra Internet)? Phải sửa Constitution V (D-029).
-- Có bật phóng to khuôn mặt bằng cảm biến không? Chờ một lượt `poses_eval.txt` với người đeo kính: lượt này đo cùng lúc mô hình
-  cũ và mới, có và không phóng to (D-027).
+- ~~Có bật phóng to khuôn mặt bằng cảm biến không? (D-027)~~ Đã đo 2026-12-23: giúp ít, vẫn tắt (D-033).
 - ~~Mẫu bíp khi lỗi camera cho thiết bị hoàn chỉnh? (D-007)~~ Đã chốt 2026-12-14.
 
 ## D-016 – Ngoại lệ D-009: lấy ảnh vùng mắt để gỡ lỗi (tạm thời)

@@ -473,11 +473,11 @@ void detect_eval_run(void)
         }
         const char lab = label_at(ev.at_ms);
         ESP_LOGI(TAG, "EVAL_FRAME t=%llu lab=%c face=%d eye_ok=%d p=%.3f pl=%.3f pr=%.3f broken=%d ms=%.1f d=%.1f "
-                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f z=%.2f q=%.3f",
+                      "cx=%.1f cy=%.1f pit=%.3f mou=%.3f yaw=%.3f roll=%.1f pose=%c py=%.3f z=%.2f q=%.3f w=%.3f",
                  (unsigned long long)ev.at_ms, lab, a->face ? 1 : 0, a->eye_ok ? 1 : 0, (double)a->p_closed,
                  (double)a->p_left, (double)a->p_right, a->broken ? 1 : 0, (double)a->ms, (double)a->eye_dist_px,
                  (double)a->eye_cx, (double)a->eye_cy, (double)a->pitch, (double)a->mouth, (double)a->yaw,
-                 (double)a->roll_deg, pose_c, (double)a->p_yawn, (double)a->zoom, (double)a->p_other);
+                 (double)a->roll_deg, pose_c, (double)a->p_yawn, (double)a->zoom, (double)a->p_v2, (double)a->p_v4);
         if (calibrated) {
             shadow_frame(a, &pf, ev.at_ms); /* after EVAL_FRAME, so a frame's line comes before its decision */
 #if CONFIG_BRINGUP_DETECT_EVAL_CAPTURE

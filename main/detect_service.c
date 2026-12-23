@@ -103,7 +103,8 @@ void detect_service_analyze_frame(const uint8_t *rgb565, unsigned width, unsigne
     out->yaw = r.yaw;
     out->roll_deg = r.roll_deg;
     out->p_yawn = r.p_yawn;
-    out->p_other = r.p_other;
+    out->p_v2 = r.p_v2;
+    out->p_v4 = r.p_v4;
 }
 
 static void post_detector_fault(void)

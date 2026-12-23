@@ -36,7 +36,7 @@ typedef struct {
     bool face;         /* face with five keypoints */
     bool eye_ok;       /* both eye crops ran through the CNN */
     uint8_t mode;      /* face_mode_t */
-    float p_closed;    /* mean p(closed) of both eyes, valid when eye_ok */
+    float p_closed;    /* mean p(closed) of both eyes and both eye models (D-033), valid when eye_ok */
     float p_left;
     float p_right;
     float eye_dist_px; /* distance between the eye keypoints, 0 without a face */
@@ -50,7 +50,8 @@ typedef struct {
     float yaw;         /* (nose x - eye midpoint x) / eye distance: sign follows the turn */
     float roll_deg;    /* angle of the eye line: the head tilting sideways */
     float p_yawn;      /* feature 006: p(yawning) of the mouth crop, -1 without a face or the yawn model */
-    float p_other;     /* bench (BRINGUP_EYE_COMPARE): like p_closed, from the eye model before this one; else -1 */
+    float p_v2;        /* p(closed) of both eyes by each eye model on its own, for the bench logs */
+    float p_v4;
 } face_eye_result_t;
 
 /* Loads the models and runs the self-tests (main task, before the camera starts). Returns true when

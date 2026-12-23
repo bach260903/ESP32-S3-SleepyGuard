@@ -122,6 +122,14 @@ static posture_class_t classify_known(const posture_model_t *m, const posture_ga
     return cls;
 }
 
+/* size of a face against a known one. A head turned to the side has its eyes close together, but the nose is as far below
+ * them as before: the larger of the two ratios counts (D-033) */
+static float size_of(const posture_t *p, const posture_t *o)
+{
+    const float d = p->d / o->d, nose = p->pitch * p->d, nose0 = o->pitch * o->d;
+    return o->pitch > POSTURE_MIN_BASE_PITCH && nose > d * nose0 ? nose / nose0 : d;
+}
+
 /* somebody else's face: well to the side of every known posture, or much smaller. Not judged by height: a driver
  * who falls asleep sinks straight down */
 static bool far_from_known(const posture_model_t *m, const posture_gate_config_t *g, float far_dist, const posture_t *p)
@@ -129,7 +137,7 @@ static bool far_from_known(const posture_model_t *m, const posture_gate_config_t
     for (uint32_t i = 0; i < POSTURE_KNOWN_MAX; i++) {
         const posture_t *o = &m->known[i].base;
         if (!m->known[i].valid) continue;
-        if (fabsf(p->cx - o->cx) <= far_dist * o->d && p->d >= g->min_scale * o->d) return false;
+        if (fabsf(p->cx - o->cx) <= far_dist * o->d && size_of(p, o) >= g->min_scale) return false;
     }
     return true;
 }

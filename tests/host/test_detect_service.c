@@ -126,7 +126,8 @@ void trip_service_event(trip_event_t code, uint32_t a, uint32_t b, uint32_t c, u
 /* ---------------------------------------------------------------- driver */
 #define FRAME_MS 60U
 
-static float s_yaw; /* how far the head is turned */
+static float s_yaw;  /* how far the head is turned */
+static float s_near; /* then the eyes are this share of their distance apart, the nose as far below them (0: 1) */
 
 /* one picture: where the face is, in eye distances from the calibrated place */
 typedef struct {
@@ -147,10 +148,11 @@ static void frame(pic_t f)
     e.analysis.eye_ok = f.face;
     e.analysis.p_closed = e.analysis.p_left = e.analysis.p_right = f.face ? f.p : 0.0f;
     e.analysis.p_yawn = f.face ? f.p_yawn : -1.0f;
-    e.analysis.eye_dist_px = f.face ? 40.0f : 0.0f;
+    const float near = s_near > 0.0f ? s_near : 1.0f;
+    e.analysis.eye_dist_px = f.face ? 40.0f * near : 0.0f;
     e.analysis.eye_cx = 160.0f + 40.0f * f.dx;
     e.analysis.eye_cy = 100.0f + 40.0f * f.dy;
-    e.analysis.pitch = 0.5f;
+    e.analysis.pitch = 0.5f / near;
     e.analysis.yaw = 0.04f + s_yaw;
     detect_service_on_frame(&e);
     const alert_transition_t t = alert_tick(&s_al, s_now);
@@ -394,6 +396,14 @@ static void test_turned_head(void)
     run_at(900, 0.7f, 0.5f, 0.0f);
     CHECK(s_alarms == before + 1, "eyes closed before the head turned: ALARM after 1.5 s");
     s_yaw = 0.0f;
+    run(1000, true, 0.05f, 0.0f);
+    /* turned so far that the eyes are half as far apart: it was taken for a passenger (run of 2026-12-23) */
+    s_yaw = 0.60f;
+    s_near = 0.45f;
+    run_at(5000, 0.2f, 0.3f, 0.0f);
+    CHECK(s_al.phase == ALERT_PHASE_AWAKE, "still the driver, not an empty seat");
+    CHECK(closure_alarms(7000, 0.75f, 0.3f, 0.0f), "asleep like that: ALARM within 6.5 s");
+    s_yaw = s_near = 0.0f;
     run(1000, true, 0.05f, 0.0f);
 }
 
@@ -675,7 +685,7 @@ static void test_trip_record(void)
     memset(s_trip_ev, 0, sizeof s_trip_ev);
     s_trip_frames = 0;
     calibrate(0.05f, 0.90f);
-    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_a == 350U, "the calibration with its threshold");
+    CHECK(s_trip_ev[TRIP_EV_CALIB] == 1U && s_trip_a >= 474U && s_trip_a <= 475U, "the calibration with its threshold: the middle");
     CHECK(s_trip_frames > 100U, "every picture");
     run(60000, true, 0.05f, 0.0f);
     s_trip_closed = s_trip_away = 0;

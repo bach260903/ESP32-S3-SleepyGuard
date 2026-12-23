@@ -49,7 +49,7 @@ và không gửi hình ảnh.
 ## Máy quyết định thế nào
 
 ```
-Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt và miệng → 2 mạng CNN int8 (mắt nhắm? đang ngáp?)
+Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt và miệng → 3 mạng CNN int8 (mắt nhắm? hai mô hình, lấy trung bình; đang ngáp?)
 → ngưỡng riêng của người lái, tư thế lái → máy trạng thái còi và đèn
                                          → thống kê nhiều phút: tỉ lệ nhắm mắt, chớp dài, ngáp, giờ lái → lời khuyên nghỉ
 ```
@@ -62,9 +62,9 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 
 ## Giới hạn đã biết
 
-- **Đeo kính buổi tối:** nhìn thẳng thì đọc tốt; khi quay đầu nhiều thì máy gần như không phân biệt được mắt mở hay nhắm, nên
-  báo động ở tư thế đó đến chậm hơn (tối đa 6,5 giây).
-- Mô hình mắt học thêm từ một người đeo kính; người khác dùng thì nên thử kỹ trước.
+- **Đeo kính, quay đầu nhiều:** máy đọc mắt kém hẳn, nhất là buổi tối, nên báo động ở tư thế đó đến chậm hơn (tối đa 6,5 giây). Nhìn
+  thẳng ban ngày thì đọc đúng khoảng 99 %.
+- Một trong hai mô hình mắt học thêm từ một người đeo kính; người khác dùng thì nên đo trước bằng `tools/do_mat_kinh.bat`.
 - Chỉ liếc mắt xuống (đầu không cúi) quá 1,5 giây sẽ kêu, vì camera thấy giống nhắm mắt. Cười híp mắt cũng có thể gây kêu nhầm.
 - Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
 - Ngáp che miệng, hoặc ngáp trong lúc đang ăn hay nói liên tục, thì không đếm được (D-032).
@@ -106,8 +106,9 @@ python tools/check_production_binary.py build/ov3660_bringup.elf build/ov3660_br
 Mở `tools/board_run.bat` thì cửa sổ đó tự dựng, nạp và ghi log mỗi khi có tệp `build/board-run/go.flag`.
 Log chỉ ghi số, không có hình.
 
-**Đo mắt đeo kính, một lần bấm:** bấm đúp `tools/do_mat_kinh.bat`, ngồi trước camera và làm theo tiếng bíp khoảng 3 phút rưỡi. Máy
-tự nạp bản đo, so mô hình cũ với mới và có với không phóng to trên cùng một lượt, rồi tự nạp lại bản thường.
+**Đo máy đọc mắt bạn đúng bao nhiêu, một lần bấm:** bấm đúp `tools/do_mat_kinh.bat`, ngồi trước camera và làm theo tiếng bíp khoảng 3
+phút. Máy tự nạp bản đo, chấm từng mô hình mắt và cả hai cùng đọc, có và không phóng to, rồi tự nạp lại bản thường. Nên làm lại khi
+đổi kính hoặc đổi người lái.
 
 | Bản dành cho bàn thử (`idf.py menuconfig` → Camera bring-up diagnostics) | Dùng để |
 |---|---|
@@ -115,7 +116,6 @@ tự nạp bản đo, so mô hình cũ với mới và có với không phóng t
 | `BRINGUP_DETECT_EVAL_CAPTURE` | Lấy ô mắt và miệng để huấn luyện (có gửi ảnh qua USB, chỉ khi người dùng đồng ý, D-024) |
 | `BRINGUP_DETECT_INJECT` | Bơm ảnh công khai từ PC vào board để đo cả chuỗi nhận diện, không cần ai ngồi trước camera |
 | `BRINGUP_FACE_ZOOM` | Cảm biến tự phóng to vùng mặt 1,6 lần (D-027), chưa bật |
-| `BRINGUP_EYE_COMPARE` | Lịch POSES đọc mắt bằng cả mô hình cũ và mới trên cùng ảnh, để so sánh (`tools/compare_eye_models.py`) |
 | `BRINGUP_SILENT_BENCH` | Không kêu loa, để thử ban đêm. Không bao giờ dùng trong xe |
 | `BRINGUP_TRIP_LOG` (bật sẵn) | Ghi chuyến đi bằng số vào flash; tắt nếu không muốn ghi |
 

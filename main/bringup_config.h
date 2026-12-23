@@ -147,8 +147,8 @@
 #define CALIB_MIN_SEPARATION 0.15f   /* median closed - median open needed */
 #define CALIB_THR_MIN 0.20f
 #define CALIB_THR_MAX 0.80f
-#define CALIB_MAX_RISE 0.30f         /* D-027: threshold at most this far above the open eyes: closed eyes of a turned
-                                      * head read lower than in the calibration */
+#define CALIB_MAX_RISE 0.50f         /* threshold at most this far above the open eyes. 0.50: always the middle. D-027 had
+                                      * 0.30 for the closed eyes of turned heads; by day that took open ones for closed (D-033) */
 #define CALIB_MAX_ATTEMPTS 3U        /* then the D-025 fallback below, or EYE_CLOSED_THRESHOLD */
 #define CALIB_MAX_OPEN 0.35f         /* D-025: open eyes above this: attempt refused (open_high) */
 #define CALIB_FALLBACK_MARGIN 0.15f  /* D-025: after 3 failures threshold = open eyes 90 % point + this */

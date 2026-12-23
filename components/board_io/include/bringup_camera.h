@@ -39,7 +39,8 @@ typedef struct {
     float yaw;
     float roll_deg;
     float p_yawn;      /* feature 006: p(yawning), -1 without a face or the yawn model */
-    float p_other;     /* bench: see face_eye_result_t */
+    float p_v2;        /* each eye model on its own, see face_eye_result_t */
+    float p_v4;
     float zoom;        /* feature 008: of the picture (1: whole field); eye_dist_px, eye_cx and eye_cy are
                         * whole-field pixels whatever the zoom */
 } bringup_frame_analysis_t;

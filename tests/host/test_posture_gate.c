@@ -425,6 +425,14 @@ static void test_model(void)
     d = trip();
     drive(&d, 1000, 0.4f, 0.0f, 0.0f, 10);
     CHECK(d.unused == d.frames, "a face half the size is somebody further back");
+    /* the driver's own head turned far to the side: the eyes come close together, the nose stays as far below them */
+    d = trip();
+    posture_t side = at(0.45f, 0.4f, 0.0f, 2.0f, 0.0f);
+    side.yaw += 0.6f;
+    const posture_frame_t turned = posture_model_frame(&d.m, &CFG, &LEARN, &side, true, true, 0U, 0);
+    CHECK(turned.face && turned.use_eyes && turned.cls == POSTURE_AWAY, "a head turned far to the side is the driver's");
+    side = at(0.45f, 5.0f, 0.0f, 2.0f, 0.0f);
+    CHECK(!posture_model_frame(&d.m, &CFG, &LEARN, &side, true, true, 0U, 60).use_eyes, "but not one far beside him");
     d = trip();
     posture_t other = at(0.8f, 5.0f, 0.5f, 0.7f, 25.0f);
     const posture_frame_t o = posture_model_frame(&d.m, &CFG, &LEARN, &other, true, true, 0U, 0);
