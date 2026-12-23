@@ -67,7 +67,7 @@ def main():
         n = next((i for i, s in enumerate(steps) if s[1].split(":")[0] != pose), len(steps))
         first = {lab: [f for s in steps[:n] if s[0] == lab for f in s[2]] for lab in "OC"}
         if not first["O"] or not first["C"]:
-            print("%s: no open or no closed step with a face and both models (q=) in the first pose" % path)
+            print("%s: khong du so lieu. Tu the dau (Thang) can thay mat ca luc nham lan luc mo mat." % path)
             continue
         yaw0 = median(f["yaw"] for f in first["O"])
         views = [v for v in ("wide", "near") if any(f["view"] == v for s in steps for f in s[2])]

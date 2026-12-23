@@ -445,14 +445,16 @@ function hoiDanhSach() {
 }
 function veDanhSach() {
   const t = $("ds").tBodies[0]; t.textContent = "";
-  for (const o of dsChuyen.slice().reverse()) {
+  const hien = dsChuyen.filter((o) => o.now || o.watched >= 30), an = dsChuyen.length - hien.length; // cắm thử, nạp firmware: không ai lái
+  for (const o of hien.slice().reverse()) {
     const r = t.insertRow();
     r.dataset.start = o.start;
     for (const v of [o.start + (o.now ? " (đang chạy)" : ""), doDai(o.seconds), doDai(o.watched), o.alarms, o.yawns, o.advice]) r.insertCell().textContent = v;
     const b = document.createElement("button"); b.textContent = "Xem"; b.onclick = () => docChuyen(o.start); r.insertCell().append(b);
   }
-  $("ds").hidden = !dsChuyen.length; $("xoachuyen").hidden = !dsChuyen.length || !cong;
-  $("ds-loi").textContent = dsChuyen.length ? "Máy không có đồng hồ, nên các chuyến được đếm theo lần bật máy. Lần mới nhất ở trên cùng." : "Board chưa ghi chuyến nào.";
+  $("ds").hidden = !hien.length; $("xoachuyen").hidden = !dsChuyen.length || !cong;
+  $("ds-loi").textContent = (hien.length ? "Máy không có đồng hồ, nên các chuyến được đếm theo lần bật máy. Lần mới nhất ở trên cùng." : "Board chưa ghi chuyến nào có người lái.") +
+    (an ? " Không hiện " + an + " lần bật máy không có người lái." : "");
 }
 function docChuyen(n) {
   dangDoc = { start: n, giay: [], ev: [] }; dongToi = dongThieu = 0;
