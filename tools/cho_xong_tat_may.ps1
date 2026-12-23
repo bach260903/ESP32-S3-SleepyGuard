@@ -1,7 +1,8 @@
 # Night work: keep the PC awake until the work is done, then shut it down (asked for by the user).
 # Started by tools\cho_xong_tat_may.bat. While this window is open:
 #  - Windows does not go to sleep by itself (a request of this process only, no setting is changed);
-#  - build\board-run\shutdown.flag  -> normal shutdown after 90 s (no /f: unsaved work can hold it);
+#  - build\board-run\shutdown.flag  -> normal shutdown after 90 s; an app with unsaved work holds it, nothing is
+#    closed by force;
 #  - build\board-run\heartbeat.txt older than 150 min and nobody at the PC for 30 min -> the same, so the
 #    PC does not run all night for nothing when the work was cut off;
 #  - build\board-run\cancel.flag or closing this window -> no shutdown. ASCII only.
@@ -44,4 +45,11 @@ while (-not $why) {
 }
 Say ('NIGHT: shutdown in 90 s, ' + $why)
 Remove-Item (Join-Path $root 'shutdown.flag') -ErrorAction SilentlyContinue
-shutdown.exe /s /t 90 /c "Claude da lam xong viec dem nay. May tat sau 90 giay. Go shutdown /a de huy."
+Write-Host ''
+Write-Host 'Claude da lam xong viec dem nay. May tat sau 90 giay. Dong cua so nay neu KHONG muon tat may.'
+for ($i = 0; $i -lt 18; $i++) {
+  Start-Sleep -Seconds 5
+  if (Test-Path (Join-Path $root 'cancel.flag')) { Say 'NIGHT: cancelled, no shutdown'; exit 0 }
+}
+Say 'NIGHT: shutdown now'
+shutdown.exe /s /t 0 # a time above 0 would imply /f, which throws unsaved work away
