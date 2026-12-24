@@ -34,7 +34,7 @@ thấy 5/5 lần bật máy ngoài các lượt đo đều hiệu chỉnh hỏng
 - **SC-002:** Chạy lại các lượt có nhãn đọc bằng hai mô hình: số lần nhắm bắt được không giảm, thời gian báo nhầm không tăng.
 - **SC-003:** Board, có người ngồi, không làm theo bíp nào: bắt đầu canh trong 10 giây.
 - **SC-004 (cần người):** một buổi ngồi làm việc bình thường từ 20 phút: ít hơn 3 lần báo nhầm mỗi giờ, không tính lúc cúi nhìn thấp quá 6,5 giây.
-  *D-034 không đạt: 12 lần trong 16,5 phút (23/12). D-035: chưa đo đủ, xem `reports/011-auto-start/02-not-sure.md`.*
+  *D-034 không đạt: 12 lần trong 16,5 phút (23/12). D-035: 7 lần trong 17,4 phút, chưa đạt; xem `reports/011-auto-start/03-morning-test.md`.*
 - **SC-005 (cần người):** thử nhắm mắt 2 giây: còi kêu, có kính và không kính, ngày và tối.
 
 ## Ngoài phạm vi

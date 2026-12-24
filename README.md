@@ -15,9 +15,11 @@ và không gửi hình ảnh.
 ## Cách dùng
 
 1. Đặt camera cách mặt 40–50 cm, gần ngang mắt, đủ sáng để thấy rõ mặt. Xa hơn nữa mà đeo kính thì máy đọc mắt kém hẳn. Mở
-   `tools/xem_truc_tiep.html` một lần để xem đã đặt đúng chỗ chưa.
+   `tools/xem_truc_tiep.html` một lần để xem đã đặt đúng chỗ chưa: mắt nên nằm khoảng giữa khung hình, không sát mép trên. Gá camera
+   cho chắc. Lỡ xoay nó khi máy đang chạy thì rút cáp cắm lại, vì máy còn nhớ tư thế cũ.
 2. Cấp điện, ngồi vào lái như bình thường. **Không phải làm gì thêm:** khi bạn ngồi yên nhìn đường khoảng 3 giây, máy kêu **3 bíp**
-   là bắt đầu canh. Sau đó máy tự chỉnh theo mắt của bạn và ánh sáng.
+   là bắt đầu canh. Sau đó máy tự chỉnh theo mắt của bạn và ánh sáng. **Không nghe 3 bíp thì đừng dựa vào máy:** máy không tự biết loa
+   có kêu hay không. Kiểm tra dây loa: GPIO2 → điện trở 200 Ω → loa → GND.
 3. Thử ngay khi xe còn đỗ: nhắm hẳn mắt, còi phải kêu sau khoảng 2 giây, mở mắt là im. Nếu phải chờ tới 4 giây hoặc không kêu thì đặt
    camera gần lại, rồi hiệu chỉnh kỹ một lần: **giữ nút BOOT 2 giây** và làm theo tiếng bíp.
 
