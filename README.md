@@ -4,7 +4,7 @@ Thiết bị nhỏ đặt trước mặt người lái. Camera nhìn mắt và m
 thì còi kêu; có dấu hiệu buồn ngủ dần thì khuyên dừng xe nghỉ. Mọi thứ chạy **ngay trên mạch**: không cần mạng, không lưu
 và không gửi hình ảnh.
 
-> **Trạng thái (2026-12-24):** đủ chức năng trên bàn thử với một người dùng. Chưa thử trên xe đang chạy, chưa thử với nhiều
+> **Trạng thái (2026-12-29):** đủ chức năng trên bàn thử với một người dùng. Chưa thử trên xe đang chạy, chưa thử với nhiều
 > người. Mọi quyết định và lý do nằm trong [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## An toàn
@@ -19,7 +19,7 @@ và không gửi hình ảnh.
    cho chắc. Lỡ xoay nó khi máy đang chạy thì rút cáp cắm lại, vì máy còn nhớ tư thế cũ.
 2. Cấp điện, ngồi vào lái như bình thường. **Không phải làm gì thêm:** khi bạn ngồi yên nhìn đường khoảng 3 giây, máy kêu **3 bíp**
    là bắt đầu canh. Sau đó máy tự chỉnh theo mắt của bạn và ánh sáng. **Không nghe 3 bíp thì đừng dựa vào máy:** máy không tự biết loa
-   có kêu hay không. Kiểm tra dây loa: GPIO2 → điện trở 200 Ω → loa → GND.
+   có kêu hay không. Không nghe thì kiểm tra dây loa (GPIO2 và GND).
 3. Thử ngay khi xe còn đỗ: nhắm hẳn mắt, còi phải kêu sau khoảng 2 giây, mở mắt là im. Nếu phải chờ tới 4 giây hoặc không kêu thì đặt
    camera gần lại, rồi hiệu chỉnh kỹ một lần: **giữ nút BOOT 2 giây** và làm theo tiếng bíp.
 
@@ -70,6 +70,26 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 - **Người ngồi bên cạnh** không gây báo động và cũng không tắt được báo động của bạn (D-028).
 - **Buồn ngủ dần** được so với chính bạn lúc đầu chuyến đi, không so với người khác (D-021).
 
+## Mô hình và kết quả
+
+Ba mạng CNN cùng kiến trúc: hai mạng cho mắt (cùng đọc từng mắt rồi lấy trung bình), một mạng cho miệng. Mỗi mạng nhận ô xám 32×32, có 4 lớp
+tích chập 3×3 và 60.465 tham số; nén về int8 còn khoảng 70 KB, mỗi lần chạy 5,3 ms. Mỗi ảnh chạy 5 lần, cả máy đạt 14–15 ảnh mỗi giây.
+Bộ tìm mặt là mạng có sẵn của Espressif.
+
+| Đo trên | Kết quả |
+|---|---|
+| 876 ảnh mặt do máy tạo, chưa từng học, đo trên board | F1 99,3 % |
+| Một người đeo kính, ban ngày, nhìn thẳng | độ chính xác cân bằng 98,4 % |
+| 4 người lạ (ảnh hồng ngoại), từng mạng mắt | khoảng 91 % |
+| 2 người lạ đeo kính, từng mạng mắt | 65–74 % |
+| Nhắm mắt thử, ban ngày, nhìn thẳng | báo đủ 9 trên 9 lần |
+| Ba lượt khó hơn: buổi tối, quay đầu nhiều, mỗi lần nhắm 4–5 giây | báo 6 trên 20 lần |
+
+Số đo và cách đo nằm trong `reports/008-glasses` và `reports/011-auto-start`.
+
+**Dữ liệu huấn luyện** (không nằm trong repo): MRL Eye (http://mrl.cs.vsb.cz/eyedataset.html), [closed-open-eyes](https://huggingface.co/datasets/MichalMlodawski/closed-open-eyes)
+(ODC-BY), [yawning-people](https://huggingface.co/datasets/c3rl/yawning-people) (MIT), và 1.446 ô mắt tự chụp đã xoá sau khi học xong. Script: `spikes/003-face-eye/training`, `spikes/006-yawn/training`.
+
 ## Giới hạn đã biết
 
 - **Đeo kính, quay đầu nhiều:** máy đọc mắt kém hẳn, nhất là buổi tối, nên báo động ở tư thế đó đến chậm hơn (tối đa 6,5 giây). Nhìn
@@ -81,6 +101,9 @@ Camera 320×240 → tìm mặt và 5 điểm mốc (ESP-DL) → cắt hai mắt 
 - Trời tối hẳn thì camera này không thấy mặt: cần camera hồng ngoại và đèn hồng ngoại.
 - Ngáp che miệng, hoặc ngáp trong lúc đang ăn hay nói liên tục, thì không đếm được (D-032).
 - Người lái đổ hẳn ra khỏi khung hình: chỉ có 2 nhóm bíp dài, vì máy không phân biệt được với rời ghế.
+- Camera bị lệch khi xe đang chạy: lệch ít thì máy quen lại sau khoảng 30 giây; lệch nhiều thì dễ báo nhầm; mất hẳn mặt thì còi im, chỉ
+  có đèn nháy chậm. Tấp vào chỗ an toàn, chỉnh lại camera rồi rút cáp cắm lại.
+- Báo nhầm chưa đạt mục tiêu dưới 3 lần mỗi giờ.
 
 ## Xem trực tiếp trên máy tính
 
@@ -100,9 +123,11 @@ Hoặc bấm đúp `tools/doc_chuyen_di.bat`: đọc mọi chuyến và in bản
 |---|---|
 | Vi điều khiển | ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM octal) |
 | Camera | OV3660, 320×240 RGB565, XCLK 20 MHz |
-| Loa | Loa hai dây ở GPIO2, nối tiếp 200 Ω, âm 2 kHz |
-| Đèn | LED ở GPIO3, nối tiếp 200 Ω |
+| Loa | Loa hai dây giữa GPIO2 và GND, âm 2 kHz. Mạch thử hiện chưa có điện trở ở nhánh này |
+| Đèn | GPIO3 → điện trở 200 Ω → LED → GND |
 | Nút | Nút BOOT có sẵn trên board (GPIO0) |
+
+**Nên thêm một điện trở 200 Ω hoặc một transistor cho loa.** Nối loa thẳng vào chân thì không có gì giới hạn dòng, trái với D-013.
 
 ## Dựng, nạp, kiểm tra
 
