@@ -33,7 +33,7 @@ Say 'CONFIGURE: start (downloads components, needs internet)'
 & $py $idfpy -C $proj -B $bld -DIDF_TARGET=esp32s3 "-DSDKCONFIG=$bld\sdkconfig" "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults" reconfigure 2>&1 | Tee-Object -FilePath (Join-Path $root 'configure.log')
 if ($LASTEXITCODE -ne 0) { Say 'FAILED: configure (see configure.log)' } else { Say 'CONFIGURE: ok' }
 
-# First pass runs at once; later passes wait for go.flag (written by Claude) or done.flag.
+# First pass runs at once; later passes wait for go.flag or done.flag.
 $first = $true
 while ($true) {
   if (-not $first) {

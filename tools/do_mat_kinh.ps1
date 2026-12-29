@@ -6,7 +6,7 @@ $root = Join-Path $repo 'build\board-run'
 $py   = 'C:\Users\Asus\.espressif\python_env\idf5.5_py3.14_env\Scripts\python.exe'
 function Line($t) { Write-Host $t }
 
-if (-not (Test-Path (Join-Path $root 'sdkconfig.glasses'))) { Line 'Thieu tep build\board-run\sdkconfig.glasses. Nhan Claude tao lai.'; exit 1 }
+if (-not (Test-Path (Join-Path $root 'sdkconfig.glasses'))) { Line 'Thieu tep build\board-run\sdkconfig.glasses. Can tao lai tep nay.'; exit 1 }
 
 # only one window may use the board: ask a waiting board_run window to close
 function Runners { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'board_run\.ps1' }).Length }
@@ -45,7 +45,7 @@ if (Test-Path $full) {
   & $py -B (Join-Path $repo 'tools\compare_eye_models.py') $full 2>&1 | Tee-Object -FilePath $result
   Line ''
   Line "Ket qua: $result"
-  Line 'Nhan Claude "xong" de doc ket qua.'
+  Line 'Xong. Ket qua nam trong build\board-run.'
 } else {
-  Line 'Khong do duoc. Xem dong FAILED o tren, roi nhan Claude.'
+  Line 'Khong do duoc. Xem dong FAILED o tren, roi thu lai.'
 }

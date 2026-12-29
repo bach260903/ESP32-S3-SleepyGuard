@@ -1,4 +1,4 @@
-# Main-firmware runner for Claude-driven board checks: build + flash + capture each time
+# Main-firmware runner for scripted board checks: build + flash + capture each time
 # build\board-run\go.flag appears. go.flag holds one line for each job: "<seconds> <log path relative to repo>
 # [scenario|-] [config]", for example "125 reports/001-camera/30-d017-copy20-125s.log"; seconds 0 = build only.
 # config = glasses builds build\board-run\sdkconfig.glasses in its own folder build\fw-glasses, so the normal build and

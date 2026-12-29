@@ -1,6 +1,6 @@
 # 011-03: Thử với người ngồi thật, sáng 24/12/2026
 
-Bản `1bb74dd` (D-035), 11:03–11:36, ban ngày. Số liệu: `tools/live_log.py` (từng khung, 25 phút) và máy ghi chuyến (từ lúc bật máy).
+Bản `5693855` (D-035), 11:03–11:36, ban ngày. Số liệu: `tools/live_log.py` (từng khung, 25 phút) và máy ghi chuyến (từ lúc bật máy).
 
 ## 1. Loa câm vì dây tuột
 

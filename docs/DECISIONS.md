@@ -401,7 +401,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
     `spikes/006-yawn/training/train_eye_board.bat` (cỡ v2, cùng tốc độ trên board), ngáp qua `train_yawn.bat`
     (tự dùng ảnh board nếu có). Ảnh board chiếm 1/3 (mắt) hoặc 1/4 (ngáp) mỗi lô; chọn mô hình theo cả hai nguồn;
     tách kiểm tra theo lượt chụp (từ 3 lượt) hoặc theo khối 15 giây.
-  - Xoá log và `.npz` khi huấn luyện xong. Claude chỉ đọc số liệu (số ô, tỉ lệ đúng), không xem ảnh.
+  - Xoá log và `.npz` khi huấn luyện xong. Công cụ AI chỉ đọc số liệu (số ô, tỉ lệ đúng), không xem ảnh.
   - **Đã xoá ngày 2026-12-23** theo yêu cầu của người dùng: 2.988 ô của ba lượt chụp. Muốn huấn luyện thêm thì phải chụp lại.
 - **Rủi ro còn lại:** dữ liệu của một người nên mô hình có thể quen người đó; luôn so trên tập công khai và thử
   trên board trước khi thay mô hình đang dùng.
@@ -674,14 +674,14 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
 - **Trạng thái:** Đã đóng 2026-12-14 (log có ảnh đã xóa) · 2026-12-09
 - **Quyết định:** Người dùng đồng ý cho một lượt chẩn đoán ngắn của spike 003: board gửi qua USB
   các ô mắt xám 32×32 mà model mắt nhận và một ảnh mặt xám 64×64, khoảng 2 lần mỗi giây trong
-  khoảng 30 giây, vào `build/face-eye-spike/spike.log` trên máy của người dùng. Board không lưu ảnh; Claude
+  khoảng 30 giây, vào `build/face-eye-spike/spike.log` trên máy của người dùng. Board không lưu ảnh; công cụ AI
   đọc các ảnh này trong phiên gỡ lỗi, ngoài ra không gửi đi nơi nào khác. Dùng để kiểm tra ô cắt mắt có
   nằm đúng trên mắt không.
 - **Hệ quả:** Chế độ `SPIKE_APP_MODE_DIAG` chỉ có trong spike, mặc định tắt sau lượt chẩn đoán. Log
   chứa ảnh được xóa khi gỡ lỗi xong. Firmware chính vẫn theo D-009.
 - **Đóng (2026-12-14):** Gỡ lỗi xong. Theo yêu cầu của người dùng đã xóa 11 log có ảnh trong
   `build/face-eye-spike/` (diag, size/clock sweep, snapshots, camera tune, từ 09/12 đến 10/12), cùng các bản
-  sao và ảnh xem trước trong không gian làm việc của Claude. Đã kiểm tra: không còn log nào chứa ảnh. Các
+  sao và ảnh xem trước trong không gian làm việc của công cụ AI. Đã kiểm tra: không còn log nào chứa ảnh. Các
   log được nhắc ở D-017 vì thế không còn; số liệu tóm tắt vẫn giữ trong D-017. Log của các bài test đầy đủ
   chỉ có số nên được giữ lại.
 

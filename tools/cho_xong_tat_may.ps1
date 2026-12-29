@@ -32,7 +32,7 @@ Set-Content -Path $hb -Value 'start'
 $ok = [NightPc]::KeepAwake()
 Say ('NIGHT: waiting for the work to finish, keep-awake ' + $(if ($ok -ne 0) { 'on' } else { 'FAILED' }))
 Write-Host ''
-Write-Host 'May se TU TAT khi Claude lam xong. Dong cua so nay neu KHONG muon tat may.'
+Write-Host 'May se TU TAT khi lam xong viec. Dong cua so nay neu KHONG muon tat may.'
 $why = $null
 while (-not $why) {
   Start-Sleep -Seconds 5
@@ -46,7 +46,7 @@ while (-not $why) {
 Say ('NIGHT: shutdown in 90 s, ' + $why)
 Remove-Item (Join-Path $root 'shutdown.flag') -ErrorAction SilentlyContinue
 Write-Host ''
-Write-Host 'Claude da lam xong viec dem nay. May tat sau 90 giay. Dong cua so nay neu KHONG muon tat may.'
+Write-Host 'Da lam xong viec dem nay. May tat sau 90 giay. Dong cua so nay neu KHONG muon tat may.'
 for ($i = 0; $i -lt 18; $i++) {
   Start-Sleep -Seconds 5
   if (Test-Path (Join-Path $root 'cancel.flag')) { Say 'NIGHT: cancelled, no shutdown'; exit 0 }

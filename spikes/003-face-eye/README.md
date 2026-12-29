@@ -1,8 +1,7 @@
 # Spike 003 – Mặt + mắt trên ESP32-S3 + OV3660
 
 Firmware thử nghiệm riêng, **không đụng vào firmware chính**. Áp dụng những gì học được từ dự án
-tham khảo [phuongproduc/Driver-Drowsiness-Detection-ESP32-S3-N16R8](https://github.com/phuongproduc/Driver-Drowsiness-Detection-ESP32-S3-N16R8-ESP-WHO-ESP-DL-v3-PFLD-)
-(xem bản đánh giá trong project: `claude/ref-phuongproduc-ddd-review.md`).
+tham khảo [phuongproduc/Driver-Drowsiness-Detection-ESP32-S3-N16R8](https://github.com/phuongproduc/Driver-Drowsiness-Detection-ESP32-S3-N16R8-ESP-WHO-ESP-DL-v3-PFLD-).
 
 Chỉ in số qua Serial. Không lưu ảnh, không WiFi (D-009, D-015).
 

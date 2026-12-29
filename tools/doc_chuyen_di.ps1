@@ -14,5 +14,5 @@ $log = Join-Path $root ('chuyen-di-' + (Get-Date -Format 'yyyyMMdd-HHmm') + '.lo
 Write-Host 'Dang doc so lieu board da ghi (chi co so, khong co hinh)...'
 & $py -B (Join-Path $repo 'tools\read_trips.py') --port $port --output $log
 Write-Host ''
-if ($LASTEXITCODE -eq 0) { Write-Host 'Xong. Nhan Claude "da doc chuyen di" de xem ky hon.' }
+if ($LASTEXITCODE -eq 0) { Write-Host 'Xong.' }
 else { Write-Host 'Chua doc duoc. Xem dong bao loi o tren.' }
