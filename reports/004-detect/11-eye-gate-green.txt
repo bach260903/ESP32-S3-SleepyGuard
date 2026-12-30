@@ -1,2 +1,0 @@
-# T020 green: eye_decision.c with the D-020 posture gate: cancel window 700 ms, hold limit 5000 ms (gcc 13.3.0, same flags; also ASan/UBSan: PASS; gcc 11.4 on the PC: PASS)
-EYE_DECISION_TESTS PASS failures=0

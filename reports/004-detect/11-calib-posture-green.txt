@@ -1,2 +1,0 @@
-# T020 green: eye_calib.c with the posture baseline (gcc 13.3.0; also ASan/UBSan: PASS)
-EYE_CALIB_TESTS PASS failures=0

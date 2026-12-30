@@ -1,2 +1,0 @@
-# T003 green: components/drowsy_monitor with the review fixes (gcc 13.3.0, same flags; also ASan/UBSan: PASS)
-DROWSY_MONITOR_TESTS PASS failures=0

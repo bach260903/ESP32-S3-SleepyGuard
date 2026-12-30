@@ -6,3 +6,8 @@
 /testdata/
 !dependencies.lock
 __pycache__/
+
+# Đầu ra do máy sinh khi build, nạp và chạy board: chỉ giữ trên máy
+/reports/**/*.txt
+/reports/**/*.log
+/specs/**/*.log

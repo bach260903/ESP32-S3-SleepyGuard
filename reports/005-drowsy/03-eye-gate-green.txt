@@ -1,2 +1,0 @@
-# Review fixes green: eye_decision.c, hold runs out on any frame and survives NO_FACE, open on an away frame is a plain OPEN (gcc 13.3.0; also ASan/UBSan: PASS)
-EYE_DECISION_TESTS PASS failures=0

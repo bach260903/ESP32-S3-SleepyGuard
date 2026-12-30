@@ -1,2 +1,0 @@
-# T019 green: components/posture_gate (gcc 13.3.0, -Wall -Wextra -Werror -Wshadow -Wconversion -Wdouble-promotion; also ASan/UBSan: PASS)
-POSTURE_GATE_TESTS PASS failures=0
