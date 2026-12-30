@@ -5,7 +5,7 @@
 # = run again (its text is added to the command line, may be empty), done.flag = exit. ASCII only.
 $ErrorActionPreference = 'Continue'
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repo  = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $here))
+$repo  = Split-Path -Parent $here
 $root  = Join-Path $repo 'build\eye-train-board'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $status = Join-Path $root 'status.txt'
@@ -15,7 +15,7 @@ function Say($m) { $l = ('{0:HH:mm:ss} {1}' -f (Get-Date), $m); Add-Content -Pat
 $eye   = Join-Path $repo 'build\eye-train'
 $vpy   = Join-Path $eye 'venv\Scripts\python.exe'
 $board = Join-Path $repo 'build\board-crops'
-if (-not (Test-Path $vpy)) { Say 'FAILED: run spikes\003-face-eye\training\train_eye.bat once first'; exit 1 }
+if (-not (Test-Path $vpy)) { Say 'FAILED: run training\train_eye.bat once first'; exit 1 }
 if (-not (Get-ChildItem -Path $board -Filter *.npz -ErrorAction SilentlyContinue)) {
   Say 'FAILED: no board crops: run the capture build, then python tools\crops_from_log.py <log>'; exit 1
 }

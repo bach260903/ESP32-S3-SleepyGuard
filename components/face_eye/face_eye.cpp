@@ -1,5 +1,5 @@
 // Feature 004 face + eye analysis. FacePipe, the garbled-frame check and the eye crops are ported
-// from spikes/003-face-eye/firmware/main/spike_main.cpp (board run 2026-12-14: face 100%, eye
+// from the first test firmware (board run 2026-12-14: face 100%, eye
 // balanced accuracy 99.8% with glasses, 0 false alarms). Parameters live in main/bringup_config.h.
 #include "face_eye.h"
 

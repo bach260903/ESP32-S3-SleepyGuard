@@ -88,7 +88,7 @@ Bộ tìm mặt là mạng có sẵn của Espressif.
 Số đo và cách đo nằm trong `reports/008-glasses` và `reports/011-auto-start`.
 
 **Dữ liệu huấn luyện** (không nằm trong repo): MRL Eye (http://mrl.cs.vsb.cz/eyedataset.html), [closed-open-eyes](https://huggingface.co/datasets/MichalMlodawski/closed-open-eyes)
-(ODC-BY), [yawning-people](https://huggingface.co/datasets/c3rl/yawning-people) (MIT), và 1.446 ô mắt tự chụp đã xoá sau khi học xong. Script: `spikes/003-face-eye/training`, `spikes/006-yawn/training`.
+(ODC-BY), [yawning-people](https://huggingface.co/datasets/c3rl/yawning-people) (MIT), và 1.446 ô mắt tự chụp đã xoá sau khi học xong. Script: `training/`.
 
 ## Giới hạn đã biết
 
@@ -164,8 +164,7 @@ main/              khởi động, giám sát camera, dịch vụ nhận diện,
 components/        logic thuần C (có bài kiểm tra trên PC), camera, nhận diện mặt và mắt, mô hình .espdl
 tests/host/        bài kiểm tra trên PC, gồm cả chuỗi khung hình → còi với mã thật
 tools/             trang xem trực tiếp, chạy board, kịch bản, kiểm tra và chạy lại log
-spikes/            thử nghiệm và script huấn luyện mô hình
-specs/             mỗi tính năng một thư mục
+training/          script huấn luyện ba mạng CNN và nén về int8
 reports/           báo cáo đo trên board (log gốc chỉ giữ trên máy, không đưa lên git)
 docs/DECISIONS.md  nhật ký quyết định
 constitution.md    nguyên tắc của dự án

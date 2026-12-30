@@ -5,7 +5,7 @@
 # After each attempt the window waits: build\yawn-train\go.flag = run again, done.flag = exit. ASCII only.
 $ErrorActionPreference = 'Continue'
 $here  = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repo  = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $here))
+$repo  = Split-Path -Parent $here
 $root  = Join-Path $repo 'build\yawn-train'
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'yawdd') | Out-Null
 $status = Join-Path $root 'status.txt'
@@ -20,7 +20,7 @@ $mpv  = Join-Path $root 'venv-mp'
 $mpy  = Join-Path $mpv 'Scripts\python.exe'
 $slog = Join-Path $root 'setup.log'
 if (-not (Test-Path $vpy) -or -not (Test-Path $uv)) {
-  Say 'FAILED: run spikes\003-face-eye\training\train_eye.bat once (it installs Python, PyTorch and esp-ppq)'
+  Say 'FAILED: run training\train_eye.bat once (it installs Python, PyTorch and esp-ppq)'
   exit 1
 }
 if (-not (Test-Path $mpy)) {

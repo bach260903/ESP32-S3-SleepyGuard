@@ -1,6 +1,5 @@
 /* Feature 002 alert service: alert task (state machine + outputs), logger task, bench input task.
- * Feature 004 adds the D-019 calibration cues and the CALIBRATE bench command.
- * Serial contract: specs/002-buzzer-state-controller/contracts/serial.md. */
+ * Feature 004 adds the D-019 calibration cues and the CALIBRATE bench command. */
 #include "alert_service.h"
 
 #include <stdarg.h>

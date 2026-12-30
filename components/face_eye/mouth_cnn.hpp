@@ -1,4 +1,4 @@
-// Feature 006: yawn CNN (spikes/006-yawn/training/train_yawn.py): int8 .espdl, input 1x32x32 grey 0..1,
+// Feature 006: yawn CNN (training/train_yawn.py): int8 .espdl, input 1x32x32 grey 0..1,
 // one output logit, sigmoid = probability YAWNING (mouth wide open). Built in only when
 // models/mouth_yawn.espdl exists (FACE_HAVE_YAWN_MODEL); otherwise init() returns false.
 #pragma once

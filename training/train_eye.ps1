@@ -1,11 +1,10 @@
-# Train the eye open/closed model on this PC (CPU) and copy eye_state.espdl into the firmware.
+# Train the eye open/closed model on this PC (CPU); the model goes to build\eye-train\models.
 # Everything is installed under <repo>\build\eye-train, ESP-IDF is not touched.
 # After each attempt the window waits: build\eye-train\go.flag = train again, done.flag = exit.
 # ASCII only.
 $ErrorActionPreference = 'Continue'
 $here   = Split-Path -Parent $MyInvocation.MyCommand.Path
-$spike  = Split-Path -Parent $here
-$repo   = Split-Path -Parent (Split-Path -Parent $spike)
+$repo   = Split-Path -Parent $here
 $root   = Join-Path $repo 'build\eye-train'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $status = Join-Path $root 'status.txt'
@@ -46,12 +45,12 @@ if (-not (Test-Path $vpy)) {
 # Windows certificate store for Python HTTPS (antivirus HTTPS scanning, proxies)
 & $uv pip install --python $vpy truststore 2>&1 | Tee-Object -FilePath $slog -Append | Out-Null
 
-$models = Join-Path $spike 'firmware\main\models'
+$models = Join-Path $root 'models'
 $env:PYTHONUNBUFFERED = '1'
 while ($true) {
   Say 'TRAIN: start (download data, train, quantise; about 20-40 minutes on CPU)'
   & $vpy (Join-Path $here 'train_eye.py') --out $root --firmware-models $models 2>&1 | Tee-Object -FilePath (Join-Path $root 'train.log')
-  if ($LASTEXITCODE -ne 0) { Say 'FAILED: training (see train.log)' } else { Say 'TRAIN: done, model copied to firmware\main\models' }
+  if ($LASTEXITCODE -ne 0) { Say 'FAILED: training (see train.log)' } else { Say 'TRAIN: done, model in build\eye-train\models' }
   Say 'WAIT: go.flag = train again, done.flag = exit'
   $cmd = $null
   for ($i = 0; $i -lt 3600 -and -not $cmd; $i++) {

@@ -1,5 +1,5 @@
 /* Feature 010: writes the trips in numbers into the "trips" partition and gives them back over the console.
- * See trip_service.h and specs/010-trip-log. */
+ * See trip_service.h. */
 #include "trip_service.h"
 
 #if CONFIG_BRINGUP_TRIP_LOG

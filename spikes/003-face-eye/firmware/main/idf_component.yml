@@ -1,5 +1,0 @@
-## ASCII only
-dependencies:
-  idf: ">=5.3"
-  espressif/human_face_detect: "==0.5.3"
-  espressif/esp32-camera: "==2.1.9"

@@ -3,6 +3,8 @@
 Mỗi quyết định có mã `D-xxx`, trạng thái và ngày. Quyết định mới được thêm ở cuối;
 quyết định bị thay thế thì đổi trạng thái thành `Superseded` và trỏ tới mã mới.
 
+Các thư mục `specs/` và `spikes/` được nhắc tới bên dưới chỉ giữ trên máy; phần huấn luyện nằm ở `training/`.
+
 Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cần kiểm chứng).
 
 ---
@@ -398,7 +400,7 @@ Trạng thái: **Accepted** (đã chấp nhận) · **Open** (chưa chốt, cầ
     (mắt hay nheo). Nhãn miệng: ngáp khi Y, không ngáp khi O/C/T/S.
   - Log nằm trong `build/` trên máy người dùng (không vào Git). `tools/crops_from_log.py` đổi log thành tệp `.npz`
     trong `build/board-crops/`. Huấn luyện trộn ảnh có sẵn và ảnh của board: mắt qua
-    `spikes/006-yawn/training/train_eye_board.bat` (cỡ v2, cùng tốc độ trên board), ngáp qua `train_yawn.bat`
+    `training/train_eye_board.bat` (cỡ v2, cùng tốc độ trên board), ngáp qua `train_yawn.bat`
     (tự dùng ảnh board nếu có). Ảnh board chiếm 1/3 (mắt) hoặc 1/4 (ngáp) mỗi lô; chọn mô hình theo cả hai nguồn;
     tách kiểm tra theo lượt chụp (từ 3 lượt) hoặc theo khối 15 giây.
   - Xoá log và `.npz` khi huấn luyện xong. Công cụ AI chỉ đọc số liệu (số ô, tỉ lệ đúng), không xem ảnh.

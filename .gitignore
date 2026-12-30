@@ -10,9 +10,10 @@ __pycache__/
 # Đầu ra do máy sinh khi build, nạp và chạy board: chỉ giữ trên máy
 /reports/**/*.txt
 /reports/**/*.log
-/specs/**/*.log
 
 # Công cụ riêng trên máy, không thuộc dự án
 /.agents/
 /.specify/
+/specs/
+/spikes/
 /tools/cho_xong_tat_may.*

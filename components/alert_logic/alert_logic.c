@@ -1,4 +1,4 @@
-/* Feature 002 alert state machine (see alert_logic.h and specs/002-buzzer-state-controller);
+/* Feature 002 alert state machine (see alert_logic.h);
  * feature 004 adds the D-018 face-lost pattern. */
 #include "alert_logic.h"
 

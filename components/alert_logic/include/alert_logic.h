@@ -2,8 +2,7 @@
 #define ALERT_LOGIC_H
 
 /* Feature 002: driver alert state machine. Pure C, no ESP-IDF: timestamps are monotonic milliseconds
- * supplied by the caller, so every boundary can be tested on the PC (D-008). See
- * specs/002-buzzer-state-controller/data-model.md. */
+ * supplied by the caller, so every boundary can be tested on the PC (D-008). */
 
 #include <stdbool.h>
 #include <stdint.h>

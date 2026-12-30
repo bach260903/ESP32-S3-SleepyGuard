@@ -2,8 +2,7 @@
 #define EYE_DECISION_H
 
 /* Feature 004: turns per-frame face/eye analysis into alert observations (OPEN, CLOSED, NO_FACE, garbled
- * camera fault and its recovery). Pure C, monotonic milliseconds from the caller, host tested.
- * See specs/004-face-eye-integration/data-model.md. */
+ * camera fault and its recovery). Pure C, monotonic milliseconds from the caller, host tested. */
 
 #include <stdbool.h>
 #include <stdint.h>

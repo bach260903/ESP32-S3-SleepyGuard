@@ -311,7 +311,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--data-dir", required=True, help="folder with crops_v3_vga.npz (build/eye-train/data)")
     ap.add_argument("--board", required=True, help="folder with the board crop .npz files")
-    ap.add_argument("--train-eye", default=os.path.join(HERE, "..", "..", "003-face-eye", "training"),
+    ap.add_argument("--train-eye", default=HERE,
                     help="folder of train_eye.py (model and the old augmentation)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--steps", type=int, default=800)

@@ -2,7 +2,7 @@
 #define DETECT_SERVICE_H
 
 /* Feature 004: glue between the camera worker (face_eye analysis on each valid frame), the pure eye
- * decision and the feature 002 alert service. Serial lines: specs/004-face-eye-integration/contracts. */
+ * decision and the feature 002 alert service. */
 
 #include <stdbool.h>
 #include <stdint.h>

@@ -1,6 +1,6 @@
-// Eye open/closed CNN (60k parameters), two trainings. See eye_cnn.hpp. Ported from spikes/003-face-eye/firmware/main.
+// Eye open/closed CNN (60k parameters), two trainings. See eye_cnn.hpp.
 // v2: spike 003, training/train_eye.py. v4: the same net, trained again on public pictures with drawn glasses and turned
-// heads, then on labelled eye crops of this board's camera (spikes/006-yawn/training/train_eye_board.py).
+// heads, then on labelled eye crops of this board's camera (training/train_eye_board.py).
 #include "eye_cnn.hpp"
 
 #include <math.h>

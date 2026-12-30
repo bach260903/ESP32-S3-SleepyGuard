@@ -1,6 +1,6 @@
 # 006: mô hình ngáp bản đầu (2026-12-22)
 
-Huấn luyện trên PC bằng `spikes/006-yawn/training/train_yawn.bat`, chưa có YawDD và chưa có ảnh từ board.
+Huấn luyện trên PC bằng `training/train_yawn.bat`, chưa có YawDD và chưa có ảnh từ board.
 
 | Nguồn (ảnh tạo sinh) | Huấn luyện | Chọn mô hình | Kiểm tra |
 |---|---|---|---|
