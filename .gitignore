@@ -11,3 +11,8 @@ __pycache__/
 /reports/**/*.txt
 /reports/**/*.log
 /specs/**/*.log
+
+# Công cụ riêng trên máy, không thuộc dự án
+/.agents/
+/.specify/
+/tools/cho_xong_tat_may.*

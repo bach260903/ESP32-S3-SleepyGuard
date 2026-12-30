@@ -165,7 +165,7 @@ components/        logic thuần C (có bài kiểm tra trên PC), camera, nhậ
 tests/host/        bài kiểm tra trên PC, gồm cả chuỗi khung hình → còi với mã thật
 tools/             trang xem trực tiếp, chạy board, kịch bản, kiểm tra và chạy lại log
 spikes/            thử nghiệm và script huấn luyện mô hình
-specs/             mỗi tính năng một thư mục (Spec Kit)
+specs/             mỗi tính năng một thư mục
 reports/           báo cáo đo trên board (log gốc chỉ giữ trên máy, không đưa lên git)
 docs/DECISIONS.md  nhật ký quyết định
 constitution.md    nguyên tắc của dự án
